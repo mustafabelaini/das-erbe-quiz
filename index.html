@@ -1288,7 +1288,10 @@ try {
 const TTS_MALE_HINTS = [
   [/conrad|killian|florian/i, 100],
   [/stefan|markus|martin|yannick|jonas|bernd|viktor|klaus|ralf|male|männlich/i, 80],
-  [/rocko|reed|eddy|grandpa|opa/i, 40]
+  [/\breed\b/i, 46],
+  [/\beddy\b/i, 44],
+  [/rocko/i, 42],
+  [/grandpa|opa/i, 40]
 ];
 const TTS_FEMALE_HINTS = /anna|petra|helena|katja|hedda|amala|seraphina|marlene|vicki|sandy|shelley|grandma|female|weiblich|google deutsch/i;
 
@@ -1451,6 +1454,8 @@ function ttsRenderPanel() {
     hint.textContent = "Keine deutsche Stimme gefunden – es wird die Standardstimme benutzt.";
   } else if (!voices.some(ttsIsMale)) {
     hint.textContent = "Auf diesem Gerät gibt es keine männliche deutsche Stimme, deshalb wird die vorhandene tiefer gestellt. Tipp: In den Bedienungshilfen deines Geräts unter „Gesprochene Inhalte“ → Stimmen → Deutsch eine männliche Stimme (z. B. Martin) laden.";
+  } else if (!voices.some(v => ttsMaleScore(v) >= 80)) {
+    hint.textContent = "Mit ♂ markierte Stimmen sind männlich. Tipp: Natürlicher klingende Männerstimmen (z. B. Martin oder Yannick) kannst du in den Bedienungshilfen deines Geräts unter „Gesprochene Inhalte“ → Stimmen → Deutsch kostenlos laden – danach hier auswählen.";
   } else {
     hint.textContent = "Die Stimme liest jede Frage mit den Antworten vor. Mit ♂ markierte Stimmen sind männlich.";
   }
