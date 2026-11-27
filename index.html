@@ -1007,7 +1007,7 @@
       <div class="av-queue mt-3" id="avOrder"></div>
 
       <div class="av-final-clock" id="avClockWrap">
-        <div class="clock-time" id="avClock">120</div>
+        <div class="clock-time" id="avClock">90</div>
         <div id="avClockLabel" class="text-muted" style="font-size:0.9rem;"></div>
       </div>
       <div class="av-ladder" id="avLadder"></div>
@@ -2350,7 +2350,7 @@ const GAME_MODES = {
   AVANTI: {
     emoji: "🎡",
     name: "Avanti un altro!",
-    desc: "21 FALSCHE Antworten in 120 Sekunden – jeder spielt einzeln, bei Gleichstand Death Match.",
+    desc: "21 FALSCHE Antworten in 90 Sekunden – jeder spielt einzeln, bei Gleichstand Death Match.",
     min: 2
   }
 };
@@ -2368,7 +2368,7 @@ const MODE_RULES = {
   ],
   AVANTI: [
     "Die Reihenfolge wird ausgelost. Dann spielt jeder einzeln, die anderen schauen zu.",
-    "Jeder hat 120 Sekunden, um 21 Fragen hintereinander FALSCH zu beantworten – man tippt also immer die falsche von zwei Antworten.",
+    "Jeder hat 90 Sekunden, um 21 Fragen hintereinander FALSCH zu beantworten – man tippt also immer die falsche von zwei Antworten.",
     "Jeder bekommt seine eigenen 21 Fragen. Wer aus Versehen die richtige Antwort tippt, fällt zurück auf 0 und fängt wieder bei Frage 1 an – mit genau denselben Fragen.",
     "Wer 21 schafft, gewinnt. Schaffen es mehrere, kommt das ⚔️ Death Match: Alle bekommen gleichzeitig dieselbe Frage – wer die richtige Antwort tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper, der Letzte gewinnt.",
     "Schafft es niemand, gewinnt, wer am weitesten gekommen ist – bei Gleichstand ebenfalls per Death Match."
@@ -2416,7 +2416,7 @@ function renderLobbyMode() {
 ============================================================================ */
 const AV_POOL = [...AV_FINAL_Q, ...AV_SINGLE, ...AV_IETTATORE, ...AV_CATEGORIES.flatMap(c => c.qs)];
 const AV_TARGET = 21;      // so viele falsche Antworten am Stück
-const AV_TIME = 120;       // Sekunden pro Spieler
+const AV_TIME = 90;       // Sekunden pro Spieler
 const AV_IDLE = 20;        // ohne Antwort endet der Zug (z. B. Handy weg / Verbindung weg)
 const AV_DM_MAX_ROUNDS = 30;
 
