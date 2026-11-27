@@ -884,12 +884,82 @@
 ============================================================================ */
 let soundEnabled = true;
 let audioCtx = null;
+let audioPrimed = false;
+let silentHtmlAudio = null;
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+// Kurze stille WAV-Datei (für ältere iPhones ohne navigator.audioSession),
+// damit Web-Audio auch bei aktiviertem Lautlos-Schalter hörbar ist.
+function makeSilentWavUrl() {
+  const rate = 8000, samples = 800;
+  const buf = new ArrayBuffer(44 + samples);
+  const v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + samples, true); w(8, "WAVE");
+  w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  w(36, "data"); v.setUint32(40, samples, true);
+  for (let i = 0; i < samples; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+function ensureAudioContext() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    audioCtx = new Ctx();
+  }
+  if (audioCtx.state !== "running") {
+    try { audioCtx.resume(); } catch (e) {}
+  }
+  return audioCtx;
+}
+
+// Wird bei JEDER Nutzer-Interaktion aufgerufen: Browser erlauben Ton erst nach
+// einem Tippen/Klick. Danach dürfen auch Töne laufen, die durch Netzwerk-
+// Ereignisse (andere Spieler, KI, Timer) ausgelöst werden.
+function unlockAudio() {
+  if (!soundEnabled) return;
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+      navigator.audioSession.type = "playback"; // iOS 17+: ignoriert Lautlos-Schalter
+    }
+  } catch (e) {}
+  try {
+    const ctx = ensureAudioContext();
+    if (ctx && !audioPrimed) {
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, 22050);
+      src.connect(ctx.destination);
+      src.start(0);
+      audioPrimed = true;
+    }
+  } catch (e) {}
+  if (IS_IOS && !navigator.audioSession) {
+    try {
+      if (!silentHtmlAudio) {
+        silentHtmlAudio = new Audio(makeSilentWavUrl());
+        silentHtmlAudio.loop = true;
+        silentHtmlAudio.setAttribute("playsinline", "");
+      }
+      if (silentHtmlAudio.paused) silentHtmlAudio.play().catch(() => {});
+    } catch (e) {}
+  }
+}
+["pointerdown", "touchend", "keydown", "click"].forEach(ev =>
+  document.addEventListener(ev, unlockAudio, { capture: true, passive: true })
+);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && audioCtx && audioCtx.state !== "running") {
+    try { audioCtx.resume(); } catch (e) {}
+  }
+});
 
 function playTone(freq, type = "sine", duration = 0.16, vol = 0.12, delay = 0) {
   if (!soundEnabled) return;
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (!ensureAudioContext()) return;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = type;
@@ -921,9 +991,55 @@ function sfxFanfare() {
     playTone(f, "triangle", 0.28, 0.16, idx * 0.12);
   });
 }
+function sfxAlarm() {
+  [880, 660, 880, 660].forEach((f, idx) => {
+    playTone(f, "square", 0.16, 0.1, idx * 0.18);
+  });
+}
+
+function playSfx(type) {
+  if (type === "correct") sfxCorrect();
+  else if (type === "wrong") sfxWrong();
+  else if (type === "halve") sfxHalve();
+  else if (type === "fanfare") sfxFanfare();
+  else if (type === "alarm") sfxAlarm();
+}
+
+// Ton-Ereignisse werden vom Host in den Spielzustand geschrieben und so an
+// ALLE Geräte (Host/TV + Smartphones) verteilt.
+let lastSfxId = null;
+let lastSfxRoom = null;
+
+function emitSfx(type) {
+  if (!isHost || !gameState) return;
+  gameState.sfxSeq = (gameState.sfxSeq || 0) + 1;
+  gameState.sfxEvents = [...(gameState.sfxEvents || []), { id: gameState.sfxSeq, type }].slice(-6);
+}
+
+function playPendingSfx() {
+  if (!gameState) return;
+  const maxId = gameState.sfxSeq || 0;
+  // Beim ersten Zustand (z. B. späterer Beitritt) keine alten Töne nachspielen.
+  if (lastSfxId === null || lastSfxRoom !== gameState.code || maxId < lastSfxId) {
+    lastSfxId = maxId;
+    lastSfxRoom = gameState.code;
+    return;
+  }
+  (gameState.sfxEvents || []).forEach(ev => {
+    if (ev.id > lastSfxId) playSfx(ev.type);
+  });
+  lastSfxId = maxId;
+}
+
 function toggleSound() {
   soundEnabled = !soundEnabled;
   document.getElementById("soundToggleBtn").textContent = soundEnabled ? "🔊 Ton" : "🔇 Stumm";
+  if (soundEnabled) {
+    unlockAudio();
+    sfxCorrect();
+  } else if (silentHtmlAudio) {
+    silentHtmlAudio.pause();
+  }
 }
 
 /* ============================================================================
@@ -1490,6 +1606,7 @@ function startGame() {
   });
   gameState.phase = "ROUND1";
   gameState.turnPlayerId = gameState.players[0].id;
+  emitSfx("fanfare");
   startNextRound1Turn(true);
 }
 
@@ -1580,14 +1697,17 @@ function handleRound1Answer(choiceIdx) {
 
   if (isCorrect) {
     player.score += 2000;
+    emitSfx("correct");
     broadcastState();
     setTimeout(() => startNextRound1Turn(false), 1600);
   } else {
     player.strikes += 1;
+    emitSfx("wrong");
     broadcastState();
     setTimeout(() => {
       if (player.strikes >= 2) {
         gameState.phase = "DUEL_PICK";
+        emitSfx("alarm");
         broadcastState();
       } else {
         startNextRound1Turn(false);
@@ -1619,11 +1739,13 @@ function handleDuelAnswer(choiceIdx) {
   if (choiceIdx === d.question.ans) {
     d.activeId = d.activeId === d.aId ? d.bId : d.aId;
     d.question = pickFreshQuestion();
+    emitSfx("correct");
     broadcastState();
   } else {
     if (d.activeId === d.aId) d.timeA = Math.max(0, d.timeA - 3);
     else d.timeB = Math.max(0, d.timeB - 3);
     d.question = pickFreshQuestion();
+    emitSfx("wrong");
     broadcastState();
   }
 }
@@ -1639,6 +1761,7 @@ function finishDuel(winnerId, loserId) {
   }
   gameState.duel = null;
   gameState.turnPlayerId = winnerId;
+  emitSfx("halve");
   startNextRound1Turn(true);
 }
 
@@ -1681,14 +1804,17 @@ function handleSemiAnswer(choiceIdx) {
   if (choiceIdx === cat.ans) {
     activePlayer.score += cat.value;
     s.revealed = choiceIdx;
+    emitSfx("correct");
     broadcastState();
     setTimeout(() => advanceSemifinalBoard(), 1800);
   } else if (!s.stealAttempted) {
     s.stealAttempted = true;
     s.answeringId = otherId;
+    emitSfx("wrong");
     broadcastState();
   } else {
     s.revealed = cat.ans;
+    emitSfx("wrong");
     broadcastState();
     setTimeout(() => advanceSemifinalBoard(), 1800);
   }
@@ -1733,6 +1859,7 @@ function startFinale(finalist) {
     won: false,
     spectatorGuesses: {}
   };
+  emitSfx("fanfare");
   broadcastState();
 }
 
@@ -1745,6 +1872,7 @@ function handleFinalePairPick(stepIdx, side) {
   if (!ok) {
     f.jackpot = Math.max(500, Math.floor(f.jackpot / 2));
   }
+  emitSfx(ok ? "correct" : "halve");
   f.choices.push({ word: chosenWord, ok });
   f.step += 1;
 
@@ -1761,6 +1889,7 @@ function evaluateFinalWord(rawWord) {
   f.submittedWord = cleaned || "(KEINE EINGABE)";
   f.won = f.set.aliases.includes(cleaned);
   gameState.phase = "FINALE_RESULT";
+  emitSfx(f.won ? "fanfare" : "wrong");
   broadcastState();
 }
 
@@ -1892,6 +2021,7 @@ function renderShareLink(code) {
 
 function renderAll() {
   if (!gameState) return;
+  playPendingSfx();
   document.getElementById("lobbyRoomCode").textContent = gameState.code;
   renderShareLink(gameState.code);
 
@@ -1997,8 +2127,6 @@ function renderRound1() {
 }
 
 function onRound1Click(idx) {
-  const q = gameState.currentQuestion;
-  if (idx === q.ans) sfxCorrect(); else sfxWrong();
   sendAction({ type: "R1_ANSWER", playerId: MY_ID, choiceIdx: idx });
 }
 
@@ -2047,7 +2175,6 @@ function renderDuelPlay() {
 }
 
 function onDuelClick(idx) {
-  if (idx === gameState.duel.question.ans) sfxCorrect(); else sfxWrong();
   sendAction({ type: "DUEL_ANSWER", playerId: MY_ID, choiceIdx: idx });
 }
 
@@ -2099,8 +2226,6 @@ function renderSemifinal() {
 }
 
 function onSemiClick(idx) {
-  const cat = SEMIFINAL_CATEGORIES[gameState.semi.activeCatIdx];
-  if (idx === cat.ans) sfxCorrect(); else sfxWrong();
   sendAction({ type: "SEMI_ANSWER", playerId: MY_ID, choiceIdx: idx });
 }
 
@@ -2165,14 +2290,11 @@ function renderFinale() {
 }
 
 function onPairClick(stepIdx, side) {
-  const pair = gameState.finale.set.pairs[stepIdx];
-  if (side === pair.correct) sfxCorrect(); else sfxHalve();
   sendAction({ type: "FINALE_PICK_WORD", playerId: MY_ID, stepIdx, side });
 }
 
 function submitFinalWord() {
   const val = document.getElementById("finalWordInput").value;
-  sfxFanfare();
   sendAction({ type: "FINALE_SUBMIT_WORD", playerId: MY_ID, word: val });
 }
 
