@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<!-- Blaue Browser-Leiste oben (statt weiß) -->
+<meta name="theme-color" content="#172554" />
+<meta name="color-scheme" content="dark" />
 <title>Der Dümmste fliegt – TV-Quiz-Show (bis 10 Spieler)</title>
 <style>
   :root {
@@ -29,6 +32,12 @@
     margin: 0;
     padding: 0;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    /* Farbe hinter der Seite: Statusleiste oben, Überscrollen und Ränder bleiben blau statt weiß */
+    background-color: #172554;
+    color-scheme: dark;
   }
 
   body {
