@@ -2369,7 +2369,7 @@ const MODE_RULES = {
   AVANTI: [
     "Die Reihenfolge wird ausgelost. Dann spielt jeder einzeln, die anderen schauen zu.",
     "Jeder hat 120 Sekunden, um 21 Fragen hintereinander FALSCH zu beantworten – man tippt also immer die falsche von zwei Antworten.",
-    "Wer aus Versehen die richtige Antwort tippt, fällt zurück auf 0 und fängt wieder bei Frage 1 an.",
+    "Jeder bekommt seine eigenen 21 Fragen. Wer aus Versehen die richtige Antwort tippt, fällt zurück auf 0 und fängt wieder bei Frage 1 an – mit genau denselben Fragen.",
     "Wer 21 schafft, gewinnt. Schaffen es mehrere, kommt das ⚔️ Death Match: Alle bekommen gleichzeitig dieselbe Frage – wer die richtige Antwort tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper, der Letzte gewinnt.",
     "Schafft es niemand, gewinnt, wer am weitesten gekommen ist – bei Gleichstand ebenfalls per Death Match."
   ]
@@ -2422,6 +2422,7 @@ const AV_DM_MAX_ROUNDS = 30;
 
 let avPool = [];
 let avPoolPos = 0;
+let avRunQs = []; // die festen 21 Fragen des Spielers, der gerade dran ist (nur beim Host)
 
 function avShuffle(arr) {
   const a = arr.slice();
@@ -2478,6 +2479,8 @@ function avStartTurn() {
   const av = gameState.av;
   const id = av.order[av.turnIdx];
   av.results[id].status = "PLAY";
+  // Jeder Spieler bekommt seine eigenen 21 Fragen – nach einem Fehler geht es mit denselben Fragen von vorn los
+  avRunQs = Array.from({ length: AV_TARGET }, () => avNextQuestion());
   av.run = {
     playerId: id,
     status: "INTRO",
@@ -2486,7 +2489,7 @@ function avStartTurn() {
     count: 0,
     best: 0,
     restarts: 0,
-    q: avNextQuestion(),
+    q: avRunQs[0],
     token: 1,
     idle: 0,
     last: null,
@@ -2515,7 +2518,7 @@ function avAnswer(choiceIdx, token) {
     run.restarts += 1;
     emitSfx("wrong");
   }
-  run.q = avNextQuestion();
+  run.q = avRunQs[run.count];
   broadcastState();
 }
 
@@ -2882,7 +2885,7 @@ function renderAvanti() {
       label.textContent = isMe ? "Mach dich bereit …" : `Gleich spielt ${avName(run.playerId)} …`;
       html = `<div class="av-card-title">${isMe ? "Du bist dran!" : `${name} ist dran`}</div>
         <div class="av-card-desc" style="max-width:520px; margin:8px auto 0;">
-          Tippe immer die <strong>FALSCHE</strong> Antwort. Wer aus Versehen die <strong>richtige</strong> tippt, fällt zurück auf 0.
+          Tippe immer die <strong>FALSCHE</strong> Antwort. Wer aus Versehen die <strong>richtige</strong> tippt, fällt zurück auf 0 und beginnt wieder bei Frage 1 – mit denselben Fragen.
           21 am Stück in ${AV_TIME} Sekunden = geschafft!
         </div>`;
     } else if (run.status === "RUN") {
@@ -2893,7 +2896,7 @@ function renderAvanti() {
         <div class="question-text">${escapeHtml(run.q.q)}</div>
         <div class="answers-grid">${avAnswerButtons(run.q, enabled, "AV_ANSWER", run.token, false)}</div>`;
       if (run.last && run.last.ok) status = `<div class="av-feedback-good">✅ Schön falsch! Weiter so.</div>`;
-      else if (run.last && !run.last.ok) status = `<div class="av-feedback-bad">😱 „${escapeHtml(run.last.answer)}“ war RICHTIG – zurück auf 0!${run.last.lost ? ` (war schon bei ${run.last.lost})` : ""}</div>`;
+      else if (run.last && !run.last.ok) status = `<div class="av-feedback-bad">😱 „${escapeHtml(run.last.answer)}“ war RICHTIG – zurück auf 0, gleiche Fragen von vorn!${run.last.lost ? ` (war schon bei ${run.last.lost})` : ""}</div>`;
       status += `<div class="mt-2 text-muted" style="font-size:0.85rem;">Bestwert: ${run.best}/21 • Neustarts: ${run.restarts}${isMe ? "" : ` • 👀 ${name} spielt …`}</div>`;
     } else {
       const won = run.outcome === "WIN";
