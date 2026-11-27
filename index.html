@@ -32,7 +32,8 @@
   }
 
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    /* "Twemoji Country Flags" greift nur auf Geräten ohne Flaggen-Emojis (Windows), siehe polyfillFlagEmojis() */
+    font-family: "Twemoji Country Flags", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: radial-gradient(circle at 50% 0%, #172554 0%, #090d24 55%, #040611 100%);
     color: var(--text-main);
     min-height: 100vh;
@@ -225,7 +226,9 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
-  input[type="text"], input[type="url"] {
+  input[type="text"], input[type="url"], input[type="search"] {
+    -webkit-appearance: none;
+    appearance: none;
     width: 100%;
     padding: 12px 14px;
     border-radius: 12px;
@@ -241,24 +244,74 @@
     box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.2);
   }
 
-  .avatar-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
+  /* Flaggen-Auswahl */
+  button, input { font-family: inherit; }
+  .flag-picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    flex-wrap: wrap;
+  }
+  .flag-selected {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+  .flag-selected .flag-big {
+    font-size: 1.35rem;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  .avatar-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+    gap: 6px;
+    max-height: 238px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    border-radius: 12px;
+    background: rgba(6, 9, 24, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.12);
   }
   .avatar-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
     background: rgba(255, 255, 255, 0.06);
     border: 2px solid transparent;
-    border-radius: 12px;
-    font-size: 1.5rem;
-    padding: 8px;
+    border-radius: 10px;
+    padding: 6px 4px;
+    color: var(--text-main);
     cursor: pointer;
-    transition: 0.15s;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .avatar-btn:hover { background: rgba(255, 255, 255, 0.12); }
+  .avatar-btn .flag { font-size: 1.65rem; line-height: 1.1; }
+  .avatar-btn .cname {
+    max-width: 100%;
+    font-size: 0.64rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .avatar-btn.selected {
     border-color: var(--gold);
     background: rgba(245, 196, 81, 0.2);
-    transform: scale(1.06);
+  }
+  .avatar-btn.selected .cname { color: var(--gold-bright); }
+  .flag-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    padding: 16px 8px;
   }
 
   .home-grid {
@@ -613,7 +666,11 @@
           <input type="text" id="hostNameInput" placeholder="z. B. Marco" maxlength="16" />
         </div>
         <div class="field-group">
-          <label>Avatar wählen</label>
+          <div class="flag-picker-head">
+            <label for="hostFlagSearch">Deine Flagge</label>
+            <span class="flag-selected" id="hostFlagSelected"></span>
+          </div>
+          <input type="search" id="hostFlagSearch" placeholder="🔍 Land suchen, z. B. Italien" autocomplete="off" autocorrect="off" spellcheck="false" />
           <div class="avatar-grid" id="hostAvatarGrid"></div>
         </div>
         <div class="field-group">
@@ -639,7 +696,11 @@
           <input type="text" id="joinCodeInput" placeholder="z. B. A7K9" maxlength="6" style="text-transform:uppercase; letter-spacing:0.18em; font-size:1.25rem;" />
         </div>
         <div class="field-group">
-          <label>Avatar wählen</label>
+          <div class="flag-picker-head">
+            <label for="joinFlagSearch">Deine Flagge</label>
+            <span class="flag-selected" id="joinFlagSelected"></span>
+          </div>
+          <input type="search" id="joinFlagSearch" placeholder="🔍 Land suchen, z. B. Italien" autocomplete="off" autocorrect="off" spellcheck="false" />
           <div class="avatar-grid" id="joinAvatarGrid"></div>
         </div>
         <button class="btn" style="width:100%;" onclick="joinRoom()">🚀 Raum beitreten</button>
@@ -1128,7 +1189,104 @@ const GHIGLIOTTINA_SETS = [
   }
 ];
 
-const AVATARS = ["🦁", "🦊", "🐼", "🐯", "🦅", "🐺", "🐲", "🦄", "👑", "🚀"];
+/* Alle Länder-Flaggen als Avatare (ISO 3166-1 + Kosovo, England, Schottland, Wales) */
+const COUNTRIES = [
+  ["AF","Afghanistan"],["EG","Ägypten"],["AX","Ålandinseln"],["AL","Albanien"],["DZ","Algerien"],
+  ["AS","Amerikanisch-Samoa"],["VI","Amerikanische Jungferninseln"],["UM","Amerikanische Überseeinseln"],
+  ["AD","Andorra"],["AO","Angola"],["AI","Anguilla"],["AQ","Antarktis"],["AG","Antigua und Barbuda"],
+  ["GQ","Äquatorialguinea"],["AR","Argentinien"],["AM","Armenien"],["AW","Aruba"],["AZ","Aserbaidschan"],
+  ["ET","Äthiopien"],["AU","Australien"],["BS","Bahamas"],["BH","Bahrain"],["BD","Bangladesch"],
+  ["BB","Barbados"],["BY","Belarus"],["BE","Belgien"],["BZ","Belize"],["BJ","Benin"],["BM","Bermuda"],
+  ["BT","Bhutan"],["BO","Bolivien"],["BA","Bosnien und Herzegowina"],["BW","Botsuana"],["BV","Bouvetinsel"],
+  ["BR","Brasilien"],["VG","Britische Jungferninseln"],["IO","Britisches Territorium im Indischen Ozean"],
+  ["BN","Brunei Darussalam"],["BG","Bulgarien"],["BF","Burkina Faso"],["BI","Burundi"],["CV","Cabo Verde"],
+  ["CL","Chile"],["CN","China"],["CK","Cookinseln"],["CR","Costa Rica"],["CI","Côte d’Ivoire"],["CW","Curaçao"],
+  ["DK","Dänemark"],["DE","Deutschland"],["DM","Dominica"],["DO","Dominikanische Republik"],["DJ","Dschibuti"],
+  ["EC","Ecuador"],["SV","El Salvador"],["GB-ENG","England"],["ER","Eritrea"],["EE","Estland"],
+  ["SZ","Eswatini"],["FK","Falklandinseln"],["FO","Färöer"],["FJ","Fidschi"],["FI","Finnland"],
+  ["FR","Frankreich"],["GF","Französisch-Guayana"],["PF","Französisch-Polynesien"],
+  ["TF","Französische Süd- und Antarktisgebiete"],["GA","Gabun"],["GM","Gambia"],["GE","Georgien"],
+  ["GH","Ghana"],["GI","Gibraltar"],["GD","Grenada"],["GR","Griechenland"],["GL","Grönland"],
+  ["GP","Guadeloupe"],["GU","Guam"],["GT","Guatemala"],["GG","Guernsey"],["GN","Guinea"],["GW","Guinea-Bissau"],
+  ["GY","Guyana"],["HT","Haiti"],["HM","Heard und McDonaldinseln"],["HN","Honduras"],["IN","Indien"],
+  ["ID","Indonesien"],["IQ","Irak"],["IR","Iran"],["IE","Irland"],["IS","Island"],["IM","Isle of Man"],
+  ["IL","Israel"],["IT","Italien"],["JM","Jamaika"],["JP","Japan"],["YE","Jemen"],["JE","Jersey"],
+  ["JO","Jordanien"],["KY","Kaimaninseln"],["KH","Kambodscha"],["CM","Kamerun"],["CA","Kanada"],
+  ["BQ","Karibische Niederlande"],["KZ","Kasachstan"],["QA","Katar"],["KE","Kenia"],["KG","Kirgisistan"],
+  ["KI","Kiribati"],["CC","Kokosinseln"],["CO","Kolumbien"],["KM","Komoren"],["CG","Kongo-Brazzaville"],
+  ["CD","Kongo-Kinshasa"],["XK","Kosovo"],["HR","Kroatien"],["CU","Kuba"],["KW","Kuwait"],["LA","Laos"],
+  ["LS","Lesotho"],["LV","Lettland"],["LB","Libanon"],["LR","Liberia"],["LY","Libyen"],["LI","Liechtenstein"],
+  ["LT","Litauen"],["LU","Luxemburg"],["MG","Madagaskar"],["MW","Malawi"],["MY","Malaysia"],["MV","Malediven"],
+  ["ML","Mali"],["MT","Malta"],["MA","Marokko"],["MH","Marshallinseln"],["MQ","Martinique"],
+  ["MR","Mauretanien"],["MU","Mauritius"],["YT","Mayotte"],["MX","Mexiko"],["FM","Mikronesien"],["MC","Monaco"],
+  ["MN","Mongolei"],["ME","Montenegro"],["MS","Montserrat"],["MZ","Mosambik"],["MM","Myanmar"],["NA","Namibia"],
+  ["NR","Nauru"],["NP","Nepal"],["NC","Neukaledonien"],["NZ","Neuseeland"],["NI","Nicaragua"],
+  ["NL","Niederlande"],["NE","Niger"],["NG","Nigeria"],["NU","Niue"],["KP","Nordkorea"],
+  ["MP","Nördliche Marianen"],["MK","Nordmazedonien"],["NF","Norfolkinsel"],["NO","Norwegen"],["OM","Oman"],
+  ["AT","Österreich"],["PK","Pakistan"],["PS","Palästinensische Autonomiegebiete"],["PW","Palau"],
+  ["PA","Panama"],["PG","Papua-Neuguinea"],["PY","Paraguay"],["PE","Peru"],["PH","Philippinen"],
+  ["PN","Pitcairninseln"],["PL","Polen"],["PT","Portugal"],["PR","Puerto Rico"],["MD","Republik Moldau"],
+  ["RE","Réunion"],["RW","Ruanda"],["RO","Rumänien"],["RU","Russland"],["SB","Salomonen"],["ZM","Sambia"],
+  ["WS","Samoa"],["SM","San Marino"],["ST","São Tomé und Príncipe"],["SA","Saudi-Arabien"],
+  ["GB-SCT","Schottland"],["SE","Schweden"],["CH","Schweiz"],["SN","Senegal"],["RS","Serbien"],
+  ["SC","Seychellen"],["SL","Sierra Leone"],["ZW","Simbabwe"],["SG","Singapur"],["SX","Sint Maarten"],
+  ["SK","Slowakei"],["SI","Slowenien"],["SO","Somalia"],["HK","Sonderverwaltungsregion Hongkong"],
+  ["MO","Sonderverwaltungsregion Macau"],["ES","Spanien"],["SJ","Spitzbergen und Jan Mayen"],["LK","Sri Lanka"],
+  ["BL","St. Barthélemy"],["SH","St. Helena"],["KN","St. Kitts und Nevis"],["LC","St. Lucia"],
+  ["MF","St. Martin"],["PM","St. Pierre und Miquelon"],["VC","St. Vincent und die Grenadinen"],
+  ["ZA","Südafrika"],["SD","Sudan"],["GS","Südgeorgien und die Südlichen Sandwichinseln"],["KR","Südkorea"],
+  ["SS","Südsudan"],["SR","Suriname"],["SY","Syrien"],["TJ","Tadschikistan"],["TW","Taiwan"],["TZ","Tansania"],
+  ["TH","Thailand"],["TL","Timor-Leste"],["TG","Togo"],["TK","Tokelau"],["TO","Tonga"],
+  ["TT","Trinidad und Tobago"],["TD","Tschad"],["CZ","Tschechien"],["TN","Tunesien"],["TR","Türkei"],
+  ["TM","Turkmenistan"],["TC","Turks- und Caicosinseln"],["TV","Tuvalu"],["UG","Uganda"],["UA","Ukraine"],
+  ["HU","Ungarn"],["UY","Uruguay"],["UZ","Usbekistan"],["VU","Vanuatu"],["VA","Vatikanstadt"],
+  ["VE","Venezuela"],["AE","Vereinigte Arabische Emirate"],["US","Vereinigte Staaten"],
+  ["GB","Vereinigtes Königreich"],["VN","Vietnam"],["GB-WLS","Wales"],["WF","Wallis und Futuna"],
+  ["CX","Weihnachtsinsel"],["EH","Westsahara"],["CF","Zentralafrikanische Republik"],["CY","Zypern"]
+];
+
+// Zusätzliche Suchbegriffe (Umgangssprache / alte Namen)
+const COUNTRY_ALIASES = {
+  US: "USA Amerika", GB: "UK Großbritannien Britannien", NL: "Holland", CI: "Elfenbeinküste",
+  CV: "Kap Verde", SZ: "Swasiland", CZ: "Tschechische Republik", VA: "Vatikan", TR: "Türkiye",
+  MM: "Burma Birma", BY: "Weißrussland", MK: "Mazedonien", TL: "Osttimor", AE: "VAE Emirate Dubai",
+  PS: "Palästina", "GB-ENG": "Großbritannien UK", "GB-SCT": "Scotland Großbritannien UK",
+  "GB-WLS": "Großbritannien UK"
+};
+
+function flagEmoji(code) {
+  if (code.startsWith("GB-")) {
+    const tag = ("gb" + code.slice(3)).toLowerCase();
+    return "\u{1F3F4}" + [...tag].map(ch => String.fromCodePoint(0xE0000 + ch.charCodeAt(0))).join("") + "\u{E007F}";
+  }
+  return String.fromCodePoint(...[...code].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
+}
+
+function normalizeSearch(s) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
+}
+
+const FLAG_AVATARS = (() => {
+  let en = null;
+  try { en = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) {}
+  return COUNTRIES.map(([code, name]) => {
+    let enName = "";
+    try { if (en && !code.includes("-")) enName = en.of(code) || ""; } catch (e) {}
+    return {
+      code,
+      name,
+      flag: flagEmoji(code),
+      search: normalizeSearch([name, enName, COUNTRY_ALIASES[code] || ""].join(" "))
+    };
+  });
+})();
+const FLAG_SET = new Set(FLAG_AVATARS.map(f => f.flag));
+const DEFAULT_FLAG_CODE = "DE";
+const BOT_FLAG_CODES = ["IT", "ES", "FR", "BR", "PT", "AR", "GR", "MX", "JP", "US", "NL", "CH", "AT", "TR", "SE", "PL", "CA", "HR"];
+
+function flagByCode(code) {
+  return FLAG_AVATARS.find(f => f.code === code) || FLAG_AVATARS.find(f => f.code === DEFAULT_FLAG_CODE);
+}
 const BOT_NAMES = ["Sofia (KI)", "Luca (KI)", "Elena (KI)", "Matteo (KI)", "Chiara (KI)", "Lorenzo (KI)", "Giulia (KI)", "Alessandro (KI)"];
 
 /* ============================================================================
@@ -1238,8 +1396,8 @@ class NativeMqttClient {
    5. APPLICATION STATE & NETWORK SYNC
 ============================================================================ */
 const MY_ID = "p_" + Math.random().toString(36).slice(2, 9);
-let selectedHostAvatar = AVATARS[0];
-let selectedJoinAvatar = AVATARS[1];
+let selectedHostAvatar = flagByCode(DEFAULT_FLAG_CODE).flag;
+let selectedJoinAvatar = flagByCode(DEFAULT_FLAG_CODE).flag;
 let currentRoomCode = null;
 let isHost = false;
 let mqttClient = null;
@@ -1434,7 +1592,9 @@ function addBotPlayer() {
   if (!isHost || !gameState || gameState.players.length >= 10) return;
   const usedNames = new Set(gameState.players.map(p => p.name));
   const botName = BOT_NAMES.find(n => !usedNames.has(n)) || `KI-${gameState.players.length + 1}`;
-  const botAvatar = AVATARS[(gameState.players.length + 2) % AVATARS.length];
+  const usedFlags = new Set(gameState.players.map(p => p.avatar));
+  const botPool = BOT_FLAG_CODES.map(flagByCode).filter(f => !usedFlags.has(f.flag));
+  const botAvatar = (botPool.length ? botPool : FLAG_AVATARS)[Math.floor(Math.random() * (botPool.length || FLAG_AVATARS.length))].flag;
   gameState.players.push({
     id: "bot_" + Math.random().toString(36).slice(2, 7),
     name: botName,
@@ -1508,8 +1668,13 @@ function processHostAction(action) {
     return;
   }
   if (action.type === "JOIN" && gameState.phase === "LOBBY") {
-    if (gameState.players.length < 10 && !gameState.players.some(p => p.id === action.player.id)) {
-      gameState.players.push(action.player);
+    const pl = action.player;
+    if (!pl || !pl.id) return;
+    // Nur echte Flaggen als Avatar zulassen (Avatar wird als HTML angezeigt)
+    if (!FLAG_SET.has(pl.avatar)) pl.avatar = flagByCode(DEFAULT_FLAG_CODE).flag;
+    pl.name = String(pl.name || "Kandidat").slice(0, 16);
+    if (gameState.players.length < 10 && !gameState.players.some(p => p.id === pl.id)) {
+      gameState.players.push(pl);
       broadcastState();
     }
     return;
@@ -2250,32 +2415,110 @@ function escapeHtml(str) {
 /* ============================================================================
    13. BOOTSTRAP
 ============================================================================ */
-(function init() {
-  const hGrid = document.getElementById("hostAvatarGrid");
-  const jGrid = document.getElementById("joinAvatarGrid");
-  AVATARS.forEach((av, idx) => {
-    const b1 = document.createElement("button");
-    b1.type = "button";
-    b1.className = "avatar-btn" + (idx === 0 ? " selected" : "");
-    b1.textContent = av;
-    b1.onclick = () => {
-      selectedHostAvatar = av;
-      hGrid.querySelectorAll(".avatar-btn").forEach(x => x.classList.remove("selected"));
-      b1.classList.add("selected");
+// Windows zeigt Flaggen-Emojis nur als Buchstaben ("DE"). Dort wird eine
+// Flaggen-Schrift nachgeladen: "Twemoji Country Flags" aus
+// country-flag-emoji-polyfill (Code: MIT, TalkJS; Grafiken: Twemoji, CC-BY 4.0).
+function polyfillFlagEmojis() {
+  try {
+    const fonts = '"Twemoji Mozilla","Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji","EmojiOne Color","Android Emoji",sans-serif';
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.textBaseline = "top";
+    ctx.font = `100px ${fonts}`;
+    ctx.scale(0.01, 0.01);
+    const probe = (text, color) => {
+      ctx.clearRect(0, 0, 100, 100);
+      ctx.fillStyle = color;
+      ctx.fillText(text, 0, 0);
+      return ctx.getImageData(0, 0, 1, 1).data.join(",");
     };
-    hGrid.appendChild(b1);
+    const isColorEmoji = (text) => {
+      const onWhite = probe(text, "#fff"), onBlack = probe(text, "#000");
+      return onWhite === onBlack && !onBlack.startsWith("0,0,0,");
+    };
+    if (isColorEmoji("\u{1F60A}") && !isColorEmoji("\u{1F1E8}\u{1F1ED}")) {
+      const style = document.createElement("style");
+      style.textContent = `@font-face {
+        font-family: "Twemoji Country Flags";
+        unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F;
+        src: url("TwemojiCountryFlags.woff2") format("woff2");
+        font-display: swap;
+      }`;
+      document.head.appendChild(style);
+    }
+  } catch (e) {}
+}
 
-    const b2 = document.createElement("button");
-    b2.type = "button";
-    b2.className = "avatar-btn" + (idx === 1 ? " selected" : "");
-    b2.textContent = av;
-    b2.onclick = () => {
-      selectedJoinAvatar = av;
-      jGrid.querySelectorAll(".avatar-btn").forEach(x => x.classList.remove("selected"));
-      b2.classList.add("selected");
-    };
-    jGrid.appendChild(b2);
+function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
+  const grid = document.getElementById(gridId);
+  const search = document.getElementById(searchId);
+  const label = document.getElementById(labelId);
+  const empty = document.createElement("div");
+  empty.className = "flag-empty hidden";
+  empty.textContent = "Kein Land gefunden 🤷";
+
+  const items = FLAG_AVATARS.map(f => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "avatar-btn";
+    b.title = f.name;
+    b.setAttribute("aria-label", f.name);
+    b.innerHTML = `<span class="flag">${f.flag}</span><span class="cname">${escapeHtml(f.name)}</span>`;
+    b.onclick = () => select(f);
+    grid.appendChild(b);
+    return { f, b };
   });
+  grid.appendChild(empty);
+
+  function select(f) {
+    items.forEach(it => it.b.classList.toggle("selected", it.f === f));
+    label.innerHTML = `<span class="flag-big">${f.flag}</span>${escapeHtml(f.name)}`;
+    try { localStorage.setItem("erbe_flag", f.code); } catch (e) {}
+    onSelect(f.flag);
+  }
+
+  function filter() {
+    const q = normalizeSearch(search.value.trim());
+    const prefixHits = [], otherHits = [];
+    items.forEach(it => {
+      const hay = " " + it.f.search;
+      if (!q || hay.includes(" " + q)) prefixHits.push(it);
+      else if (hay.includes(q)) otherHits.push(it);
+      else it.b.classList.add("hidden");
+    });
+    // Treffer am Wortanfang zuerst ("ital" -> Italien vor anderen)
+    [...prefixHits, ...otherHits].forEach(it => {
+      it.b.classList.remove("hidden");
+      grid.insertBefore(it.b, empty);
+    });
+    empty.classList.toggle("hidden", prefixHits.length + otherHits.length > 0);
+    grid.scrollTop = 0;
+  }
+
+  search.addEventListener("input", filter);
+  search.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const first = grid.querySelector(".avatar-btn:not(.hidden)");
+      if (first) first.click();
+    }
+  });
+
+  const initial = flagByCode(initialCode);
+  select(initial);
+  requestAnimationFrame(() => {
+    const sel = items.find(it => it.f === initial);
+    if (sel) grid.scrollTop = Math.max(0, sel.b.offsetTop - grid.clientHeight / 2 + sel.b.offsetHeight / 2);
+  });
+}
+
+(function init() {
+  polyfillFlagEmojis();
+  let savedFlag = DEFAULT_FLAG_CODE;
+  try { savedFlag = localStorage.getItem("erbe_flag") || DEFAULT_FLAG_CODE; } catch (e) {}
+  buildFlagPicker("hostAvatarGrid", "hostFlagSearch", "hostFlagSelected", savedFlag, flag => { selectedHostAvatar = flag; });
+  buildFlagPicker("joinAvatarGrid", "joinFlagSearch", "joinFlagSelected", savedFlag, flag => { selectedJoinAvatar = flag; });
 
   const host = window.location.hostname || "";
   const isSandbox = !host || host.includes("googleusercontent") || window.location.protocol === "file:" || window.location.href.startsWith("about:");
