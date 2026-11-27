@@ -751,18 +751,6 @@
     </div>
   </header>
 
-  <!-- SANDBOX / PUBLIC HOSTING BANNER -->
-  <div id="envBanner" class="hosting-banner">
-    <div style="flex:1; min-width:240px;">
-      <strong id="envBannerTitle">🌍 Bereit für bis zu 10 Smartphones & PCs</strong>
-      <div id="envBannerText" style="font-size:0.86rem; color:#e2e8f0; margin-top:2px;">
-        Teile den Raum-Code oder QR-Code mit deinen Mitspielern.
-      </div>
-    </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-gold btn-sm" onclick="openHostingModal()">🚀 Jetzt kostenlos online stellen</button>
-    </div>
-  </div>
 
   <!-- VIEW 1: START / HOME -->
   <main id="viewHome">
@@ -3586,15 +3574,6 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
   } catch (e) {}
   renderHomeModes();
 
-  const host = window.location.hostname || "";
-  const isSandbox = !host || host.includes("googleusercontent") || window.location.protocol === "file:" || window.location.href.startsWith("about:");
-  if (isSandbox) {
-    const banner = document.getElementById("envBanner");
-    banner.classList.add("warn");
-    document.getElementById("envBannerTitle").textContent = "⚠️ Vorschau-Modus erkannt – für Smartphones bitte 1x online stellen";
-    document.getElementById("envBannerText").textContent = "Lade die Datei mit einem Klick herunter und ziehe sie bei Netlify Drop oder Tiiny.host hinein, damit der QR-Code auf jedem Handy klappt.";
-  }
-
   const params = new URLSearchParams(window.location.search);
   const roomParam = (params.get("room") || "").trim().toUpperCase();
   if (roomParam) {
@@ -3606,8 +3585,6 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
     document.getElementById("joinPanelTitle").textContent = `🎉 Du wurdest eingeladen! Raum ${roomParam}`;
     document.getElementById("joinPanelHint").innerHTML =
       "Der Raum-Code ist schon eingetragen. Gib nur noch deinen Namen ein, wähle einen Avatar und tippe auf <strong>Raum beitreten</strong>.";
-    const banner = document.getElementById("envBanner");
-    if (banner) banner.classList.add("hidden");
     setTimeout(() => document.getElementById("joinNameInput").focus(), 300);
   }
 
