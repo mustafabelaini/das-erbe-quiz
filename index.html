@@ -679,6 +679,22 @@
     text-align: center;
   }
   .av-chip.done { border-color: var(--green-ok); }
+  .tts-panel {
+    position: fixed;
+    top: 76px;
+    right: 12px;
+    z-index: 60;
+    width: min(340px, calc(100vw - 24px));
+    background: var(--bg-panel);
+    border: 1px solid var(--border-gold);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  }
+  .tts-row { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 0.9rem; line-height: 1.35; cursor: pointer; }
+  .tts-row input { margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; }
+  .tts-select { width: 100%; padding: 9px 10px; border-radius: 10px; background: var(--bg-card); color: var(--text-main); border: 1px solid rgba(255, 255, 255, 0.18); font-size: 0.9rem; }
+  .tts-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; line-height: 1.4; }
   .av-chip.out { opacity: 0.45; }
   .av-chip-stat { display: block; font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .av-rank { width: 100%; max-width: 560px; margin: 14px auto 0; border-collapse: collapse; text-align: left; font-size: 0.92rem; }
@@ -757,8 +773,22 @@
       </div>
       <button class="btn btn-green btn-sm" onclick="openHostingModal()">🌐 Public Hosting (1-Klick)</button>
       <button class="btn btn-ghost btn-sm" id="soundToggleBtn" onclick="toggleSound()">🔊 Ton</button>
+      <button class="btn btn-ghost btn-sm" id="ttsBtn" onclick="toggleTtsPanel()">🗣️ Stimme</button>
     </div>
   </header>
+
+  <!-- EINSTELLUNGEN: KI-STIMME LIEST FRAGEN VOR -->
+  <div id="ttsPanel" class="tts-panel hidden">
+    <div class="flex-between">
+      <strong>🗣️ Fragen vorlesen</strong>
+      <button class="btn btn-ghost btn-sm" onclick="toggleTtsPanel()">✕</button>
+    </div>
+    <label class="tts-row"><input type="checkbox" id="ttsToggle" onchange="ttsSetEnabled(this.checked)"> Stimme liest die Fragen auf diesem Gerät vor</label>
+    <label class="av-mini-label" for="ttsVoiceSelect" style="display:block; margin-top:10px;">Stimme</label>
+    <select id="ttsVoiceSelect" class="tts-select" onchange="ttsSetVoice(this.value)"></select>
+    <button class="btn btn-ghost btn-sm mt-2" onclick="ttsTest()">▶️ Stimme testen</button>
+    <div id="ttsHint" class="tts-hint"></div>
+  </div>
 
 
   <!-- VIEW 1: START / HOME -->
@@ -1114,6 +1144,7 @@ function ensureAudioContext() {
 // Ereignisse (andere Spieler, KI, Timer) ausgelöst werden.
 function unlockAudio() {
   if (!soundEnabled) return;
+  ttsPrime();
   try {
     if (navigator.audioSession && navigator.audioSession.type !== "playback") {
       navigator.audioSession.type = "playback"; // iOS 17+: ignoriert Lautlos-Schalter
@@ -1233,6 +1264,223 @@ function toggleSound() {
   } else if (silentHtmlAudio) {
     silentHtmlAudio.pause();
   }
+  ttsUpdate();
+}
+
+/* ============================================================================
+   1b. KI-STIMME: liest die Fragen vor (Sprachausgabe des Browsers)
+   Standard: an auf dem Host-Gerät (TV/Laptop), aus auf den Handys der Mitspieler,
+   damit es im selben Raum kein Echo gibt. Jeder kann es über „🗣️ Stimme“ umstellen.
+============================================================================ */
+const TTS_SUPPORTED = typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+let ttsEnabled = null;      // null = Standard (Host an, Mitspieler aus), sonst Wahl des Nutzers
+let ttsVoiceName = "";      // "" = automatisch (männliche Stimme bevorzugt)
+let ttsLastKey = null;
+let ttsPrimed = false;
+try {
+  const saved = localStorage.getItem("erbe_tts");
+  if (saved === "1") ttsEnabled = true;
+  if (saved === "0") ttsEnabled = false;
+  ttsVoiceName = localStorage.getItem("erbe_tts_voice") || "";
+} catch (e) {}
+
+// Bekannte männliche deutsche Stimmen (Edge/Windows, Apple, Android …)
+const TTS_MALE_HINTS = [
+  [/conrad|killian|florian/i, 100],
+  [/stefan|markus|martin|yannick|jonas|bernd|viktor|klaus|ralf|male|männlich/i, 80],
+  [/rocko|reed|eddy|grandpa|opa/i, 40]
+];
+const TTS_FEMALE_HINTS = /anna|petra|helena|katja|hedda|amala|seraphina|marlene|vicki|sandy|shelley|grandma|female|weiblich|google deutsch/i;
+
+function ttsOn() {
+  if (!TTS_SUPPORTED || !soundEnabled) return false;
+  return ttsEnabled === null ? isHost : ttsEnabled;
+}
+
+function ttsGermanVoices() {
+  if (!TTS_SUPPORTED) return [];
+  try { return speechSynthesis.getVoices().filter(v => /^de([-_]|$)/i.test(v.lang || "")); } catch (e) { return []; }
+}
+
+function ttsMaleScore(v) {
+  if (!v) return 0;
+  for (const [re, score] of TTS_MALE_HINTS) {
+    if (re.test(v.name)) return score + (/natural|premium|enhanced|neural|online/i.test(v.name) ? 10 : 0);
+  }
+  return TTS_FEMALE_HINTS.test(v.name) ? -10 : 0;
+}
+
+function ttsIsMale(v) { return ttsMaleScore(v) > 0; }
+
+function ttsPickVoice() {
+  const voices = ttsGermanVoices();
+  if (ttsVoiceName) {
+    const chosen = voices.find(v => v.name === ttsVoiceName);
+    if (chosen) return chosen;
+  }
+  const rank = v => ttsMaleScore(v) + (/de[-_]DE/i.test(v.lang) ? 2 : 0);
+  return voices.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
+}
+
+function ttsSpeak(text, rate) {
+  if (!TTS_SUPPORTED || !text) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    const v = ttsPickVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "de-DE"; }
+    u.rate = rate || 1.05;
+    // Automatisch und keine männliche Stimme auf dem Gerät? Dann die vorhandene tiefer stellen.
+    const picked = !!ttsVoiceName && !!v && v.name === ttsVoiceName;
+    u.pitch = picked ? 1 : (ttsIsMale(v) ? 0.95 : 0.7);
+    u.volume = 1;
+    const busy = speechSynthesis.speaking || speechSynthesis.pending;
+    speechSynthesis.cancel();
+    try { speechSynthesis.resume(); } catch (e) {}
+    if (busy) setTimeout(() => speechSynthesis.speak(u), 80);
+    else speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function ttsStop() {
+  if (!TTS_SUPPORTED) return;
+  try { speechSynthesis.cancel(); } catch (e) {}
+}
+
+// iPhone/iPad: Die Sprachausgabe muss einmal durch ein Tippen freigeschaltet werden.
+function ttsPrime() {
+  if (ttsPrimed || !ttsOn()) return;
+  try {
+    const u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0;
+    u.lang = "de-DE";
+    speechSynthesis.speak(u);
+    ttsPrimed = true;
+  } catch (e) {}
+}
+
+function ttsWord(w) {
+  const s = String(w || "");
+  return s.charAt(0) + s.slice(1).toLowerCase();
+}
+
+function ttsOptions4(opts) {
+  return opts.map((o, i) => `${"ABCD"[i]}: ${o}.`).join(" ");
+}
+
+// Was gerade zu sehen ist und vorgelesen werden soll
+function ttsCurrent() {
+  const g = gameState;
+  if (!g) return null;
+  const p = g.phase;
+  if (p === "ROUND1" && g.currentQuestion && g.currentQuestion.revealed === null) {
+    const q = g.currentQuestion;
+    return { key: `r1|${g.turnPlayerId}|${q.q}`, text: `${q.q} ${ttsOptions4(q.opts)}` };
+  }
+  if (p === "DUEL_PLAY" && g.duel && g.duel.question) {
+    const q = g.duel.question;
+    return { key: `duel|${g.duel.activeId}|${q.q}`, text: `${q.q} ${ttsOptions4(q.opts)}`, rate: 1.12 };
+  }
+  if (p === "SEMIFINAL" && g.semi && g.semi.activeCatIdx !== null && g.semi.revealed === null) {
+    const c = SEMIFINAL_CATEGORIES[g.semi.activeCatIdx];
+    return { key: `semi|${g.semi.activeCatIdx}|${g.semi.answeringId}`, text: `${g.semi.stealAttempted ? "Abstauber-Chance! " : ""}${c.q} ${ttsOptions4(c.opts)}` };
+  }
+  if (p === "FINALE_PAIRS" && g.finale && g.finale.set.pairs[g.finale.step]) {
+    const pair = g.finale.set.pairs[g.finale.step];
+    return { key: `pair|${g.code}|${g.finale.step}|${pair.left}`, text: `${ttsWord(pair.left)} oder ${ttsWord(pair.right)}?` };
+  }
+  if (p === "FINALE_GUESS" && g.finale) {
+    const words = g.finale.choices.map(c => ttsWord(c.word)).join(", ");
+    return { key: `guess|${g.code}|${words}`, text: `Die fünf Hinweise lauten: ${words}. Welches Wort verbindet sie?` };
+  }
+  if (p === "AV_PLAY" && g.av && g.av.run && g.av.run.status === "RUN") {
+    const r = g.av.run;
+    return { key: `av|${r.playerId}|${r.token}`, text: `${r.q.q} ${r.q.opts[0]} oder ${r.q.opts[1]}?`, rate: 1.15 };
+  }
+  if (p === "AV_DM" && g.av && g.av.dm && g.av.dm.q && !g.av.dm.reveal) {
+    const dm = g.av.dm;
+    return { key: `dm|${dm.token}`, text: `${dm.q.q} ${dm.q.opts[0]} oder ${dm.q.opts[1]}?`, rate: 1.12 };
+  }
+  return null;
+}
+
+function ttsUpdate() {
+  ttsRenderButton();
+  const cur = ttsOn() ? ttsCurrent() : null;
+  const key = cur ? cur.key : null;
+  if (key === ttsLastKey) return;
+  ttsLastKey = key;
+  if (cur) ttsSpeak(cur.text, cur.rate);
+  else ttsStop();
+}
+
+/* ---------- Einstellungen („🗣️ Stimme“ oben rechts) ---------- */
+function ttsRenderButton() {
+  const btn = document.getElementById("ttsBtn");
+  if (!btn) return;
+  const label = !TTS_SUPPORTED ? "🗣️ Stimme –" : (ttsOn() ? "🗣️ Stimme an" : "🗣️ Stimme aus");
+  if (btn.textContent !== label) btn.textContent = label;
+}
+
+function toggleTtsPanel() {
+  const panel = document.getElementById("ttsPanel");
+  const open = panel.classList.contains("hidden");
+  panel.classList.toggle("hidden", !open);
+  if (open) ttsRenderPanel();
+}
+
+function ttsRenderPanel() {
+  const panel = document.getElementById("ttsPanel");
+  if (!panel || panel.classList.contains("hidden")) return;
+  const toggle = document.getElementById("ttsToggle");
+  const select = document.getElementById("ttsVoiceSelect");
+  const hint = document.getElementById("ttsHint");
+  if (!TTS_SUPPORTED) {
+    toggle.disabled = true;
+    select.disabled = true;
+    hint.textContent = "Dieser Browser kann leider nicht vorlesen.";
+    return;
+  }
+  toggle.checked = ttsOn();
+  const voices = ttsGermanVoices();
+  const auto = ttsPickVoice();
+  const options = [`<option value="">Automatisch${auto ? ` (${escapeHtml(auto.name)})` : ""}</option>`]
+    .concat(voices.map(v => `<option value="${escapeHtml(v.name)}">${ttsIsMale(v) ? "♂ " : ""}${escapeHtml(v.name)}${/de[-_]DE/i.test(v.lang) ? "" : ` (${escapeHtml(v.lang)})`}</option>`));
+  setHtml(select, options.join(""));
+  select.value = voices.some(v => v.name === ttsVoiceName) ? ttsVoiceName : "";
+  if (!voices.length) {
+    hint.textContent = "Keine deutsche Stimme gefunden – es wird die Standardstimme benutzt.";
+  } else if (!voices.some(ttsIsMale)) {
+    hint.textContent = "Auf diesem Gerät gibt es keine männliche deutsche Stimme, deshalb wird die vorhandene tiefer gestellt. Tipp: In den Bedienungshilfen deines Geräts unter „Gesprochene Inhalte“ → Stimmen → Deutsch eine männliche Stimme (z. B. Martin) laden.";
+  } else {
+    hint.textContent = "Die Stimme liest jede Frage mit den Antworten vor. Mit ♂ markierte Stimmen sind männlich.";
+  }
+}
+
+function ttsSetEnabled(on) {
+  ttsEnabled = !!on;
+  try { localStorage.setItem("erbe_tts", on ? "1" : "0"); } catch (e) {}
+  ttsLastKey = null;
+  if (!on) ttsStop();
+  if (on && !soundEnabled) toggleSound();
+  ttsUpdate();
+  ttsRenderPanel();
+}
+
+function ttsSetVoice(name) {
+  ttsVoiceName = name || "";
+  try { localStorage.setItem("erbe_tts_voice", ttsVoiceName); } catch (e) {}
+  ttsTest();
+}
+
+function ttsTest() {
+  if (!TTS_SUPPORTED) return;
+  ttsPrimed = true;
+  ttsSpeak("Willkommen bei Der Dümmste fliegt! Ich lese euch die Fragen vor.");
+}
+
+if (TTS_SUPPORTED) {
+  try { speechSynthesis.getVoices(); } catch (e) {}
+  try { speechSynthesis.addEventListener("voiceschanged", ttsRenderPanel); } catch (e) {}
 }
 
 /* ============================================================================
@@ -3103,6 +3351,7 @@ function renderAll() {
   if (!gameState) return;
   playPendingSfx();
   avProcessFlash();
+  ttsUpdate();
   document.getElementById("lobbyRoomCode").textContent = gameState.code;
   renderShareLink(gameState.code);
 
@@ -3585,6 +3834,7 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
     if (GAME_MODES[savedMode]) selectedMode = savedMode;
   } catch (e) {}
   renderHomeModes();
+  ttsRenderButton();
 
   const params = new URLSearchParams(window.location.search);
   const roomParam = (params.get("room") || "").trim().toUpperCase();
