@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>DAS ERBE – L'Eredità Multiplayer TV-Quiz (4–10 Spieler)</title>
+<title>Der Dümmste fliegt – TV-Quiz-Show (4–10 Spieler)</title>
 <style>
   :root {
     --bg-deep: #060918;
@@ -619,6 +619,160 @@
   .mt-2 { margin-top: 8px; }
   .mt-3 { margin-top: 14px; }
   .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+  /* ===== Spielmodus-Auswahl ===== */
+  .mb-3 { margin-bottom: 14px; }
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 420px) { .mode-grid { grid-template-columns: 1fr; } }
+  .mode-card {
+    text-align: left;
+    background: rgba(255, 255, 255, 0.06);
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .mode-card:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+  .mode-card.selected { border-color: var(--gold); background: rgba(245, 196, 81, 0.16); }
+  .mode-card:disabled { cursor: default; opacity: 0.55; }
+  .mode-card.selected:disabled { opacity: 1; }
+  .mode-emoji { font-size: 1.5rem; }
+  .mode-name { font-weight: 900; margin-top: 2px; }
+  .mode-desc { font-size: 0.76rem; color: var(--text-muted); margin-top: 3px; line-height: 1.35; }
+  .rules-box {
+    margin-top: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+  .rules-box summary { cursor: pointer; font-weight: 800; color: var(--gold-bright); }
+  .rules-box ul { margin: 6px 0 2px 18px; }
+
+  /* ===== Avanti un altro! ===== */
+  .av-badge { background: linear-gradient(135deg, #f472b6, #a855f7); color: #fff; }
+  .av-top { display: grid; grid-template-columns: minmax(200px, 0.9fr) 1.6fr; gap: 10px; align-items: start; }
+  @media (max-width: 640px) { .av-top { grid-template-columns: 1fr; } }
+  .av-champ {
+    background: linear-gradient(135deg, #292013, #1e293b);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .av-mini-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .av-queue { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .av-chip {
+    flex-shrink: 0;
+    min-width: 72px;
+    max-width: 110px;
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .av-chip.front { border-color: #f472b6; box-shadow: 0 0 12px rgba(244, 114, 182, 0.45); }
+  .av-chip-flag { font-size: 1.3rem; display: block; }
+  .av-chip-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .av-progress { display: flex; justify-content: center; gap: 8px; margin: 8px 0 2px; font-size: 1.15rem; min-height: 1.4rem; }
+  .pidi-table {
+    position: relative;
+    width: 250px;
+    height: 250px;
+    margin: 12px auto;
+    border-radius: 50%;
+    background: radial-gradient(circle, #9a3412 0%, #431407 72%);
+    border: 4px solid var(--gold);
+    box-shadow: 0 0 30px rgba(245, 196, 81, 0.3);
+  }
+  .pidi-ring { position: absolute; inset: 0; animation: pidiSpin 26s linear infinite; }
+  .pidi-scroll {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 54px;
+    height: 54px;
+    margin: -27px 0 0 -27px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 248, 220, 0.14);
+    font-size: 1.7rem;
+    cursor: pointer;
+    padding: 0;
+  }
+  .pidi-scroll:hover:not(:disabled) { background: rgba(245, 196, 81, 0.35); }
+  .pidi-scroll:disabled { cursor: default; }
+  .pidi-hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 2.2rem; pointer-events: none; }
+  @keyframes pidiSpin { to { transform: rotate(360deg); } }
+  .av-card {
+    margin: 10px auto;
+    max-width: 480px;
+    border-radius: 16px;
+    padding: 18px;
+    border: 2px solid var(--gold);
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+    animation: flashPop 0.35s ease-out;
+  }
+  .av-card.bad { border-color: var(--red-alert); }
+  .av-card.good { border-color: var(--green-ok); }
+  .av-card.magic { border-color: #c084fc; }
+  .av-card-emoji { font-size: 2.6rem; }
+  .av-card-title { font-size: 1.4rem; font-weight: 900; margin-top: 4px; }
+  .av-card-desc { color: #e2e8f0; margin-top: 6px; line-height: 1.45; }
+  .av-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .av-flash {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 6, 23, 0.55);
+    z-index: 95;
+    pointer-events: none;
+    padding: 16px;
+  }
+  .av-flash-box {
+    text-align: center;
+    padding: 22px 28px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #be185d, #7c3aed);
+    border: 3px solid #fff;
+    box-shadow: 0 0 60px rgba(236, 72, 153, 0.6);
+    animation: flashPop 0.35s ease-out;
+    max-width: 92vw;
+  }
+  .av-flash-box.info { background: linear-gradient(135deg, #1d4ed8, #0f766e); box-shadow: 0 0 60px rgba(56, 189, 248, 0.5); }
+  .av-flash-box.good { background: linear-gradient(135deg, #15803d, #b45309); box-shadow: 0 0 60px rgba(245, 196, 81, 0.6); }
+  .av-flash-box.alarm { background: linear-gradient(135deg, #b91c1c, #f59e0b); box-shadow: 0 0 60px rgba(239, 68, 68, 0.6); }
+  #avFlashTitle { font-size: clamp(1.6rem, 6vw, 2.6rem); font-weight: 900; letter-spacing: 0.02em; }
+  #avFlashSub { margin-top: 6px; font-size: 1.05rem; }
+  @keyframes flashPop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .av-final-clock { text-align: center; margin-top: 8px; }
+  .av-ladder { display: grid; grid-template-columns: repeat(21, 1fr); gap: 3px; margin: 10px 0; }
+  .av-ladder span { height: 14px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); }
+  .av-ladder span.done { background: linear-gradient(180deg, #f472b6, #a855f7); }
+  .av-ladder span.cur { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  .av-instruction { font-weight: 900; color: #f9a8d4; letter-spacing: 0.03em; }
+  .av-feedback-bad { color: #fca5a5; font-weight: 800; margin-top: 10px; }
+  .av-feedback-good { color: #86efac; font-weight: 800; margin-top: 10px; }
+  .btn-freeze {
+    background: linear-gradient(135deg, #a5f3fc, #0284c7);
+    color: #082f49;
+    font-size: 1.1rem;
+    padding: 14px 22px;
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.6);
+    animation: freezePulse 1.2s ease-in-out infinite;
+  }
+  @keyframes freezePulse { 50% { box-shadow: 0 0 40px rgba(56, 189, 248, 0.95); } }
+  .mini-tag { font-size: 0.7rem; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,0.12); }
+  .mini-tag.champ { background: rgba(245,196,81,0.25); color: var(--gold-bright); }
+  .mini-tag.front { background: rgba(244,114,182,0.25); color: #f9a8d4; }
 </style>
 </head>
 <body>
@@ -627,8 +781,8 @@
   <!-- TOPBAR -->
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">TV-SHOW EDITION</span>
-      <span class="brand-title">DAS ERBE • L'EREDITÀ</span>
+      <span class="brand-badge">TV-QUIZ-SHOW</span>
+      <span class="brand-title">DER DÜMMSTE FLIEGT</span>
     </div>
     <div class="status-cluster">
       <div class="pill" id="netStatusPill" title="Echtzeit-Verbindungsstatus">
@@ -661,6 +815,10 @@
         <p class="text-muted" style="font-size:0.9rem; margin-bottom:14px;">
           Erstelle einen Raum für <strong>4 bis 10 Spieler</strong>. Du kannst selbst mitspielen oder als Showmaster am TV/Laptop moderieren.
         </p>
+        <div class="field-group">
+          <label>Spielmodus</label>
+          <div class="mode-grid" id="homeModeGrid"></div>
+        </div>
         <div class="field-group">
           <label>Dein Name</label>
           <input type="text" id="hostNameInput" placeholder="z. B. Marco" maxlength="16" />
@@ -724,6 +882,7 @@
         <p class="text-muted" style="font-size:0.88rem; margin-bottom:12px;">
           Mindestens <strong>4 Spieler</strong>, maximal <strong>10 Spieler</strong>. Du kannst leere Plätze auch mit KI-Gegnern auffüllen.
         </p>
+        <div id="lobbyModeBox" class="mb-3"></div>
         <div class="player-list" id="lobbyPlayerList"></div>
 
         <div id="hostLobbyControls" class="mt-3" style="display:flex; flex-wrap:wrap; gap:10px;">
@@ -889,7 +1048,71 @@
         <button class="btn btn-gold mt-3" id="restartShowBtn" onclick="resetToLobby()">🔄 Neue Show-Runde starten</button>
       </div>
     </div>
+
+    <!-- AVANTI UN ALTRO!: HAUPTSPIEL -->
+    <div id="stageAvanti" class="panel mt-2 hidden">
+      <div class="flex-between">
+        <div>
+          <span class="brand-badge av-badge">AVANTI UN ALTRO!</span>
+          <h2 style="margin-top:6px; font-size:1.2rem;">🎤 Am Pult: <span id="avFrontName" class="text-gold">-</span>
+            <span class="pill" id="avFrontScore">0 €</span></h2>
+        </div>
+        <div class="pill" id="avRoundPill">Runde 1</div>
+      </div>
+
+      <div class="av-top mt-3">
+        <div class="av-champ" id="avChampBox"></div>
+        <div>
+          <div class="av-mini-label">Die Schlange (wer fliegt, stellt sich hinten an)</div>
+          <div class="av-queue" id="avQueue"></div>
+        </div>
+      </div>
+
+      <div class="question-stage">
+        <div class="timer-bar-wrap"><div class="timer-bar" id="avTimerBar" style="width:100%;"></div></div>
+        <div id="avRoundInfo" class="text-muted" style="font-size:0.88rem;"></div>
+        <div id="avProgress" class="av-progress"></div>
+        <div id="avContent"></div>
+      </div>
+
+      <div class="emoji-bar">
+        <button class="btn btn-ghost btn-sm" onclick="sendReaction('👏')">👏</button>
+        <button class="btn btn-ghost btn-sm" onclick="sendReaction('😂')">😂</button>
+        <button class="btn btn-ghost btn-sm" onclick="sendReaction('😱')">😱</button>
+        <button class="btn btn-ghost btn-sm" onclick="sendReaction('👋')">👋 Avanti!</button>
+      </div>
+    </div>
+
+    <!-- AVANTI UN ALTRO!: FINALE (21 FALSCHE ANTWORTEN) -->
+    <div id="stageAvantiFinal" class="panel mt-2 hidden">
+      <div class="flex-between">
+        <div>
+          <span class="brand-badge av-badge">GIOCO FINALE • 21 FALSCHE ANTWORTEN</span>
+          <h2 class="mt-2">Finalist: <span id="avfName" class="text-gold">-</span></h2>
+        </div>
+        <div class="pill" style="font-size:1.1rem; border-color:var(--gold);">
+          💰 Jackpot: <strong id="avfJackpot" class="text-gold">0 €</strong>
+        </div>
+      </div>
+      <div class="av-final-clock">
+        <div class="clock-time" id="avfClock">150</div>
+        <div id="avfClockLabel" class="text-muted" style="font-size:0.9rem;"></div>
+      </div>
+      <div class="av-ladder" id="avfLadder"></div>
+      <div class="question-stage">
+        <div id="avfContent"></div>
+      </div>
+      <div id="avfFreezeWrap" style="text-align:center;"></div>
+    </div>
   </section>
+</div>
+
+<!-- AVANTI: GROSSE EINBLENDUNG ("AVANTI UN ALTRO!", neue Champions, ...) -->
+<div id="avFlash" class="av-flash hidden">
+  <div class="av-flash-box" id="avFlashBox">
+    <div id="avFlashTitle"></div>
+    <div id="avFlashSub"></div>
+  </div>
 </div>
 
 <!-- MODAL: PUBLIC HOSTING (1-KLICK ONLINE STELLEN) -->
@@ -1404,12 +1627,14 @@ let mqttClient = null;
 let bcChannel = null;
 let hostTickTimer = null;
 let gameState = null;
+let selectedMode = "EREDITA";
 
 function createInitialState(code, hostPlayer, spectatorOnly) {
   return {
     code,
     hostId: MY_ID,
     phase: "LOBBY",
+    mode: selectedMode,
     players: spectatorOnly ? [] : [hostPlayer],
     usedQuestions: [],
     currentQuestion: null,
@@ -1419,6 +1644,8 @@ function createInitialState(code, hostPlayer, spectatorOnly) {
     duel: null,
     semi: null,
     finale: null,
+    av: null,
+    avFinal: null,
     updatedAt: Date.now()
   };
 }
@@ -1631,6 +1858,10 @@ function startGame() {
     alert("Es werden mindestens 4 Spieler benötigt! Füge ggf. KI-Spieler hinzu.");
     return;
   }
+  if (gameState.mode === "AVANTI") {
+    avStart();
+    return;
+  }
   gameState.players.forEach(p => {
     p.score = 10000;
     p.strikes = 0;
@@ -1679,6 +1910,7 @@ function processHostAction(action) {
     }
     return;
   }
+  if (avHandleAction(action)) return;
   if (action.type === "R1_ANSWER" && gameState.phase === "ROUND1") {
     if (action.playerId !== gameState.turnPlayerId || gameState.currentQuestion.revealed !== null) return;
     handleRound1Answer(action.choiceIdx);
@@ -1936,6 +2168,8 @@ function resetToLobby() {
   gameState.duel = null;
   gameState.semi = null;
   gameState.finale = null;
+  gameState.av = null;
+  gameState.avFinal = null;
   gameState.players.forEach(p => {
     p.score = 10000;
     p.strikes = 0;
@@ -1945,12 +2179,1282 @@ function resetToLobby() {
 }
 
 /* ============================================================================
+   9b. AVANTI UN ALTRO! – FRAGENKATALOG
+   Format: [Frage, richtige Antwort, falsche Antwort]
+   (Die Reihenfolge der Antworten wird beim Spielen zufällig gemischt.)
+============================================================================ */
+const AV_CATEGORIES = [
+  { cat: "🐾 TIERE", qs: [
+    ["Wie viele Beine hat eine Spinne?", "8", "6"],
+    ["Welches dieser Tiere ist ein Säugetier?", "Delfin", "Hai"],
+    ["Was frisst ein Großer Panda hauptsächlich?", "Bambus", "Fisch"],
+    ["Welches dieser Tiere kann nicht fliegen?", "Pinguin", "Fledermaus"],
+    ["Wie heißt das Junge eines Pferdes?", "Fohlen", "Kalb"],
+    ["Welcher Vogel gilt als Symbol des Friedens?", "Taube", "Rabe"],
+    ["Wo trägt ein Känguru-Weibchen sein Junges?", "Im Beutel am Bauch", "Auf dem Rücken"],
+    ["Welches dieser Tiere hält Winterschlaf?", "Igel", "Fuchs"]
+  ]},
+  { cat: "🍝 ESSEN & TRINKEN", qs: [
+    ["Aus welchem Land stammt die Paella?", "Spanien", "Mexiko"],
+    ["Woraus wird Guacamole hauptsächlich gemacht?", "Avocado", "Gurke"],
+    ["Was ist ein „Espresso doppio“?", "Ein doppelter Espresso", "Ein Espresso mit Milch"],
+    ["Welche Frucht ist die Hauptzutat von Ketchup?", "Tomate", "Paprika"],
+    ["Aus welcher Pflanze wird Tequila hergestellt?", "Agave", "Zuckerrohr"],
+    ["Welche Farbe hat das Fruchtfleisch einer klassischen Kiwi?", "Grün", "Orange"],
+    ["Was ist die Hauptzutat von Pesto alla genovese?", "Basilikum", "Petersilie"],
+    ["Welche Zutat braucht man für ein Risotto?", "Reis", "Nudeln"]
+  ]},
+  { cat: "🌍 GEOGRAFIE", qs: [
+    ["Was ist die Hauptstadt von Kanada?", "Ottawa", "Toronto"],
+    ["Welcher Kontinent ist der größte?", "Asien", "Afrika"],
+    ["Durch welche Stadt fließt die Seine?", "Paris", "Lyon"],
+    ["Welches Land hat die Form eines Stiefels?", "Italien", "Griechenland"],
+    ["Welches ist das flächenmäßig größte Land der Erde?", "Russland", "Kanada"],
+    ["In welchem Land liegt der Kilimandscharo?", "Tansania", "Kenia"],
+    ["Welches Gewässer ist salziger?", "Das Tote Meer", "Die Ostsee"],
+    ["Welche Stadt liegt in der Schweiz?", "Zürich", "Salzburg"]
+  ]},
+  { cat: "🫀 KÖRPER & GESUNDHEIT", qs: [
+    ["Wie viele Zähne hat ein Erwachsener normalerweise inklusive Weisheitszähnen?", "32", "28"],
+    ["Welches ist das größte Organ des Menschen?", "Die Haut", "Die Leber"],
+    ["Wo im Körper sitzt der „Steigbügel“?", "Im Ohr", "Im Knie"],
+    ["Welches Vitamin bildet der Körper mit Hilfe von Sonnenlicht?", "Vitamin D", "Vitamin C"],
+    ["Wie heißt der längste Knochen des Menschen?", "Oberschenkelknochen", "Schienbein"],
+    ["Welche Blutgruppe gilt als Universalspender?", "0 negativ", "AB positiv"],
+    ["Wie viele Knochen hat ein erwachsener Mensch ungefähr?", "206", "306"],
+    ["Welches Hormon produziert die Bauchspeicheldrüse?", "Insulin", "Adrenalin"]
+  ]},
+  { cat: "💬 SPRACHE & REDENSARTEN", qs: [
+    ["Wer „die Katze aus dem Sack lässt“, …", "verrät ein Geheimnis", "kauft ein Haustier"],
+    ["Wer „Tomaten auf den Augen hat“, …", "übersieht etwas", "weint sehr viel"],
+    ["Was bedeutet das italienische „Ciao“?", "Hallo oder Tschüss", "Danke"],
+    ["Wie sagt man „Danke“ auf Spanisch?", "Gracias", "Merci"],
+    ["Was ist ein Palindrom?", "Ein Wort, das rückwärts gleich lautet", "Ein Wort mit zwei Bedeutungen"],
+    ["„Jemandem einen Bären aufbinden“ bedeutet …", "jemanden anlügen", "jemandem helfen"],
+    ["Welches dieser Wörter ist ein Verb?", "laufen", "schnell"],
+    ["Wie viele Buchstaben hat das Alphabet ohne Umlaute und ß?", "26", "24"]
+  ]},
+  { cat: "🏛️ GESCHICHTE", qs: [
+    ["Wer betrat als erster Mensch den Mond?", "Neil Armstrong", "Juri Gagarin"],
+    ["In welchem Jahr begann der Erste Weltkrieg?", "1914", "1918"],
+    ["Wer war der erste Bundeskanzler der Bundesrepublik?", "Konrad Adenauer", "Willy Brandt"],
+    ["Welche Stadt wurde 79 n. Chr. vom Vesuv verschüttet?", "Pompeji", "Florenz"],
+    ["Wer erreichte 1492 Amerika im Auftrag Spaniens?", "Christoph Kolumbus", "Marco Polo"],
+    ["Welches Schiff sank 1912 nach der Kollision mit einem Eisberg?", "Titanic", "Bismarck"],
+    ["Wer war Kleopatra?", "Eine ägyptische Königin", "Eine römische Kaiserin"],
+    ["In welchem Jahr wurde Deutschland wiedervereinigt?", "1990", "1989"]
+  ]},
+  { cat: "🎵 MUSIK", qs: [
+    ["Wie viele Tasten hat ein klassisches Klavier?", "88", "76"],
+    ["Welches dieser Instrumente hat Saiten?", "Geige", "Trompete"],
+    ["Aus welchem Land stammt die Band ABBA?", "Schweden", "Norwegen"],
+    ["Wer komponierte „Die Zauberflöte“?", "Mozart", "Beethoven"],
+    ["Wie heißt ein mehrsätziges Werk für ein ganzes Orchester?", "Sinfonie", "Arie"],
+    ["Wer wurde „King of Pop“ genannt?", "Michael Jackson", "Elvis Presley"],
+    ["Wie viele Linien hat ein Notensystem?", "5", "4"],
+    ["Aus welcher Stadt kamen die Beatles?", "Liverpool", "Manchester"]
+  ]},
+  { cat: "⚽ SPORT", qs: [
+    ["Wie lange dauert ein reguläres Fußballspiel ohne Nachspielzeit?", "90 Minuten", "80 Minuten"],
+    ["Wie viele Ringe hat das Olympische Symbol?", "5", "6"],
+    ["In welcher Sportart gibt es den „Slam Dunk“?", "Basketball", "Volleyball"],
+    ["Wie viele Spieler einer Volleyballmannschaft stehen auf dem Feld?", "6", "5"],
+    ["Wo fand die Fußball-WM 2014 statt?", "Brasilien", "Russland"],
+    ["Welche Farbe hat das Trikot des Führenden der Tour de France?", "Gelb", "Rosa"],
+    ["Wie nennt man im Tennis den Stand 40:40?", "Einstand", "Vorteil"],
+    ["Wie viele Punkte bringt ein Touchdown im American Football?", "6", "3"]
+  ]},
+  { cat: "🔬 WISSENSCHAFT", qs: [
+    ["Welcher Planet wird „Roter Planet“ genannt?", "Mars", "Jupiter"],
+    ["Was ist H₂O?", "Wasser", "Wasserstoffperoxid"],
+    ["Welches Gas nehmen Pflanzen für die Photosynthese auf?", "Kohlendioxid", "Sauerstoff"],
+    ["Wie schnell ist Licht ungefähr?", "300.000 km pro Sekunde", "30.000 km pro Sekunde"],
+    ["Welches Metall zieht ein Magnet an?", "Eisen", "Aluminium"],
+    ["Bei wie viel Grad gefriert Wasser auf Meereshöhe?", "0 °C", "4 °C"],
+    ["Welcher ist der größte Planet unseres Sonnensystems?", "Jupiter", "Saturn"],
+    ["Wer stellte die Relativitätstheorie auf?", "Albert Einstein", "Isaac Newton"]
+  ]},
+  { cat: "🎬 FILM & FERNSEHEN", qs: [
+    ["Wie heißt der Zauberschüler mit der blitzförmigen Narbe?", "Harry Potter", "Frodo Beutlin"],
+    ["Welcher Film erzählt vom Untergang eines Luxusdampfers 1912?", "Titanic", "Avatar"],
+    ["Welche Hautfarbe hat Shrek?", "Grün", "Blau"],
+    ["In welcher Stadt leben die Simpsons?", "Springfield", "Shelbyville"],
+    ["Wer spielte Captain Jack Sparrow?", "Johnny Depp", "Orlando Bloom"],
+    ["Wie heißt der junge Löwenprinz in „Der König der Löwen“?", "Simba", "Mufasa"],
+    ["Welche Serie spielt in der Kleinstadt Hawkins?", "Stranger Things", "Dark"],
+    ["Welche Codenummer hat James Bond?", "007", "006"]
+  ]},
+  { cat: "🇮🇹 ITALIEN", qs: [
+    ["Was ist die Hauptstadt Italiens?", "Rom", "Mailand"],
+    ["In welcher Stadt steht der Schiefe Turm?", "Pisa", "Siena"],
+    ["Wie heißt der Vulkan bei Neapel?", "Vesuv", "Ätna"],
+    ["Welche Farben hat die italienische Flagge?", "Grün, Weiß, Rot", "Blau, Weiß, Rot"],
+    ["Welche Insel gehört zu Italien?", "Sardinien", "Korsika"],
+    ["Aus welcher Stadt stammt die Pizza Margherita?", "Neapel", "Venedig"],
+    ["Welcher Kleinstaat liegt mitten in Italien?", "San Marino", "Monaco"],
+    ["Was bedeutet „Avanti“ auf Deutsch?", "Vorwärts / Weiter", "Stopp"]
+  ]},
+  { cat: "🏠 ALLTAG", qs: [
+    ["Wie viele Minuten hat ein Tag?", "1.440", "1.240"],
+    ["Wofür steht die Abkürzung „z. B.“?", "zum Beispiel", "zur Bestätigung"],
+    ["Was misst ein Thermometer?", "Temperatur", "Luftfeuchtigkeit"],
+    ["Wie viele Flächen hat ein Spielwürfel?", "6", "8"],
+    ["Welche Farbe entsteht aus Blau und Gelb?", "Grün", "Lila"],
+    ["Wie viele Monate haben 31 Tage?", "7", "6"],
+    ["In welche Tonne gehört in Deutschland meist das Altpapier?", "Blaue Tonne", "Gelbe Tonne"],
+    ["Wie viele Sekunden hat eine Stunde?", "3.600", "6.000"]
+  ]},
+  { cat: "💻 TECHNIK", qs: [
+    ["Wofür steht „WWW“?", "World Wide Web", "World Wireless Web"],
+    ["Wer gründete Microsoft zusammen mit Paul Allen?", "Bill Gates", "Steve Jobs"],
+    ["Wie viele Bit hat ein Byte?", "8", "10"],
+    ["Welche Firma stellt das iPhone her?", "Apple", "Samsung"],
+    ["Wer erhielt 1876 das Patent auf das Telefon?", "Alexander Graham Bell", "Thomas Edison"],
+    ["Wofür steht „GPS“?", "Global Positioning System", "General Phone Service"],
+    ["In welchem Jahrzehnt kam das erste iPhone heraus?", "In den 2000ern", "In den 1990ern"],
+    ["Wofür steht „KI“?", "Künstliche Intelligenz", "Kalte Ionisierung"]
+  ]},
+  { cat: "🤪 KURIOSES", qs: [
+    ["Welches Tier kann seinen Kopf etwa 270 Grad drehen?", "Eule", "Katze"],
+    ["Wie viele Herzen hat ein Oktopus?", "3", "1"],
+    ["Welches dieser Tiere kann im Stehen dösen?", "Pferd", "Hund"],
+    ["Wie lange braucht Sonnenlicht ungefähr bis zur Erde?", "Etwa 8 Minuten", "Etwa 8 Sekunden"],
+    ["Welche Farbe hat das Blut eines Hummers?", "Bläulich", "Grün"],
+    ["Wie viele Augen hat eine Honigbiene?", "5", "2"],
+    ["Welches Tier hat Fingerabdrücke, die menschlichen sehr ähneln?", "Koala", "Hund"],
+    ["Was ist schwerer: 1 kg Federn oder 1 kg Eisen?", "Beide gleich schwer", "1 kg Eisen"]
+  ]},
+  { cat: "🎨 KUNST & LITERATUR", qs: [
+    ["Wer schrieb „Romeo und Julia“?", "William Shakespeare", "Johann Wolfgang von Goethe"],
+    ["Wer malte „Die Sternennacht“?", "Vincent van Gogh", "Claude Monet"],
+    ["Wer schrieb die „Göttliche Komödie“?", "Dante Alighieri", "Francesco Petrarca"],
+    ["Wie heißt die Holzpuppe, deren Nase beim Lügen wächst?", "Pinocchio", "Geppetto"],
+    ["Wer malte die Decke der Sixtinischen Kapelle?", "Michelangelo", "Raffael"],
+    ["Wer schrieb „Die Verwandlung“?", "Franz Kafka", "Hermann Hesse"],
+    ["In welcher Stadt steht Michelangelos Original-„David“?", "Florenz", "Rom"],
+    ["Wer sammelte das Märchen „Hänsel und Gretel“?", "Die Brüder Grimm", "Hans Christian Andersen"]
+  ]}
+];
+
+// Einzelfragen für Salottino, Glücksfee und Pariglia
+const AV_SINGLE = [
+  ["Wie viele Zacken hat die Krone der Freiheitsstatue?", "7", "5"],
+  ["Was sammelt ein Numismatiker?", "Münzen", "Briefmarken"],
+  ["Wie heißt die Angst vor Spinnen?", "Arachnophobie", "Klaustrophobie"],
+  ["Welcher Ozean ist der größte?", "Pazifik", "Atlantik"],
+  ["Wie viele Felder hat ein Schachbrett?", "64", "81"],
+  ["Welche Währung hat die Schweiz?", "Franken", "Euro"],
+  ["Was ist die Hauptstadt von Spanien?", "Madrid", "Barcelona"],
+  ["Woraus besteht ein Diamant?", "Kohlenstoff", "Quarz"],
+  ["Welche Hexe bringt in Italien am 6. Januar Geschenke?", "La Befana", "La Strega Nonna"],
+  ["Wie viele Spieler einer Wasserball-Mannschaft sind im Wasser?", "7", "6"],
+  ["Welches Organ filtert das Blut und bildet Urin?", "Niere", "Lunge"],
+  ["Welcher Fluss fließt auf der längsten Strecke durch Deutschland?", "Rhein", "Elbe"],
+  ["In welchem Land liegt Machu Picchu?", "Peru", "Mexiko"],
+  ["Was ist ein Haiku?", "Ein japanisches Kurzgedicht", "Ein japanisches Schwert"],
+  ["Wie heißt der höchste Berg der Erde?", "Mount Everest", "K2"],
+  ["Welche Sprache spricht man in Brasilien?", "Portugiesisch", "Spanisch"],
+  ["Was ist ein Sommelier?", "Ein Weinexperte", "Ein Käsehändler"],
+  ["Welches ist das schnellste Landtier?", "Gepard", "Löwe"],
+  ["Wie heißt Speiseeis auf Italienisch?", "Gelato", "Gnocchi"],
+  ["Wie viele Tage hat der Februar in einem Schaltjahr?", "29", "28"],
+  ["Was ist die Hauptstadt von Australien?", "Canberra", "Sydney"],
+  ["Wie viele Saiten hat eine klassische Gitarre?", "6", "7"],
+  ["Welches Gas lässt Luftballons schweben?", "Helium", "Stickstoff"],
+  ["Welcher Planet ist der Sonne am nächsten?", "Merkur", "Venus"]
+];
+
+// Fragen des Unglücksbringers (Lo Iettatore) – rund um Aberglauben
+const AV_IETTATORE = [
+  ["Was soll laut Aberglauben Unglück bringen?", "Unter einer Leiter durchgehen", "Ein vierblättriges Kleeblatt finden"],
+  ["Wie viele Jahre Pech bringt laut Aberglauben ein zerbrochener Spiegel?", "7", "3"],
+  ["Welcher Wochentag gilt zusammen mit der 13 als Unglückstag?", "Freitag", "Montag"],
+  ["Welche Zahl gilt in Italien traditionell als Unglückszahl?", "17", "11"],
+  ["Welche Katze soll Unglück bringen, wenn sie von links den Weg kreuzt?", "Eine schwarze", "Eine weiße"],
+  ["Was berührt man in Italien, um Unglück abzuwehren?", "Eisen", "Glas"],
+  ["Was soll man laut Aberglauben mit verschüttetem Salz tun?", "Eine Prise über die linke Schulter werfen", "Dreimal in die Hände klatschen"],
+  ["Wer soll laut Aberglauben Glück bringen?", "Ein Schornsteinfeger", "Ein Briefträger"],
+  ["Was soll man laut Aberglauben nicht in geschlossenen Räumen aufspannen?", "Einen Regenschirm", "Einen Fächer"],
+  ["Wie viele Blätter hat das Glückskleeblatt?", "4", "5"]
+];
+
+// Finale: Hier muss man die FALSCHE Antwort tippen!
+const AV_FINAL_Q = [
+  ["Wie viele Beine hat ein Hund?", "4", "6"],
+  ["Welche Farbe hat frischer Schnee?", "Weiß", "Schwarz"],
+  ["Was ist die Hauptstadt von Frankreich?", "Paris", "Madrid"],
+  ["Was trinkt ein Baby?", "Milch", "Kaffee"],
+  ["Wie viele Tage hat eine Woche?", "7", "9"],
+  ["Welches Tier ist größer?", "Elefant", "Maus"],
+  ["Welche Jahreszeit ist am kältesten?", "Winter", "Sommer"],
+  ["Was legt ein Huhn?", "Eier", "Steine"],
+  ["Wie viele Monate hat ein Jahr?", "12", "10"],
+  ["Welches Tier bellt?", "Hund", "Katze"],
+  ["Wo geht die Sonne auf?", "Im Osten", "Im Westen"],
+  ["Wie viel ist 2 + 2?", "4", "5"],
+  ["Welche Farbe hat eine reife Banane?", "Gelb", "Blau"],
+  ["Womit schreibt man?", "Mit einem Stift", "Mit einer Gabel"],
+  ["Was schmeckt süß?", "Zucker", "Salz"],
+  ["Welches Tier hat einen Rüssel?", "Elefant", "Giraffe"],
+  ["Wo lebt ein Fisch?", "Im Wasser", "In der Wüste"],
+  ["Wie viele Räder hat ein Fahrrad?", "2", "3"],
+  ["Welche Farbe hat Gras?", "Grün", "Rot"],
+  ["Woraus wird Wein gemacht?", "Aus Trauben", "Aus Kartoffeln"],
+  ["Was ist das Gegenteil von „heiß“?", "Kalt", "Laut"],
+  ["Welche Zahl ist größer?", "100", "10"],
+  ["Was ist rund?", "Ein Ball", "Ein Würfel"],
+  ["Wohin fällt ein Apfel vom Baum?", "Nach unten", "Nach oben"],
+  ["Welches Land hat Rom als Hauptstadt?", "Italien", "Spanien"],
+  ["Welcher Tag folgt auf Montag?", "Dienstag", "Sonntag"],
+  ["Was ist heiß?", "Feuer", "Eis"],
+  ["Wie viele Finger hat eine Hand?", "5", "6"],
+  ["Welches Tier miaut?", "Katze", "Kuh"],
+  ["Womit sieht man?", "Mit den Augen", "Mit den Ohren"],
+  ["Was leuchtet nachts am Himmel?", "Der Mond", "Der Regenbogen"],
+  ["Was isst man mit dem Löffel?", "Suppe", "Nüsse"],
+  ["Welche Farbe hat eine reife Tomate?", "Rot", "Lila"],
+  ["Wie viele Stunden hat ein Tag?", "24", "20"],
+  ["Was braucht ein Auto zum Fahren?", "Räder", "Flügel"],
+  ["Welches Tier gibt Milch?", "Kuh", "Huhn"]
+];
+
+const AV_SALOTTINO_CHARS = [
+  { emoji: "👵", name: "Oma Gertrud" },
+  { emoji: "🏋️", name: "Der Muskelprotz" },
+  { emoji: "🔮", name: "Madame Futura" },
+  { emoji: "🕺", name: "Disco-Dieter" },
+  { emoji: "🧛", name: "Graf Knoblauch" },
+  { emoji: "👨‍🍳", name: "Chefkoch Luigi" },
+  { emoji: "🦸", name: "Super-Sabine" },
+  { emoji: "🤠", name: "Cowboy Kalle" }
+];
+
+const AV_MONEY = [1000, 2000, 3000, 5000, 5000, 7000, 10000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 200000];
+
+const AV_SCROLL_INFO = {
+  AVANTI: { emoji: "🚪", title: "AVANTI UN ALTRO!", desc: "Pech gehabt: sofort raus – der Nächste bitte!", cls: "bad" },
+  IETTATORE: { emoji: "🐈‍⬛", title: "LO IETTATORE – Der Unglücksbringer", desc: "Das Guthaben fällt auf 0 €. Jetzt stellt der Unglücksbringer seine Frage: falsch = raus!", cls: "bad" },
+  PARIGLIA: { emoji: "⚔️", title: "LA PARIGLIA – Das Duell", desc: "Gleiches Guthaben wie der Champion! Eine Frage: Wer zuerst richtig antwortet, bekommt den Stuhl – falsch = verloren.", cls: "" },
+  BONASORTE: { emoji: "🧚", title: "LA BONA SORTE – Die Glücksfee", desc: "Die Glücksfee stellt eine Frage: richtig = 300.000 € und sofort Champion!", cls: "magic" }
+};
+
+/* ============================================================================
+   9c. SPIELMODUS-AUSWAHL (L'EREDITÀ / AVANTI UN ALTRO!)
+============================================================================ */
+const GAME_MODES = {
+  EREDITA: {
+    emoji: "🏛️",
+    name: "L'Eredità",
+    desc: "Fragerunden, Duelle mit Schachuhr, Halbfinale & die Ghigliottina."
+  },
+  AVANTI: {
+    emoji: "🎡",
+    name: "Avanti un altro!",
+    desc: "Die Schlange, Pidigozzi, der Champion-Stuhl & 21 FALSCHE Antworten im Finale."
+  }
+};
+
+const MODE_RULES = {
+  EREDITA: [
+    "Reihum beantwortet jeder Fragen mit 4 Antworten – jede richtige bringt +2.000 €.",
+    "Wer 2 Fehler hat, fordert jemanden zum Duell: Schachuhr mit 30 Sekunden, der Verlierer fliegt und vererbt sein Geld.",
+    "Die letzten 2 spielen das Halbfinale am Kategorien-Brett – bei Fehlern darf der Gegner abstauben.",
+    "Im Finale (Ghigliottina) wählt der Sieger 5 Hinweiswörter – jeder Fehler halbiert den Jackpot – und muss das Lösungswort finden."
+  ],
+  AVANTI: [
+    "Alle stehen in einer Schlange. Wer vorne steht, bekommt 4 Fragen mit je 2 Antworten: 3 richtige = Runde geschafft, 2 Fehler = „Avanti un altro!“ – raus, Guthaben weg, hinten anstellen.",
+    "Nach einer geschafften Runde zieht man einen Pidigozzo (Schriftrolle) vom Drehtisch: 1.000 bis 200.000 € – oder eine Überraschung: ⚔️ Pariglia (Duell mit dem Champion), 🐈‍⬛ Unglücksbringer (Guthaben weg + Frage), 🚪 Avanti un altro! (sofort raus) oder 🧚 Glücksfee (300.000 €).",
+    "💋 Bonus-Runden verdoppeln den Gewinn. Im 🛋️ Salottino gibt es eine Einzelfrage – dafür darf man die Schriftrolle einmal umtauschen.",
+    "Wer mehr Geld als der Champion hat, darf sich auf den 👑 Champion-Stuhl setzen – der alte Champion fliegt.",
+    "Nach der letzten Runde spielt der Champion das Finale: 21 Fragen in 150 Sekunden FALSCH beantworten. Eine richtige Antwort = zurück auf Anfang! Danach schmilzt der Jackpot um 1.000 € pro Sekunde – ab 50.000 € kann man ihn einfrieren."
+  ]
+};
+
+function modeCardsHtml(current, clickable, handler) {
+  return Object.entries(GAME_MODES).map(([key, m]) => `
+    <button type="button" class="mode-card ${key === current ? "selected" : ""}" ${clickable ? `onclick="${handler}('${key}')"` : "disabled"}>
+      <div class="mode-emoji">${m.emoji}</div>
+      <div class="mode-name">${escapeHtml(m.name)}</div>
+      <div class="mode-desc">${escapeHtml(m.desc)}</div>
+    </button>`).join("");
+}
+
+function renderHomeModes() {
+  setHtml(document.getElementById("homeModeGrid"), modeCardsHtml(selectedMode, true, "selectHomeMode"));
+}
+
+function selectHomeMode(mode) {
+  if (!GAME_MODES[mode]) return;
+  selectedMode = mode;
+  try { localStorage.setItem("erbe_mode", mode); } catch (e) {}
+  renderHomeModes();
+}
+
+function setRoomMode(mode) {
+  if (!isHost || !gameState || gameState.phase !== "LOBBY" || !GAME_MODES[mode]) return;
+  gameState.mode = mode;
+  selectHomeMode(mode);
+  broadcastState();
+}
+
+function renderLobbyMode() {
+  const mode = GAME_MODES[gameState.mode] ? gameState.mode : "EREDITA";
+  const rules = MODE_RULES[mode].map(r => `<li>${escapeHtml(r)}</li>`).join("");
+  setHtml(document.getElementById("lobbyModeBox"), `
+    <div class="av-mini-label">Spielmodus ${isHost ? "– zum Wechseln antippen" : "– wählt der Host"}</div>
+    <div class="mode-grid">${modeCardsHtml(mode, isHost, "setRoomMode")}</div>
+    <details class="rules-box"><summary>📖 So funktioniert ${escapeHtml(GAME_MODES[mode].name)}</summary><ul>${rules}</ul></details>`);
+}
+
+/* ============================================================================
+   9d. AVANTI UN ALTRO! – SPIELLOGIK (läuft nur beim Host)
+============================================================================ */
+function fmtEuro(n) {
+  return `${Math.round(n || 0).toLocaleString("de-DE")} €`;
+}
+
+function avShuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// [Frage, richtig, falsch] -> { q, opts, ans } mit zufälliger Reihenfolge
+function avPrep(entry) {
+  const [q, correct, wrong] = entry;
+  const flip = Math.random() < 0.5;
+  return { q, opts: flip ? [wrong, correct] : [correct, wrong], ans: flip ? 1 : 0 };
+}
+
+function avPlayer(id) { return gameState.players.find(p => p.id === id); }
+function avFront() { return gameState.av ? avPlayer(gameState.av.queue[0]) : null; }
+function avChampion() { return gameState.av && gameState.av.championId ? avPlayer(gameState.av.championId) : null; }
+
+function avTakeFrom(pool, usedKey) {
+  const av = gameState.av;
+  if (!av[usedKey]) av[usedKey] = [];
+  const used = av[usedKey];
+  let free = pool.map((_, i) => i).filter(i => !used.includes(i));
+  if (!free.length) {
+    used.length = 0;
+    free = pool.map((_, i) => i);
+  }
+  const idx = free[Math.floor(Math.random() * free.length)];
+  used.push(idx);
+  return avPrep(pool[idx]);
+}
+
+function avTakeCategory() {
+  const av = gameState.av;
+  const allCats = AV_CATEGORIES.map((_, ci) => ci);
+  let cats = allCats.filter(ci => ci !== av.lastCat &&
+    AV_CATEGORIES[ci].qs.length - (av.usedQ[ci] || []).length >= 4);
+  if (!cats.length) {
+    av.usedQ = {};
+    cats = allCats.filter(ci => ci !== av.lastCat);
+  }
+  const ci = cats[Math.floor(Math.random() * cats.length)];
+  av.lastCat = ci;
+  if (!av.usedQ[ci]) av.usedQ[ci] = [];
+  const used = av.usedQ[ci];
+  const picked = avShuffle(AV_CATEGORIES[ci].qs.map((_, i) => i).filter(i => !used.includes(i))).slice(0, 4);
+  used.push(...picked);
+  return { cat: AV_CATEGORIES[ci].cat, questions: picked.map(i => avPrep(AV_CATEGORIES[ci].qs[i])) };
+}
+
+// Große Einblendung auf allen Geräten
+function avFlash(title, sub, kind) {
+  gameState.flashSeq = (gameState.flashSeq || 0) + 1;
+  gameState.flash = { id: gameState.flashSeq, title, sub: sub || "", kind: kind || "" };
+}
+
+function avSetStep(step, secs) {
+  const av = gameState.av;
+  av.step = step;
+  av.timerMax = secs;
+  av.timerLeft = secs;
+  av.stepAge = 0;
+  av.botDelay = 1.5 + Math.random() * 2.5;
+}
+
+// Pause mit anschließender Aktion (blockiert Eingaben, z. B. während Einblendungen)
+function avWait(secs, then) {
+  gameState.av.wait = { left: secs, then };
+}
+
+function avStart() {
+  const players = gameState.players;
+  players.forEach(p => { p.score = 0; p.strikes = 0; p.alive = true; });
+  gameState.phase = "AV_MAIN";
+  gameState.avFinal = null;
+  gameState.av = {
+    queue: avShuffle(players.map(p => p.id)),
+    championId: null,
+    roundNo: 0,
+    maxRounds: Math.min(20, Math.max(10, players.length * 2 + 4)),
+    bonusUsed: 0,
+    isLast: false,
+    round: null,
+    step: null,
+    timerLeft: 0,
+    timerMax: 15,
+    stepAge: 0,
+    botDelay: 2,
+    wait: null,
+    scroll: null,
+    special: null,
+    pariglia: null,
+    usedQ: {},
+    usedSingle: [],
+    usedIett: [],
+    lastCat: -1
+  };
+  emitSfx("fanfare");
+  avFlash("AVANTI IL PRIMO!", "Die Show beginnt – der Erste bitte nach vorne!", "info");
+  avNextRound();
+}
+
+function avNextRound() {
+  const av = gameState.av;
+  av.roundNo += 1;
+  av.isLast = av.roundNo >= av.maxRounds;
+  let type = "NORMAL";
+  if (av.isLast) {
+    emitSfx("alarm");
+    avFlash("🚨 LETZTE RUNDE!", "Wer jetzt den Champion nicht überholt, hat verloren.", "alarm");
+  } else if (av.roundNo > 1) {
+    const r = Math.random();
+    if (r < 0.2) type = "SALOTTINO";
+    else if (r < 0.34 && av.bonusUsed < 2) { type = "BONUS"; av.bonusUsed += 1; }
+  }
+
+  if (type === "SALOTTINO") {
+    const ch = AV_SALOTTINO_CHARS[Math.floor(Math.random() * AV_SALOTTINO_CHARS.length)];
+    av.round = { type, cat: "SALOTTINO", character: ch, questions: [avTakeFrom(AV_SINGLE, "usedSingle")], idx: 0, results: [], revealed: null };
+    avFlash("🛋️ SALOTTINO!", `${ch.emoji} ${ch.name} hat eine Frage – falsch = raus!`, "info");
+  } else {
+    const c = avTakeCategory();
+    av.round = { type, cat: c.cat, questions: c.questions, idx: 0, results: [], revealed: null };
+    if (type === "BONUS") avFlash("💋 BONUS-RUNDE!", "Mr./Ms. Bonus ist da – der Gewinn dieser Runde wird verdoppelt!", "good");
+  }
+  av.scroll = null;
+  av.special = null;
+  av.pariglia = null;
+  av.wait = null;
+  avSetStep("QUESTION", 15);
+  broadcastState();
+}
+
+function avAnswer(choiceIdx) {
+  const av = gameState.av;
+  const r = av.round;
+  if (av.step !== "QUESTION" || av.wait || r.revealed !== null) return;
+  const q = r.questions[r.idx];
+  const ok = choiceIdx === q.ans;
+  r.revealed = choiceIdx;
+  r.results.push(ok);
+  emitSfx(ok ? "correct" : "wrong");
+  avWait(1.6, "AFTER_ANSWER");
+  broadcastState();
+}
+
+function avAfterAnswer() {
+  const av = gameState.av;
+  const r = av.round;
+  const front = avFront();
+  const correct = r.results.filter(Boolean).length;
+  const wrong = r.results.length - correct;
+
+  if (r.type === "SALOTTINO") {
+    if (wrong > 0) return avEliminate(front.id, "Falsche Antwort im Salottino");
+    av.scroll = { canRedraw: true, redrawn: false, result: null, slot: null, applied: 0 };
+    avSetStep("SCROLL_PICK", 15);
+  } else if (correct >= 3) {
+    av.scroll = { canRedraw: false, redrawn: false, result: null, slot: null, applied: 0 };
+    avSetStep("SCROLL_PICK", 15);
+  } else if (wrong >= 2) {
+    return avEliminate(front.id, "Zwei Fehler in dieser Runde");
+  } else {
+    r.idx += 1;
+    r.revealed = null;
+    avSetStep("QUESTION", 15);
+  }
+  broadcastState();
+}
+
+function avPickScroll(slot) {
+  const av = gameState.av;
+  if (av.step !== "SCROLL_PICK" || av.wait) return;
+  const r = Math.random();
+  let result;
+  if (r < 0.09) result = { kind: "AVANTI" };
+  else if (r < 0.18) result = { kind: "IETTATORE" };
+  else if (r < 0.27) result = { kind: "PARIGLIA" };
+  else if (r < 0.33) result = { kind: "BONASORTE" };
+  else result = { kind: "MONEY", amount: AV_MONEY[Math.floor(Math.random() * AV_MONEY.length)] };
+  if (result.kind === "MONEY" && av.round.type === "BONUS") result.bonus = true;
+
+  av.scroll.result = result;
+  av.scroll.slot = slot;
+  avSetStep("SCROLL_REVEAL", 0);
+  if (result.kind === "MONEY") emitSfx(result.amount >= 50000 ? "fanfare" : "correct");
+  else if (result.kind === "BONASORTE") emitSfx("fanfare");
+  else if (result.kind === "PARIGLIA") emitSfx("alarm");
+  else emitSfx("halve");
+  avWait(2.8, "RESOLVE_SCROLL");
+  broadcastState();
+}
+
+function avResolveScroll() {
+  const av = gameState.av;
+  const res = av.scroll.result;
+  const rejectable = res.kind === "MONEY" || res.kind === "PARIGLIA" || res.kind === "BONASORTE";
+  if (av.scroll.canRedraw && !av.scroll.redrawn && rejectable) {
+    avSetStep("SCROLL_DECIDE", 12);
+    broadcastState();
+    return;
+  }
+  avApplyScroll();
+}
+
+function avScrollDecide(keep) {
+  const av = gameState.av;
+  if (av.step !== "SCROLL_DECIDE" || av.wait) return;
+  if (keep) return avApplyScroll();
+  av.scroll.redrawn = true;
+  av.scroll.result = null;
+  av.scroll.slot = null;
+  avSetStep("SCROLL_PICK", 15);
+  broadcastState();
+}
+
+function avApplyScroll() {
+  const av = gameState.av;
+  const front = avFront();
+  const res = av.scroll.result;
+
+  if (res.kind === "MONEY") {
+    const amount = res.amount * (res.bonus ? 2 : 1);
+    front.score += amount;
+    av.scroll.applied = amount;
+    return avAfterSuccess();
+  }
+  if (res.kind === "AVANTI") return avEliminate(front.id, "Pidigozzo „Avanti un altro!“");
+  if (res.kind === "IETTATORE") {
+    front.score = 0;
+    av.special = { kind: "IETTATORE", q: avTakeFrom(AV_IETTATORE, "usedIett"), revealed: null, ok: null };
+    avSetStep("SPECIAL", 15);
+    broadcastState();
+    return;
+  }
+  if (res.kind === "BONASORTE") {
+    av.special = { kind: "BONASORTE", q: avTakeFrom(AV_SINGLE, "usedSingle"), revealed: null, ok: null };
+    avSetStep("SPECIAL", 15);
+    broadcastState();
+    return;
+  }
+  if (res.kind === "PARIGLIA") {
+    const champ = avChampion();
+    if (!champ) {
+      front.score = 0;
+      emitSfx("halve");
+      avFlash("⚔️ Pariglia ohne Gegner", `Kein Champion da – ${front.name} fällt auf 0 €!`, "alarm");
+      return avAfterSuccess();
+    }
+    front.score = champ.score;
+    av.pariglia = { q: avTakeFrom(AV_SINGLE, "usedSingle"), revealed: null, answeredBy: null, winnerId: null };
+    avSetStep("PARIGLIA", 10);
+    broadcastState();
+  }
+}
+
+// Runde erfolgreich beendet und noch im Spiel
+function avAfterSuccess() {
+  const av = gameState.av;
+  const front = avFront();
+  if (av.isLast) {
+    if (avCanSit(front)) avSeatChampion(front.id);
+    avWait(2.8, "FINISH");
+    broadcastState();
+    return;
+  }
+  avSetStep("DECIDE", 15);
+  broadcastState();
+}
+
+function avCanSit(p) {
+  if (!p || p.score <= 0) return false;
+  const champ = avChampion();
+  if (!champ) return true;
+  if (champ.id === p.id) return false;
+  return p.score > champ.score || (p.score === 300000 && champ.score === 300000);
+}
+
+function avSeatChampion(id) {
+  const av = gameState.av;
+  const p = avPlayer(id);
+  const old = avChampion();
+  av.queue = av.queue.filter(x => x !== id);
+  if (old && old.id !== id) {
+    old.score = 0;
+    av.queue.push(old.id);
+  }
+  av.championId = id;
+  emitSfx("fanfare");
+  avFlash("👑 NEUER CHAMPION!",
+    old && old.id !== id
+      ? `${p.name} übernimmt den Stuhl – ${old.name} fliegt und stellt sich hinten an!`
+      : `${p.name} setzt sich mit ${fmtEuro(p.score)} auf den Champion-Stuhl.`,
+    "good");
+}
+
+function avDecide(sit) {
+  const av = gameState.av;
+  const front = avFront();
+  if (av.step !== "DECIDE" || av.wait) return;
+  if (sit && avCanSit(front)) {
+    avSeatChampion(front.id);
+    avWait(2.8, "NEXT");
+    broadcastState();
+    return;
+  }
+  avNextRound();
+}
+
+function avEliminate(id, reason) {
+  const av = gameState.av;
+  const p = avPlayer(id);
+  p.score = 0;
+  av.queue = av.queue.filter(x => x !== id);
+  av.queue.push(id);
+  emitSfx("halve");
+  avFlash("AVANTI UN ALTRO! 👋", `${p.name} fliegt – ${reason}`, "");
+  avWait(2.8, av.isLast ? "FINISH" : "NEXT");
+  broadcastState();
+}
+
+function avSpecialAnswer(choiceIdx) {
+  const av = gameState.av;
+  const s = av.special;
+  if (av.step !== "SPECIAL" || av.wait || !s || s.revealed !== null) return;
+  s.revealed = choiceIdx;
+  s.ok = choiceIdx === s.q.ans;
+  emitSfx(s.ok ? "correct" : "wrong");
+  avWait(1.6, "AFTER_SPECIAL");
+  broadcastState();
+}
+
+function avAfterSpecial() {
+  const av = gameState.av;
+  const s = av.special;
+  const front = avFront();
+  if (s.kind === "IETTATORE") {
+    if (!s.ok) return avEliminate(front.id, "Der Unglücksbringer hat zugeschlagen");
+    avFlash("😮‍💨 Glück im Unglück!", `${front.name} bleibt im Spiel – aber mit 0 €.`, "info");
+    avWait(2.6, av.isLast ? "FINISH" : "NEXT");
+    broadcastState();
+    return;
+  }
+  // Glücksfee
+  if (s.ok) {
+    front.score = 300000;
+    avSeatChampion(front.id);
+    avFlash("🧚 300.000 € – CHAMPION!", `Die Glücksfee macht ${front.name} zum Champion!`, "good");
+    avWait(2.8, av.isLast ? "FINISH" : "NEXT");
+    broadcastState();
+    return;
+  }
+  avFlash("🧚 Leider daneben", "Die Glücksfee verschwindet – das Spiel geht normal weiter.", "info");
+  avAfterSuccess();
+}
+
+function avPariglia(playerId, choiceIdx) {
+  const av = gameState.av;
+  const pg = av.pariglia;
+  if (av.step !== "PARIGLIA" || av.wait || !pg || pg.revealed !== null) return;
+  const front = avFront();
+  const champ = avChampion();
+  if (!front || !champ || (playerId !== front.id && playerId !== champ.id)) return;
+  const ok = choiceIdx === pg.q.ans;
+  pg.revealed = choiceIdx;
+  pg.answeredBy = playerId;
+  pg.winnerId = ok ? playerId : (playerId === front.id ? champ.id : front.id);
+  emitSfx(ok ? "correct" : "wrong");
+  avWait(1.8, "AFTER_PARIGLIA");
+  broadcastState();
+}
+
+function avPariglaTimeout() {
+  const av = gameState.av;
+  const pg = av.pariglia;
+  const champ = avChampion();
+  pg.revealed = -1;
+  pg.answeredBy = null;
+  pg.winnerId = champ ? champ.id : null;
+  emitSfx("wrong");
+  avWait(1.2, "AFTER_PARIGLIA");
+  broadcastState();
+}
+
+function avAfterPariglia() {
+  const av = gameState.av;
+  const pg = av.pariglia;
+  const front = avFront();
+  const champ = avChampion();
+  if (pg.winnerId === front.id) {
+    avSeatChampion(front.id);
+    avFlash("⚔️ PARIGLIA GEWONNEN!", `${front.name} schnappt sich den Stuhl – ${champ ? champ.name : "der Champion"} fliegt!`, "good");
+    avWait(2.8, av.isLast ? "FINISH" : "NEXT");
+    broadcastState();
+    return;
+  }
+  avEliminate(front.id, `${champ ? champ.name : "Der Champion"} verteidigt den Stuhl`);
+}
+
+function avFinishMain() {
+  let fin = avChampion();
+  if (!fin) {
+    const best = gameState.players.slice().sort((a, b) => b.score - a.score)[0];
+    fin = best && best.score > 0 ? best : avFront();
+  }
+  avStartFinal(fin);
+}
+
+function avRunWait(then) {
+  if (then === "AFTER_ANSWER") return avAfterAnswer();
+  if (then === "RESOLVE_SCROLL") return avResolveScroll();
+  if (then === "AFTER_SPECIAL") return avAfterSpecial();
+  if (then === "AFTER_PARIGLIA") return avAfterPariglia();
+  if (then === "NEXT") return avNextRound();
+  if (then === "FINISH") return avFinishMain();
+}
+
+function avBotAct(front, champ) {
+  const av = gameState.av;
+  if (av.stepAge < av.botDelay) return false;
+  const wrongOf = q => 1 - q.ans;
+  switch (av.step) {
+    case "QUESTION":
+      if (front.isBot) {
+        const q = av.round.questions[av.round.idx];
+        avAnswer(Math.random() < 0.72 ? q.ans : wrongOf(q));
+        return true;
+      }
+      break;
+    case "SCROLL_PICK":
+      if (front.isBot) { avPickScroll(Math.floor(Math.random() * 8)); return true; }
+      break;
+    case "SCROLL_DECIDE":
+      if (front.isBot) {
+        const res = av.scroll.result;
+        avScrollDecide(res.kind === "BONASORTE" || (res.kind === "MONEY" && res.amount >= 20000));
+        return true;
+      }
+      break;
+    case "DECIDE":
+      if (front.isBot) {
+        const roundsLeft = av.maxRounds - av.roundNo;
+        avDecide(avCanSit(front) && (front.score >= 40000 || roundsLeft <= 2 || Math.random() < 0.3));
+        return true;
+      }
+      break;
+    case "SPECIAL":
+      if (front.isBot) {
+        const q = av.special.q;
+        avSpecialAnswer(Math.random() < 0.65 ? q.ans : wrongOf(q));
+        return true;
+      }
+      break;
+    case "PARIGLIA": {
+      const bots = [front, champ].filter(p => p && p.isBot);
+      for (const b of bots) {
+        if (Math.random() < 0.35) {
+          const q = av.pariglia.q;
+          avPariglia(b.id, Math.random() < 0.7 ? q.ans : wrongOf(q));
+          return true;
+        }
+      }
+      break;
+    }
+  }
+  return false;
+}
+
+function avTick() {
+  const av = gameState.av;
+  if (av.wait) {
+    av.wait.left = +(av.wait.left - 0.5).toFixed(1);
+    if (av.wait.left <= 0) {
+      const then = av.wait.then;
+      av.wait = null;
+      avRunWait(then);
+      return;
+    }
+    broadcastState();
+    return;
+  }
+  av.stepAge = +(av.stepAge + 0.5).toFixed(1);
+  if (av.timerMax > 0) av.timerLeft = Math.max(0, +(av.timerLeft - 0.5).toFixed(1));
+
+  const front = avFront();
+  const champ = avChampion();
+  if (front && avBotAct(front, champ)) return;
+
+  if (av.timerMax > 0 && av.timerLeft <= 0) {
+    if (av.step === "QUESTION") return avAnswer(-1);
+    if (av.step === "SCROLL_PICK") return avPickScroll(Math.floor(Math.random() * 8));
+    if (av.step === "SCROLL_DECIDE") return avScrollDecide(true);
+    if (av.step === "DECIDE") return avDecide(false);
+    if (av.step === "SPECIAL") return avSpecialAnswer(-1);
+    if (av.step === "PARIGLIA") return avPariglaTimeout();
+  }
+  broadcastState();
+}
+
+/* ---------- Finale: 21 falsche Antworten ---------- */
+function avStartFinal(p) {
+  gameState.phase = "AV_FINAL";
+  const qs = avShuffle(AV_FINAL_Q.map((_, i) => i)).slice(0, 21).map(i => avPrep(AV_FINAL_Q[i]));
+  gameState.avFinal = {
+    finalistId: p.id,
+    base: p.score,
+    questions: qs,
+    idx: 0,
+    token: 1,
+    elapsed: 0,
+    frozen: false,
+    frozenJackpot: 0,
+    perQLeft: 10,
+    restarts: 0,
+    status: "INTRO",
+    introLeft: 6,
+    last: null,
+    won: false,
+    wonAmount: 0,
+    endReason: ""
+  };
+  emitSfx("fanfare");
+  avFlash("🎯 GIOCO FINALE!", `${p.name} spielt um ${fmtEuro(p.score + 100000)} – mit 21 FALSCHEN Antworten!`, "good");
+  broadcastState();
+}
+
+function avFinalJackpot(f) {
+  if (f.frozen) return f.frozenJackpot;
+  if (f.elapsed < 150) return f.base + 100000;
+  return Math.max(0, 100000 - Math.floor(f.elapsed - 150) * 1000);
+}
+
+function avCanFreeze(f) {
+  if (!f || f.status !== "RUN" || f.frozen || f.elapsed < 150) return false;
+  const jp = avFinalJackpot(f);
+  return jp > 0 && jp <= 50000;
+}
+
+function avFinalAnswer(choiceIdx, token) {
+  const f = gameState.avFinal;
+  if (!f || f.status !== "RUN" || token !== f.token) return;
+  if (choiceIdx !== 0 && choiceIdx !== 1) return;
+  const q = f.questions[f.idx];
+  const pickedWrong = choiceIdx !== q.ans; // Ziel: die FALSCHE Antwort
+  f.token += 1;
+  if (pickedWrong) {
+    f.idx += 1;
+    f.last = { ok: true };
+    if (f.idx >= 21) return avFinalEnd(true, "");
+    emitSfx("correct");
+  } else {
+    if (f.frozen) return avFinalEnd(false, `„${q.opts[q.ans]}“ war richtig – in der letzten Chance ist das das Aus!`);
+    f.idx = 0;
+    f.restarts += 1;
+    f.last = { ok: false, answer: q.opts[q.ans] };
+    emitSfx("wrong");
+  }
+  if (f.frozen) f.perQLeft = 10;
+  broadcastState();
+}
+
+function avFreeze() {
+  const f = gameState.avFinal;
+  if (!avCanFreeze(f)) return;
+  f.frozenJackpot = avFinalJackpot(f);
+  f.frozen = true;
+  f.idx = 0;
+  f.perQLeft = 10;
+  f.token += 1;
+  f.last = null;
+  emitSfx("alarm");
+  avFlash("🧊 EINGEFROREN!", `${fmtEuro(f.frozenJackpot)} – jetzt alle 21 ohne Fehler, max. 10 Sekunden pro Frage!`, "info");
+  broadcastState();
+}
+
+function avFinalEnd(won, reason) {
+  const f = gameState.avFinal;
+  const p = avPlayer(f.finalistId);
+  f.status = "END";
+  f.won = won;
+  f.endReason = reason;
+  f.wonAmount = won ? avFinalJackpot(f) : 0;
+  if (p) p.score = f.wonAmount;
+  emitSfx(won ? "fanfare" : "halve");
+  avFlash(won ? "🏆 GEWONNEN!" : "💔 VERLOREN",
+    won ? `${p ? p.name : "Der Finalist"} gewinnt ${fmtEuro(f.wonAmount)}!` : reason,
+    won ? "good" : "");
+  broadcastState();
+}
+
+function avFinalTick() {
+  const f = gameState.avFinal;
+  if (f.status === "INTRO") {
+    f.introLeft = +(f.introLeft - 0.5).toFixed(1);
+    if (f.introLeft <= 0) {
+      f.status = "RUN";
+      f.token += 1;
+    }
+    broadcastState();
+    return;
+  }
+  if (f.status !== "RUN") return;
+
+  if (f.frozen) {
+    f.perQLeft = Math.max(0, +(f.perQLeft - 0.5).toFixed(1));
+    if (f.perQLeft <= 0) return avFinalEnd(false, "Zu langsam – die 10 Sekunden waren um!");
+  } else {
+    f.elapsed = +(f.elapsed + 0.5).toFixed(1);
+    if (f.elapsed >= 250) return avFinalEnd(false, "Der Jackpot ist auf 0 € geschmolzen!");
+    if (f.elapsed === 150) {
+      emitSfx("alarm");
+      avFlash("⏰ ZEIT ABGELAUFEN!", "Das Guthaben ist weg – jetzt geht es um 100.000 €, die pro Sekunde um 1.000 € schmelzen!", "alarm");
+    }
+    if (f.elapsed === 200) avFlash("🧊 Einfrieren möglich!", "Ab jetzt kann der Jackpot eingefroren werden.", "info");
+  }
+
+  const p = avPlayer(f.finalistId);
+  if (p && p.isBot) {
+    if (avCanFreeze(f) && Math.random() < 0.3) return avFreeze();
+    if (Math.random() < 0.5) {
+      const q = f.questions[f.idx];
+      return avFinalAnswer(Math.random() < 0.86 ? 1 - q.ans : q.ans, f.token);
+    }
+  }
+  broadcastState();
+}
+
+/* ============================================================================
+   9e. AVANTI UN ALTRO! – ANZEIGE (alle Geräte)
+============================================================================ */
+let lastFlashId = null;
+let lastFlashRoom = null;
+let flashHideTimer = null;
+
+function avProcessFlash() {
+  const f = gameState.flash;
+  const id = f ? f.id : 0;
+  // Beim ersten Zustand (z. B. späterer Beitritt) keine alten Einblendungen zeigen
+  if (lastFlashId === null || lastFlashRoom !== gameState.code || id < lastFlashId) {
+    lastFlashId = id;
+    lastFlashRoom = gameState.code;
+    return;
+  }
+  if (!f || id === lastFlashId) return;
+  lastFlashId = id;
+  const box = document.getElementById("avFlashBox");
+  document.getElementById("avFlashTitle").textContent = f.title;
+  document.getElementById("avFlashSub").textContent = f.sub;
+  box.className = "av-flash-box " + (f.kind || "");
+  box.style.animation = "none";
+  void box.offsetWidth;
+  box.style.animation = "";
+  const el = document.getElementById("avFlash");
+  el.classList.remove("hidden");
+  clearTimeout(flashHideTimer);
+  flashHideTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+}
+
+function avSend(type, extra) {
+  sendAction(Object.assign({ type, playerId: MY_ID }, extra || {}));
+}
+
+function avQuestionHtml(q, revealed, canAnswer, actionType) {
+  const letters = ["A", "B"];
+  const buttons = q.opts.map((o, i) => {
+    let cls = "answer-btn";
+    if (revealed !== null && revealed !== undefined) {
+      if (i === q.ans) cls += " correct";
+      else if (i === revealed) cls += " wrong";
+    }
+    return `<button class="${cls}" ${canAnswer ? `onclick="avSend('${actionType}',{choiceIdx:${i}})"` : "disabled"}>
+      <span class="opt-letter">${letters[i]}</span><span>${escapeHtml(o)}</span></button>`;
+  }).join("");
+  return `<div class="question-text">${escapeHtml(q.q)}</div><div class="answers-grid">${buttons}</div>`;
+}
+
+function avScrollCardHtml(res) {
+  if (!res) return "";
+  if (res.kind === "MONEY") {
+    const total = res.amount * (res.bonus ? 2 : 1);
+    return `<div class="av-card good">
+      <div class="av-card-emoji">📜💰</div>
+      <div class="av-card-title text-gold">${fmtEuro(res.amount)}</div>
+      <div class="av-card-desc">${res.bonus ? `💋 Bonus-Runde: verdoppelt auf <strong class="text-gold">${fmtEuro(total)}</strong>!` : "Wird dem Guthaben gutgeschrieben."}</div>
+    </div>`;
+  }
+  const info = AV_SCROLL_INFO[res.kind];
+  return `<div class="av-card ${info.cls}">
+    <div class="av-card-emoji">📜 ${info.emoji}</div>
+    <div class="av-card-title">${escapeHtml(info.title)}</div>
+    <div class="av-card-desc">${escapeHtml(info.desc)}</div>
+  </div>`;
+}
+
+function avScoreboardHtml() {
+  const av = gameState.av;
+  const f = gameState.avFinal;
+  const inFinal = gameState.phase === "AV_FINAL" && f;
+  return gameState.players.map(p => {
+    const isChamp = av && av.championId === p.id;
+    const isFront = gameState.phase === "AV_MAIN" && av && av.queue[0] === p.id;
+    const isFin = inFinal && f.finalistId === p.id;
+    let tag = "";
+    if (isFin) tag = `<span class="mini-tag champ">🎯 im Finale</span>`;
+    else if (!inFinal && isChamp) tag = `<span class="mini-tag champ">👑 Champion</span>`;
+    else if (isFront) tag = `<span class="mini-tag front">🎤 am Pult</span>`;
+    else if (!inFinal && av) tag = `<span class="mini-tag">#${av.queue.indexOf(p.id) + 1} in der Schlange</span>`;
+    return `
+      <div class="mini-player ${isFront || isFin ? "turn" : ""}">
+        <div style="font-weight:800; font-size:0.86rem;">${p.avatar} ${escapeHtml(p.name)}</div>
+        <div class="text-gold" style="font-weight:900; font-size:0.95rem; margin-top:2px;">${fmtEuro(p.score)}</div>
+        <div style="margin-top:4px;">${tag}</div>
+      </div>`;
+  }).join("");
+}
+
+function renderAvanti() {
+  document.getElementById("stageAvanti").classList.remove("hidden");
+  const av = gameState.av;
+  if (!av || !av.round) return;
+  const front = avFront();
+  const champ = avChampion();
+  const isFront = !!front && front.id === MY_ID;
+  const canAct = !av.wait;
+  const who = front ? escapeHtml(front.name) : "";
+
+  document.getElementById("avFrontName").textContent = front ? `${front.avatar} ${front.name}` : "-";
+  document.getElementById("avFrontScore").textContent = front ? fmtEuro(front.score) : "";
+  document.getElementById("avRoundPill").textContent = av.isLast
+    ? `🚨 LETZTE RUNDE (${av.roundNo}/${av.maxRounds})`
+    : `Runde ${av.roundNo}/${av.maxRounds}`;
+
+  setHtml(document.getElementById("avChampBox"), champ
+    ? `<div class="av-mini-label">👑 Champion-Stuhl</div>
+       <div style="font-weight:900; font-size:1.05rem;">${champ.avatar} ${escapeHtml(champ.name)}${champ.id === MY_ID ? " <span class='text-gold'>(Du)</span>" : ""}</div>
+       <div class="text-gold" style="font-weight:900; font-size:1.25rem;">${fmtEuro(champ.score)}</div>`
+    : `<div class="av-mini-label">👑 Champion-Stuhl</div>
+       <div class="text-muted" style="font-size:0.88rem;">Noch leer – wer eine Runde schafft, darf sich setzen.</div>`);
+
+  setHtml(document.getElementById("avQueue"), av.queue.map((id, i) => {
+    const p = avPlayer(id);
+    if (!p) return "";
+    return `<div class="av-chip ${i === 0 ? "front" : ""}">
+      <span class="av-chip-flag">${p.avatar}</span>
+      <span class="av-chip-name">${escapeHtml(p.name)}${p.id === MY_ID ? " (Du)" : ""}</span>
+      <span class="text-muted">${i === 0 ? "🎤 am Pult" : `#${i + 1}`}</span>
+    </div>`;
+  }).join(""));
+
+  const pct = av.timerMax > 0 ? (av.timerLeft / av.timerMax) * 100 : 100;
+  document.getElementById("avTimerBar").style.width = `${pct}%`;
+
+  const r = av.round;
+  const info = r.type === "SALOTTINO"
+    ? `🛋️ SALOTTINO • ${r.character.emoji} ${escapeHtml(r.character.name)} fragt – falsch = raus, richtig = Schriftrolle mit Umtauschrecht`
+    : `${escapeHtml(r.cat)} • ${r.type === "BONUS" ? "💋 BONUS-RUNDE (Gewinn ×2) • " : ""}3 richtige nötig, 2 Fehler = raus`;
+  setHtml(document.getElementById("avRoundInfo"), info);
+  const dots = r.type === "SALOTTINO" ? [r.results[0]] : [0, 1, 2, 3].map(i => r.results[i]);
+  setHtml(document.getElementById("avProgress"), dots.map(d => d === true ? "✅" : d === false ? "❌" : "⚪").join(""));
+
+  let html = "";
+  if (av.step === "QUESTION") {
+    const q = r.questions[r.idx];
+    const head = r.type === "SALOTTINO"
+      ? `<div class="av-card-emoji">${r.character.emoji}</div><div class="text-muted">${escapeHtml(r.character.name)} fragt:</div>`
+      : `<div class="text-muted" style="font-size:0.85rem;">Frage ${r.idx + 1} von 4</div>`;
+    html = head + avQuestionHtml(q, r.revealed, isFront && canAct && r.revealed === null, "AV_ANSWER") +
+      (isFront ? "" : `<div class="mt-3 text-muted">👀 ${who} antwortet gerade …</div>`);
+  } else if (av.step === "SCROLL_PICK") {
+    const can = isFront && canAct;
+    const slots = Array.from({ length: 8 }, (_, i) => {
+      const ang = i * 45;
+      return `<button class="pidi-scroll" style="transform: rotate(${ang}deg) translateY(-90px) rotate(-${ang}deg);"
+        ${can ? `onclick="avSend('AV_PICK_SCROLL',{slot:${i}})"` : "disabled"}>📜</button>`;
+    }).join("");
+    html = `<div class="av-card-title">🎡 Der Pidigozzaro</div>
+      <div class="text-muted mt-2">${av.scroll && av.scroll.redrawn ? "Neuer Versuch! " : ""}${can ? "Tippe auf eine Schriftrolle!" : `${who} wählt eine Schriftrolle …`}</div>
+      <div class="pidi-table"><div class="pidi-ring">${slots}</div><div class="pidi-hub">🎁</div></div>`;
+  } else if (av.step === "SCROLL_REVEAL") {
+    html = avScrollCardHtml(av.scroll && av.scroll.result);
+  } else if (av.step === "SCROLL_DECIDE") {
+    const can = isFront && canAct;
+    html = avScrollCardHtml(av.scroll.result) +
+      `<div class="text-muted">🛋️ Salottino-Bonus: Diese Rolle darf einmal zurückgegeben werden – die neue muss man dann nehmen.</div>` +
+      (can
+        ? `<div class="av-actions">
+             <button class="btn btn-green" onclick="avSend('AV_SCROLL_DECIDE',{keep:true})">✅ Behalten</button>
+             <button class="btn btn-ghost" onclick="avSend('AV_SCROLL_DECIDE',{keep:false})">🔄 Neu ziehen</button>
+           </div>`
+        : `<div class="mt-3 text-muted">${who} überlegt …</div>`);
+  } else if (av.step === "DECIDE") {
+    const can = isFront && canAct;
+    const canSit = avCanSit(front);
+    const gained = av.scroll && av.scroll.applied ? `<div class="av-card-title text-gold">+ ${fmtEuro(av.scroll.applied)}</div>` : "";
+    let sitHint;
+    if (canSit) sitHint = champ ? `Mehr als ${escapeHtml(champ.name)} (${fmtEuro(champ.score)}) – wer sich setzt, schickt den Champion nach Hause!` : "Der Champion-Stuhl ist frei!";
+    else sitHint = front.score <= 0 ? "Mit 0 € kann man sich nicht auf den Stuhl setzen." : `Für den Stuhl braucht man mehr als ${fmtEuro(champ ? champ.score : 0)}.`;
+    html = `<div class="av-card good">
+        <div class="av-card-emoji">🎉</div>
+        <div class="av-card-title">Runde geschafft!</div>${gained}
+        <div class="av-card-desc">${who} hat jetzt <strong class="text-gold">${fmtEuro(front.score)}</strong>.<br>${sitHint}</div>
+      </div>` +
+      (can
+        ? `<div class="av-actions">
+             <button class="btn btn-gold" ${canSit ? `onclick="avSend('AV_DECIDE',{sit:true})"` : "disabled"}>🪑 Auf den Champion-Stuhl</button>
+             <button class="btn" onclick="avSend('AV_DECIDE',{sit:false})">▶️ Weiterspielen</button>
+           </div>
+           <div class="mt-2 text-muted" style="font-size:0.8rem;">Weiterspielen = nächste Runde mit Risiko. Ohne Entscheidung wird automatisch weitergespielt.</div>`
+        : `<div class="mt-3 text-muted">${who} entscheidet: Champion-Stuhl oder weiterspielen?</div>`);
+  } else if (av.step === "SPECIAL") {
+    const s = av.special;
+    const sInfo = AV_SCROLL_INFO[s.kind];
+    const can = isFront && canAct && s.revealed === null;
+    html = `<div class="av-card-emoji">${sInfo.emoji}</div>
+      <div class="av-card-title">${s.kind === "IETTATORE" ? "Der Unglücksbringer fragt:" : "Die Glücksfee fragt:"}</div>
+      <div class="text-muted" style="font-size:0.85rem;">${s.kind === "IETTATORE" ? "Falsch = raus!" : "Richtig = 300.000 € und Champion!"}</div>` +
+      avQuestionHtml(s.q, s.revealed, can, "AV_SPECIAL_ANSWER") +
+      (isFront ? "" : `<div class="mt-3 text-muted">👀 ${who} antwortet …</div>`);
+  } else if (av.step === "PARIGLIA") {
+    const pg = av.pariglia;
+    const amIn = (front && front.id === MY_ID) || (champ && champ.id === MY_ID);
+    const can = amIn && canAct && pg.revealed === null;
+    const fast = pg.answeredBy ? avPlayer(pg.answeredBy) : null;
+    html = `<div class="av-card-title">⚔️ LA PARIGLIA</div>
+      <div class="mt-2" style="font-weight:800;">${front.avatar} ${who} <span class="text-gold">vs</span> ${champ ? `${champ.avatar} ${escapeHtml(champ.name)}` : "?"}</div>
+      <div class="text-muted" style="font-size:0.85rem;">Beide haben ${fmtEuro(champ ? champ.score : 0)}. Wer zuerst richtig antwortet, gewinnt den Stuhl – falsch = verloren. Nach 10 Sekunden gewinnt der Champion.</div>` +
+      avQuestionHtml(pg.q, pg.revealed, can, "AV_PARIGLIA_ANSWER") +
+      (fast ? `<div class="mt-2">⚡ ${escapeHtml(fast.name)} war schneller!</div>` : "") +
+      (!amIn ? `<div class="mt-2 text-muted">👀 Duell läuft …</div>` : "");
+  }
+  setHtml(document.getElementById("avContent"), html);
+}
+
+function renderAvantiFinal() {
+  document.getElementById("stageAvantiFinal").classList.remove("hidden");
+  const f = gameState.avFinal;
+  if (!f) return;
+  const p = avPlayer(f.finalistId);
+  const name = p ? escapeHtml(p.name) : "Der Finalist";
+  const isFin = f.finalistId === MY_ID;
+
+  document.getElementById("avfName").textContent = p ? `${p.avatar} ${p.name}` : "-";
+  document.getElementById("avfJackpot").textContent = fmtEuro(f.status === "END" ? f.wonAmount : avFinalJackpot(f));
+  const clock = document.getElementById("avfClock");
+  const label = document.getElementById("avfClockLabel");
+  if (f.status === "INTRO") {
+    clock.textContent = `${Math.ceil(f.introLeft)}`;
+    label.textContent = "Gleich geht's los …";
+  } else if (f.status === "END") {
+    clock.textContent = f.won ? "🏆" : "💔";
+    label.textContent = "";
+  } else if (f.frozen) {
+    clock.textContent = `${Math.ceil(f.perQLeft)}s`;
+    label.textContent = "❄️ Eingefroren – letzte Chance: alle 21 ohne Fehler, max. 10 Sekunden pro Frage";
+  } else if (f.elapsed < 150) {
+    clock.textContent = `${Math.ceil(150 - f.elapsed)}s`;
+    label.textContent = `Zeit für 21 falsche Antworten – es geht um ${fmtEuro(f.base + 100000)}`;
+  } else {
+    clock.textContent = `${Math.ceil(250 - f.elapsed)}s`;
+    label.textContent = "⏰ Zeit abgelaufen! Der Jackpot schmilzt um 1.000 € pro Sekunde" +
+      (avCanFreeze(f) ? " – jetzt kann eingefroren werden!" : " – einfrieren ab 50.000 €");
+  }
+
+  setHtml(document.getElementById("avfLadder"), Array.from({ length: 21 }, (_, i) =>
+    `<span class="${i < f.idx ? "done" : (i === f.idx && f.status === "RUN" ? "cur" : "")}"></span>`).join(""));
+
+  let html = "";
+  if (f.status === "INTRO") {
+    html = `<div class="av-card-title">🎯 Das Finale</div>
+      <div class="av-card-desc" style="max-width:540px; margin:8px auto 0;">
+        ${name} muss <strong>21 Fragen FALSCH</strong> beantworten – in 150 Sekunden.
+        Wer aus Versehen die <strong>richtige</strong> Antwort tippt, muss <strong>zurück zu Frage 1</strong>!
+        Danach schmilzt der Jackpot um 1.000 € pro Sekunde; ab 50.000 € kann er eingefroren werden.
+      </div>`;
+  } else if (f.status === "RUN") {
+    const q = f.questions[f.idx];
+    const buttons = q.opts.map((o, i) =>
+      `<button class="answer-btn" ${isFin ? `onclick="avSend('AV_FINAL_ANSWER',{choiceIdx:${i},token:${f.token}})"` : "disabled"}>
+        <span class="opt-letter">${"AB"[i]}</span><span>${escapeHtml(o)}</span></button>`).join("");
+    let feedback = "";
+    if (f.last && f.last.ok) feedback = `<div class="av-feedback-good">✅ Schön falsch! Weiter so.</div>`;
+    else if (f.last && !f.last.ok) feedback = `<div class="av-feedback-bad">😱 „${escapeHtml(f.last.answer)}“ war RICHTIG – zurück auf Anfang! (${f.restarts}× neu gestartet)</div>`;
+    html = `<div class="av-instruction">${f.frozen ? "❄️ LETZTE CHANCE • " : ""}FRAGE ${f.idx + 1}/21 • TIPPE DIE FALSCHE ANTWORT!</div>
+      <div class="question-text">${escapeHtml(q.q)}</div>
+      <div class="answers-grid">${buttons}</div>${feedback}` +
+      (isFin ? "" : `<div class="mt-2 text-muted">👀 ${name} spielt das Finale …</div>`);
+  } else {
+    html = `<h2 style="font-size:1.6rem;">${f.won
+        ? `🏆 ${name} gewinnt <span class="text-gold">${fmtEuro(f.wonAmount)}</span>!`
+        : `💔 ${name} geht leer aus`}</h2>
+      <div class="mt-2 text-muted">${f.won
+        ? (f.restarts ? `21 falsche Antworten – nach ${f.restarts} Neustart(s).` : "21 falsche Antworten ohne einen einzigen Neustart!")
+        : escapeHtml(f.endReason)}</div>` +
+      (isHost
+        ? `<button class="btn btn-gold mt-3" onclick="resetToLobby()">🔄 Neue Show starten</button>`
+        : `<div class="mt-3 text-muted">Der Host kann eine neue Show starten.</div>`);
+  }
+  setHtml(document.getElementById("avfContent"), html);
+  setHtml(document.getElementById("avfFreezeWrap"), isFin && avCanFreeze(f)
+    ? `<button class="btn btn-freeze mt-3" onclick="avSend('AV_FREEZE',{})">🧊 Jackpot jetzt einfrieren!</button>`
+    : "");
+}
+
+/* ---------- Aktionen der Spieler (vom Host geprüft) ---------- */
+function avHandleAction(action) {
+  const t = action.type || "";
+  if (!t.startsWith("AV_")) return false;
+  const c = action.choiceIdx === 0 || action.choiceIdx === 1 ? action.choiceIdx : null;
+
+  if (gameState.phase === "AV_MAIN" && gameState.av) {
+    const front = avFront();
+    const isFront = !!front && action.playerId === front.id;
+    if (t === "AV_ANSWER" && isFront && c !== null) avAnswer(c);
+    else if (t === "AV_PICK_SCROLL" && isFront) avPickScroll(Math.max(0, Math.min(7, parseInt(action.slot, 10) || 0)));
+    else if (t === "AV_SCROLL_DECIDE" && isFront) avScrollDecide(!!action.keep);
+    else if (t === "AV_DECIDE" && isFront) avDecide(!!action.sit);
+    else if (t === "AV_SPECIAL_ANSWER" && isFront && c !== null) avSpecialAnswer(c);
+    else if (t === "AV_PARIGLIA_ANSWER" && c !== null) avPariglia(action.playerId, c);
+    return true;
+  }
+  if (gameState.phase === "AV_FINAL" && gameState.avFinal) {
+    const f = gameState.avFinal;
+    if (action.playerId !== f.finalistId) return true;
+    if (t === "AV_FINAL_ANSWER" && c !== null) avFinalAnswer(c, action.token);
+    else if (t === "AV_FREEZE") avFreeze();
+    return true;
+  }
+  return true;
+}
+
+/* ============================================================================
    10. HOST CLOCK & BOT AI LOOP
 ============================================================================ */
 function startHostLoop() {
   clearInterval(hostTickTimer);
   hostTickTimer = setInterval(() => {
     if (!isHost || !gameState) return;
+
+    if (gameState.phase === "AV_MAIN" && gameState.av) { avTick(); return; }
+    if (gameState.phase === "AV_FINAL" && gameState.avFinal) { avFinalTick(); return; }
 
     if (gameState.phase === "ROUND1" && gameState.currentQuestion && gameState.currentQuestion.revealed === null) {
       gameState.timerLeft = Math.max(0, +(gameState.timerLeft - 0.5).toFixed(1));
@@ -2052,13 +3556,17 @@ function switchView(viewId) {
 function renderShareLink(code) {
   const base = window.location.href.split("?")[0].split("#")[0];
   const fullUrl = `${base}?room=${code}`;
-  document.getElementById("shareUrlBox").value = fullUrl;
-  document.getElementById("qrContainer").innerHTML = generateQrSvg(fullUrl);
+  const box = document.getElementById("shareUrlBox");
+  const qr = document.getElementById("qrContainer");
+  if (box.value === fullUrl && qr.__html) return; // QR nur bei neuem Link neu erzeugen
+  box.value = fullUrl;
+  setHtml(qr, generateQrSvg(fullUrl));
 }
 
 function renderAll() {
   if (!gameState) return;
   playPendingSfx();
+  avProcessFlash();
   document.getElementById("lobbyRoomCode").textContent = gameState.code;
   renderShareLink(gameState.code);
 
@@ -2075,7 +3583,8 @@ function renderAll() {
 function renderLobby() {
   const list = document.getElementById("lobbyPlayerList");
   document.getElementById("lobbyCount").textContent = gameState.players.length;
-  list.innerHTML = gameState.players.map(p => `
+  renderLobbyMode();
+  setHtml(list, gameState.players.map(p => `
     <div class="player-card">
       <div style="display:flex; align-items:center; gap:10px;">
         <span style="font-size:1.6rem;">${p.avatar}</span>
@@ -2086,7 +3595,7 @@ function renderLobby() {
       </div>
       ${isHost && p.id !== MY_ID ? `<button class="btn btn-ghost btn-sm" onclick="removePlayer('${p.id}')">✕</button>` : ""}
     </div>
-  `).join("");
+  `).join(""));
 
   document.getElementById("hostLobbyControls").classList.toggle("hidden", !isHost);
   document.getElementById("guestLobbyWait").classList.toggle("hidden", isHost);
@@ -2099,7 +3608,11 @@ function renderLobby() {
 
 function renderScoreboardStrip() {
   const strip = document.getElementById("scoreboardStrip");
-  strip.innerHTML = gameState.players.map(p => {
+  if (gameState.phase.startsWith("AV_")) {
+    setHtml(strip, avScoreboardHtml());
+    return;
+  }
+  setHtml(strip, gameState.players.map(p => {
     const isTurn = (gameState.phase === "ROUND1" && gameState.turnPlayerId === p.id) ||
                    (gameState.phase === "SEMIFINAL" && gameState.semi && gameState.semi.answeringId === p.id) ||
                    (gameState.phase.startsWith("FINALE") && gameState.finale && gameState.finale.finalistId === p.id);
@@ -2116,11 +3629,11 @@ function renderScoreboardStrip() {
         </div>
       </div>
     `;
-  }).join("");
+  }).join(""));
 }
 
 function renderGameStages() {
-  const stages = ["stageRound1", "stageDuelPick", "stageDuelPlay", "stageSemifinal", "stageFinale"];
+  const stages = ["stageRound1", "stageDuelPick", "stageDuelPlay", "stageSemifinal", "stageFinale", "stageAvanti", "stageAvantiFinal"];
   stages.forEach(id => document.getElementById(id).classList.add("hidden"));
 
   const p = gameState.phase;
@@ -2129,6 +3642,8 @@ function renderGameStages() {
   else if (p === "DUEL_PLAY") renderDuelPlay();
   else if (p === "SEMIFINAL") renderSemifinal();
   else if (p.startsWith("FINALE")) renderFinale();
+  else if (p === "AV_MAIN") renderAvanti();
+  else if (p === "AV_FINAL") renderAvantiFinal();
 }
 
 function renderRound1() {
@@ -2148,7 +3663,7 @@ function renderRound1() {
   document.getElementById("r1TurnNotice").textContent = activeP ? activeP.name : "Ein Kandidat";
 
   const letters = ["A", "B", "C", "D"];
-  document.getElementById("r1AnswersGrid").innerHTML = q.opts.map((opt, idx) => {
+  setHtml(document.getElementById("r1AnswersGrid"), q.opts.map((opt, idx) => {
     let cls = "answer-btn";
     if (q.revealed !== null) {
       if (idx === q.ans) cls += " correct";
@@ -2160,7 +3675,7 @@ function renderRound1() {
         <span>${escapeHtml(opt)}</span>
       </button>
     `;
-  }).join("");
+  }).join(""));
 }
 
 function onRound1Click(idx) {
@@ -2174,7 +3689,7 @@ function renderDuelPick() {
 
   const canPick = gameState.turnPlayerId === MY_ID;
   const targets = gameState.players.filter(x => x.alive && x.id !== gameState.turnPlayerId);
-  document.getElementById("duelTargetsGrid").innerHTML = targets.map(t => `
+  setHtml(document.getElementById("duelTargetsGrid"), targets.map(t => `
     <div class="player-card">
       <div>
         <strong>${t.avatar} ${escapeHtml(t.name)}</strong>
@@ -2184,7 +3699,7 @@ function renderDuelPick() {
         ⚔️ Herausfordern
       </button>
     </div>
-  `).join("");
+  `).join(""));
 }
 
 function renderDuelPlay() {
@@ -2203,12 +3718,12 @@ function renderDuelPlay() {
   document.getElementById("duelQuestionText").textContent = d.question.q;
   const canAnswer = d.activeId === MY_ID;
   const letters = ["A", "B", "C", "D"];
-  document.getElementById("duelAnswersGrid").innerHTML = d.question.opts.map((opt, idx) => `
+  setHtml(document.getElementById("duelAnswersGrid"), d.question.opts.map((opt, idx) => `
     <button class="answer-btn" ${!canAnswer ? "disabled" : ""} onclick="onDuelClick(${idx})">
       <span class="opt-letter">${letters[idx]}</span>
       <span>${escapeHtml(opt)}</span>
     </button>
-  `).join("");
+  `).join(""));
 }
 
 function onDuelClick(idx) {
@@ -2232,7 +3747,7 @@ function renderSemifinal() {
     boardWrap.classList.remove("hidden");
     qWrap.classList.add("hidden");
     const canPick = s.turnId === MY_ID;
-    document.getElementById("semiCatGrid").innerHTML = SEMIFINAL_CATEGORIES.map((c, idx) => {
+    setHtml(document.getElementById("semiCatGrid"), SEMIFINAL_CATEGORIES.map((c, idx) => {
       const used = s.usedCats.includes(idx);
       return `
         <div class="cat-card ${used ? "used" : ""}" onclick="${canPick && !used ? `sendAction({type:'SEMI_PICK_CAT', playerId:MY_ID, catIdx:${idx}})` : ""}">
@@ -2240,7 +3755,7 @@ function renderSemifinal() {
           <div class="text-gold" style="font-size:1.35rem; font-weight:900; margin-top:6px;">${c.value.toLocaleString("de-DE")} €</div>
         </div>
       `;
-    }).join("");
+    }).join(""));
   } else {
     boardWrap.classList.add("hidden");
     qWrap.classList.remove("hidden");
@@ -2249,7 +3764,7 @@ function renderSemifinal() {
     document.getElementById("semiQuestionText").textContent = cat.q;
     const canAns = s.answeringId === MY_ID && s.revealed === null;
     const letters = ["A", "B", "C", "D"];
-    document.getElementById("semiAnswersGrid").innerHTML = cat.opts.map((opt, idx) => {
+    setHtml(document.getElementById("semiAnswersGrid"), cat.opts.map((opt, idx) => {
       let cls = "answer-btn";
       if (s.revealed !== null && idx === cat.ans) cls += " correct";
       return `
@@ -2258,7 +3773,7 @@ function renderSemifinal() {
           <span>${escapeHtml(opt)}</span>
         </button>
       `;
-    }).join("");
+    }).join(""));
   }
 }
 
@@ -2280,7 +3795,7 @@ function renderFinale() {
   document.getElementById("ghigliottinaResultWrap").classList.toggle("hidden", gameState.phase !== "FINALE_RESULT");
 
   if (gameState.phase === "FINALE_PAIRS") {
-    document.getElementById("ghigliottinaLadder").innerHTML = f.set.pairs.map((pair, idx) => {
+    setHtml(document.getElementById("ghigliottinaLadder"), f.set.pairs.map((pair, idx) => {
       const done = f.choices[idx];
       const active = idx === f.step && isFinalist;
       if (done) {
@@ -2297,14 +3812,14 @@ function renderFinale() {
           <button class="word-choice" ${!active ? "disabled" : ""} onclick="onPairClick(${idx}, 1)">${escapeHtml(pair.right)}</button>
         </div>
       `;
-    }).join("");
+    }).join(""));
   }
 
   if (gameState.phase === "FINALE_GUESS") {
     document.getElementById("finaleTimerText").textContent = `${Math.ceil(f.timerLeft)}s`;
-    document.getElementById("finaleFiveClues").innerHTML = f.choices.map(c => `
+    setHtml(document.getElementById("finaleFiveClues"), f.choices.map(c => `
       <div class="clue-pill">${escapeHtml(c.word)}</div>
-    `).join("");
+    `).join(""));
     document.getElementById("finalistInputBox").classList.toggle("hidden", !isFinalist);
     document.getElementById("spectatorGuessBox").classList.toggle("hidden", isFinalist);
   }
@@ -2319,9 +3834,9 @@ function renderFinale() {
     document.getElementById("finaleSolutionReveal").textContent = f.set.solution;
 
     const specs = Object.values(f.spectatorGuesses || {});
-    document.getElementById("spectatorGuessesReveal").innerHTML = specs.length
+    setHtml(document.getElementById("spectatorGuessesReveal"), specs.length
       ? `<h4>🤫 Geheime Tipps der Mitspieler:</h4>` + specs.map(s => `<div class="pill mt-2">${escapeHtml(s.name)}: <strong>${escapeHtml(s.word)}</strong></div>`).join(" ")
-      : "";
+      : "");
     document.getElementById("restartShowBtn").classList.toggle("hidden", !isHost);
   }
 }
@@ -2378,7 +3893,7 @@ async function copyShareLink() {
   // Auf dem Handy: natives Teilen-Menü (WhatsApp, SMS, ...), sonst kopieren.
   if (navigator.share && navigator.maxTouchPoints > 0) {
     try {
-      await navigator.share({ title: "DAS ERBE – Quiz-Show", text: `Spiel mit! Raum-Code: ${currentRoomCode}`, url });
+      await navigator.share({ title: "Der Dümmste fliegt – Quiz-Show", text: `Spiel mit! Raum-Code: ${currentRoomCode}`, url });
       return;
     } catch (e) {
       if (e && e.name === "AbortError") return;
@@ -2406,6 +3921,16 @@ function downloadSelfHtml() {
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+
+// Ersetzt HTML nur, wenn es sich geändert hat. Verhindert, dass Buttons bei
+// jedem Timer-Tick neu gezeichnet werden und Tipps darauf verloren gehen.
+function setHtml(el, html) {
+  if (!el) return;
+  if (el.__html !== html) {
+    el.innerHTML = html;
+    el.__html = html;
+  }
 }
 
 function escapeHtml(str) {
@@ -2519,6 +4044,11 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
   try { savedFlag = localStorage.getItem("erbe_flag") || DEFAULT_FLAG_CODE; } catch (e) {}
   buildFlagPicker("hostAvatarGrid", "hostFlagSearch", "hostFlagSelected", savedFlag, flag => { selectedHostAvatar = flag; });
   buildFlagPicker("joinAvatarGrid", "joinFlagSearch", "joinFlagSelected", savedFlag, flag => { selectedJoinAvatar = flag; });
+  try {
+    const savedMode = localStorage.getItem("erbe_mode");
+    if (GAME_MODES[savedMode]) selectedMode = savedMode;
+  } catch (e) {}
+  renderHomeModes();
 
   const host = window.location.hostname || "";
   const isSandbox = !host || host.includes("googleusercontent") || window.location.protocol === "file:" || window.location.href.startsWith("about:");
