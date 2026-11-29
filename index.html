@@ -3,612 +3,543 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<!-- Blaue Browser-Leiste oben (statt weiß) -->
-<meta name="theme-color" content="#172554" />
+<!-- Browser-Leiste oben in Studioblau -->
+<meta name="theme-color" content="#0b2170" />
 <meta name="color-scheme" content="dark" />
-<title>Der Dümmste fliegt – TV-Quiz-Show (bis 10 Spieler)</title>
+<title>Der Dümmste fliegt</title>
 <style>
+  /* Schriften: Barlow / Barlow Condensed (SIL OFL 1.1), siehe THIRD_PARTY_NOTICES.md */
+  @font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/barlow-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 800; font-display: swap; src: url("fonts/barlow-condensed-latin-800-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-style: italic; font-weight: 800; font-display: swap; src: url("fonts/barlow-condensed-latin-800-italic.woff2") format("woff2"); }
+
   :root {
-    --bg-deep: #060918;
-    --bg-panel: #0e1530;
-    --bg-card: #151f45;
-    --border-gold: rgba(245, 196, 81, 0.35);
-    --gold: #f5c451;
-    --gold-bright: #ffe082;
-    --gold-dark: #b38018;
-    --blue-neon: #38bdf8;
-    --blue-royal: #1d4ed8;
-    --red-alert: #ef4444;
-    --red-dark: #7f1d1d;
-    --green-ok: #10b981;
-    --text-main: #f8fafc;
-    --text-muted: #94a3b8;
-    --radius: 16px;
-    --shadow-glow: 0 0 28px rgba(245, 196, 81, 0.22);
+    --studio: #0b2170;      /* Seitenhintergrund */
+    --deck: #12308f;        /* Flächen */
+    --deck-deep: #081a5c;   /* Felder, Fragetafel */
+    --rule: #3355c8;        /* Linien */
+    --ink: #ffffff;
+    --dim: #b4c4f5;
+    --buzz: #ffcc1a;        /* Buzzer-Gelb */
+    --plate: #f4f6ff;       /* Antworttafeln */
+    --plate-ink: #0b1f66;
+    --ok: #1fcb72;
+    --no: #ff4157;
+    --hot: #ff2e88;         /* Avanti */
+    --cut: 10px;            /* Schräge der Tafeln */
+    --body: "Twemoji Country Flags", "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    --display: "Twemoji Country Flags", "Barlow Condensed", "Arial Narrow", "Barlow", sans-serif;
+
+    /* alte Namen, falls noch irgendwo benutzt */
+    --gold: var(--buzz);
+    --gold-bright: var(--buzz);
+    --red-alert: var(--no);
+    --green-ok: var(--ok);
+    --text-main: var(--ink);
+    --text-muted: var(--dim);
+    --bg-card: var(--deck);
+    --bg-panel: var(--deck);
+    --border-gold: var(--rule);
   }
 
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
   html {
-    /* Farbe hinter der Seite: Statusleiste oben, Überscrollen und Ränder bleiben blau statt weiß */
-    background-color: #172554;
+    /* Farbe hinter der Seite: Statusleiste oben, Überscrollen und Ränder bleiben blau */
+    background-color: #0b2170;
     color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     /* "Twemoji Country Flags" greift nur auf Geräten ohne Flaggen-Emojis (Windows), siehe polyfillFlagEmojis() */
-    font-family: "Twemoji Country Flags", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: radial-gradient(circle at 50% 0%, #172554 0%, #090d24 55%, #040611 100%);
-    color: var(--text-main);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.45;
+    background: var(--studio);
+    color: var(--ink);
     min-height: 100vh;
     overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
   }
 
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    background:
-      conic-gradient(from 165deg at 50% -15%, transparent 0deg, rgba(56, 189, 248, 0.08) 15deg, transparent 30deg),
-      conic-gradient(from 195deg at 50% -15%, transparent 0deg, rgba(245, 196, 81, 0.07) 18deg, transparent 36deg);
-    pointer-events: none;
-    z-index: 0;
-  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  strong { font-weight: 600; }
+  :focus-visible { outline: 3px solid var(--buzz); outline-offset: 2px; }
 
   .app-shell {
-    position: relative;
-    z-index: 1;
-    max-width: 1180px;
-    width: 100%;
+    max-width: 1040px;
     margin: 0 auto;
-    padding: 12px 16px 40px;
-    flex: 1;
+    padding: 0 16px 48px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
   }
 
+  /* ---------- Kopfzeile ---------- */
   .topbar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    background: rgba(14, 21, 48, 0.88);
-    border: 1px solid var(--border-gold);
-    border-radius: var(--radius);
-    padding: 10px 16px;
-    backdrop-filter: blur(10px);
-    box-shadow: var(--shadow-glow);
+    gap: 12px;
+    padding: 14px 0 0;
   }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .logo {
+    display: inline-block;
+    background: var(--buzz);
+    color: var(--plate-ink);
+    font-family: var(--display);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 27px;
+    line-height: 1;
+    padding: 9px 22px 8px 14px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%);
+    white-space: nowrap;
   }
-
-  .brand-badge {
-    background: linear-gradient(135deg, var(--gold-bright), var(--gold-dark));
-    color: #090d24;
-    font-weight: 900;
-    font-size: 0.78rem;
-    padding: 4px 9px;
-    border-radius: 8px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .brand-title {
-    font-size: 1.25rem;
-    font-weight: 900;
-    letter-spacing: 0.06em;
-    background: linear-gradient(to right, #fff, var(--gold-bright), var(--gold));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .status-cluster {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .pill {
+  .top-actions { display: flex; align-items: center; gap: 6px; }
+  .net { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--dim); padding: 0 8px; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--buzz); flex-shrink: 0; }
+  .dot.online { background: var(--ok); }
+  .dot.offline { background: var(--no); }
+  .icon-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 11px;
-    border-radius: 999px;
-    font-size: 0.8rem;
+    gap: 7px;
+    height: 40px;
+    padding: 0 13px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .icon-btn svg { width: 19px; height: 19px; flex-shrink: 0; }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.07); }
+  .icon-btn.off { color: var(--dim); }
+  @media (max-width: 760px) { .net-label { display: none; } }
+  @media (max-width: 520px) {
+    .logo { font-size: 23px; padding: 8px 19px 7px 12px; }
+    .icon-btn .lbl { display: none; }
+    .icon-btn { padding: 0 10px; }
+    .net { padding: 0 4px; }
+  }
+
+  /* ---------- Grundbausteine ---------- */
+  .panel {
+    background: var(--deck);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 22px;
+  }
+  @media (max-width: 520px) { .panel { padding: 16px; } }
+
+  .panel-title {
+    font-family: var(--display);
     font-weight: 700;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: var(--text-main);
+    font-size: 27px;
+    line-height: 1.1;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
   }
+  .panel-title .count { font-family: var(--body); font-size: 15px; font-weight: 600; color: var(--dim); }
+  h2 { font-family: var(--display); font-weight: 700; font-size: 27px; line-height: 1.15; margin-top: 8px; }
+  .lead { color: var(--dim); margin-bottom: 18px; max-width: 60ch; }
+  .small { font-size: 14px; }
+  .center { text-align: center; }
+  .center .lead { margin-left: auto; margin-right: auto; }
 
-  .dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #fbbf24;
-    box-shadow: 0 0 8px #fbbf24;
-  }
-  .dot.online { background: var(--green-ok); box-shadow: 0 0 8px var(--green-ok); }
-  .dot.offline { background: var(--red-alert); box-shadow: 0 0 8px var(--red-alert); }
-
-  .btn {
-    border: none;
-    border-radius: 12px;
-    padding: 11px 18px;
+  .tag {
+    display: inline-block;
+    background: var(--buzz);
+    color: var(--plate-ink);
+    font-family: var(--display);
     font-weight: 800;
-    font-size: 0.92rem;
-    cursor: pointer;
-    transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    font-style: italic;
+    font-size: 17px;
+    line-height: 1;
+    padding: 5px 16px 4px 10px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  }
+  .tag.hot { background: var(--hot); color: #fff; }
+  .tag.alarm { background: var(--no); color: #fff; }
+
+  .pill {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 4px;
+    font-size: 15px;
+    background: var(--deck-deep);
+    color: var(--ink);
+  }
+
+  /* Buttons: Hauptaktion = gelbe schräge Tafel, Nebenaktion = Rahmen */
+  .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    color: #fff;
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
-    box-shadow: 0 4px 14px rgba(29, 78, 216, 0.4);
-  }
-  .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
-  .btn:active:not(:disabled) { transform: scale(0.98); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-  .btn-gold {
-    background: linear-gradient(135deg, #fde047, #d97706);
-    color: #090d24;
-    box-shadow: 0 4px 18px rgba(245, 196, 81, 0.35);
-  }
-  .btn-green {
-    background: linear-gradient(135deg, #34d399, #059669);
-    color: #04130d;
-    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);
-  }
-  .btn-red {
-    background: linear-gradient(135deg, #f87171, #b91c1c);
-    box-shadow: 0 4px 16px rgba(239, 68, 68, 0.35);
-  }
-  .btn-ghost {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: none;
-  }
-  .btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 9px; }
-
-  .panel {
-    background: rgba(14, 21, 48, 0.9);
-    border: 1px solid var(--border-gold);
-    border-radius: var(--radius);
-    padding: 20px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  }
-
-  .panel-title {
-    font-size: 1.15rem;
-    font-weight: 800;
-    color: var(--gold-bright);
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .hosting-banner {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(56, 189, 248, 0.14));
-    border: 1px solid rgba(52, 211, 153, 0.5);
-    border-radius: 14px;
-    padding: 12px 16px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .hosting-banner.warn {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.15));
-    border-color: rgba(251, 191, 36, 0.6);
-  }
-
-  .field-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 14px;
-  }
-  label {
-    font-size: 0.85rem;
+    border: 0;
+    font-family: var(--display);
     font-weight: 700;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 21px;
+    line-height: 1;
+    white-space: nowrap;
+    padding: 14px 28px 13px;
+    background: var(--buzz);
+    color: var(--plate-ink);
+    clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+    transition: background-color 0.12s ease, transform 0.08s ease;
   }
-  input[type="text"], input[type="url"], input[type="search"] {
+  .btn:hover:not(:disabled) { background: #ffd84a; }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--plate-ink); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-gold { background: var(--buzz); }
+  .btn-red { background: var(--no); color: #fff; }
+  .btn-red:hover:not(:disabled) { background: #ff5a6d; }
+  .btn-ghost {
+    clip-path: none;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    font-family: var(--body);
+    font-weight: 600;
+    font-size: 16px;
+    padding: 12px 18px;
+  }
+  .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); }
+  .btn-ghost:focus-visible { box-shadow: none; outline: 3px solid var(--buzz); outline-offset: 2px; }
+  .btn-sm { font-size: 17px; padding: 10px 18px 9px; }
+  .btn-ghost.btn-sm { font-size: 14px; padding: 8px 12px; }
+  .btn-block { width: 100%; }
+
+  /* ---------- Formulare ---------- */
+  .field-group { display: flex; flex-direction: column; gap: 7px; margin-bottom: 20px; }
+  label, .label { font-size: 15px; font-weight: 600; color: var(--dim); }
+  input[type="text"], input[type="url"], input[type="search"], select {
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
     padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(6, 9, 24, 0.85);
-    color: #fff;
-    font-size: 1rem;
+    border-radius: 4px;
+    border: 1px solid var(--rule);
+    background: var(--deck-deep);
+    color: var(--ink);
+    font-size: 16px;
     font-weight: 600;
     outline: none;
   }
-  input:focus {
-    border-color: var(--gold);
-    box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.2);
-  }
+  input::placeholder { color: #8396d8; font-weight: 400; }
+  input:focus, select:focus { border-color: var(--buzz); box-shadow: 0 0 0 1px var(--buzz); }
+  input:focus-visible, select:focus-visible { outline: none; }
+  .code-input { text-transform: uppercase; letter-spacing: 0.14em; font-size: 22px !important; font-family: var(--display); font-weight: 800 !important; }
+  .check-row { display: flex; gap: 11px; align-items: flex-start; color: var(--ink); font-weight: 400; font-size: 16px; cursor: pointer; line-height: 1.4; }
+  .check-row input { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; accent-color: var(--buzz); }
 
   /* Flaggen-Auswahl */
-  button, input { font-family: inherit; }
-  .flag-picker-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .flag-selected {
-    font-size: 0.88rem;
-    font-weight: 800;
-    color: var(--gold-bright);
-  }
-  .flag-selected .flag-big {
-    font-size: 1.35rem;
-    vertical-align: middle;
-    margin-right: 6px;
-  }
+  .flag-picker-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .flag-selected { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .flag-selected .flag-big { font-size: 22px; vertical-align: -3px; margin-right: 6px; }
   .avatar-grid {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-    gap: 6px;
-    max-height: 238px;
+    grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+    gap: 4px;
+    max-height: 236px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 6px;
-    border-radius: 12px;
-    background: rgba(6, 9, 24, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 4px;
+    border-radius: 4px;
+    background: var(--deck-deep);
+    border: 1px solid var(--rule);
   }
   .avatar-btn {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
+    gap: 2px;
     min-width: 0;
-    background: rgba(255, 255, 255, 0.06);
+    background: transparent;
     border: 2px solid transparent;
-    border-radius: 10px;
-    padding: 6px 4px;
-    color: var(--text-main);
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
+    border-radius: 4px;
+    padding: 6px 4px 5px;
+    color: var(--ink);
   }
-  .avatar-btn:hover { background: rgba(255, 255, 255, 0.12); }
-  .avatar-btn .flag { font-size: 1.65rem; line-height: 1.1; }
-  .avatar-btn .cname {
-    max-width: 100%;
-    font-size: 0.64rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .avatar-btn.selected {
-    border-color: var(--gold);
-    background: rgba(245, 196, 81, 0.2);
-  }
-  .avatar-btn.selected .cname { color: var(--gold-bright); }
-  .flag-empty {
-    grid-column: 1 / -1;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.88rem;
-    padding: 16px 8px;
-  }
+  .avatar-btn:hover { background: rgba(255, 255, 255, 0.07); }
+  .avatar-btn .flag { font-size: 28px; line-height: 1.1; }
+  .avatar-btn .cname { max-width: 100%; font-size: 11px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .avatar-btn.selected { border-color: var(--buzz); background: rgba(255, 204, 26, 0.12); }
+  .avatar-btn.selected .cname { color: var(--ink); }
+  .flag-empty { grid-column: 1 / -1; text-align: center; color: var(--dim); font-size: 15px; padding: 18px 8px; }
 
-  .home-grid {
+  /* ---------- Startseite ---------- */
+  .home { width: 100%; max-width: 560px; margin: 10px auto 0; }
+  .tabs {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-    gap: 18px;
-    margin-top: 6px;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 14px;
+    border-radius: 6px;
+    background: var(--deck-deep);
   }
+  .tab {
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--dim);
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 21px;
+    line-height: 1;
+    padding: 12px 8px 11px;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { background: var(--plate); color: var(--plate-ink); }
 
-  .lobby-grid {
-    display: grid;
-    grid-template-columns: 1.3fr 0.9fr;
-    gap: 18px;
+  /* Spielauswahl */
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 400px) { .mode-grid { grid-template-columns: 1fr; } }
+  .mode-card {
+    text-align: left;
+    padding: 12px 14px 13px;
+    background: transparent;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    color: var(--ink);
   }
-  @media (max-width: 820px) {
-    .lobby-grid { grid-template-columns: 1fr; }
-  }
+  .mode-card:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
+  .mode-card.selected, .mode-card.selected:hover:not(:disabled) { background: var(--plate); border-color: var(--plate); color: var(--plate-ink); }
+  .mode-card:disabled { cursor: default; }
+  .mode-card:disabled:not(.selected) { opacity: 0.5; }
+  .mode-name { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1.1; }
+  .mode-desc { font-size: 14px; color: var(--dim); margin-top: 4px; line-height: 1.35; }
+  .mode-card.selected .mode-desc { color: #3b4d92; }
+  .rules-box { margin-top: 10px; font-size: 15px; }
+  .rules-box summary { cursor: pointer; font-weight: 600; color: var(--buzz); padding: 4px 0; }
+  .rules-box ul { margin: 6px 0 0 20px; }
+  .rules-box li + li { margin-top: 6px; }
 
-  .player-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 10px;
+  /* ---------- Lobby ---------- */
+  .lobby-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 820px) { .lobby-grid { grid-template-columns: 1fr; } }
+  .lobby-join { text-align: center; }
+  .room-code {
+    font-family: var(--display);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 76px;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: var(--buzz);
+    margin: 4px 0 16px;
   }
+  .qr-box { background: #fff; padding: 12px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; }
+  .share-row { display: flex; gap: 6px; margin-top: 10px; }
+  .share-row input { font-size: 14px; padding: 9px 10px; font-weight: 400; }
+  .lobby-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .lobby-actions .btn-gold { flex: 1 1 220px; }
+  .wait { margin-top: 18px; color: var(--dim); }
 
+  .player-list { display: flex; flex-direction: column; }
   .player-card {
-    background: var(--bg-card);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
-    padding: 10px 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    transition: 0.2s;
+    gap: 12px;
+    padding: 10px 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   }
-  .player-card.active-turn {
-    border-color: var(--gold);
-    box-shadow: 0 0 18px rgba(245, 196, 81, 0.35);
-    background: linear-gradient(135deg, #1e293b, #292013);
+  .player-card:first-child { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+  .player-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .player-flag { font-size: 28px; line-height: 1; }
+  .player-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player-sub { font-size: 14px; color: var(--dim); }
+  .you { font-weight: 400; color: var(--dim); }
+  .icon-x {
+    width: 36px; height: 36px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--rule); border-radius: 4px; background: transparent;
+    color: var(--dim); font-size: 20px; line-height: 1;
   }
-  .player-card.eliminated {
-    opacity: 0.45;
-    filter: grayscale(0.8);
-  }
+  .icon-x:hover { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
+  .player-money { font-size: 14px; color: var(--dim); }
 
-  .qr-box {
-    background: #fff;
-    padding: 12px;
-    border-radius: 14px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
-  }
+  /* ---------- Spiel ---------- */
+  .stage { margin-top: 0; }
+  .stage-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
-  .scoreboard-strip {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-  }
+  .scoreboard-strip { display: flex; gap: 6px; overflow-x: auto; padding-top: 2px; scrollbar-width: none; }
+  .scoreboard-strip::-webkit-scrollbar { display: none; }
   .mini-player {
-    min-width: 145px;
-    background: var(--bg-card);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
-    padding: 8px 10px;
     flex-shrink: 0;
+    min-width: 128px;
+    background: var(--deck);
+    border-left: 4px solid var(--deck);
+    border-radius: 0 4px 4px 0;
+    padding: 8px 12px 9px;
   }
-  .mini-player.turn {
-    border-color: var(--gold);
-    box-shadow: 0 0 14px rgba(245, 196, 81, 0.3);
-  }
-  .mini-player.out { opacity: 0.4; }
-
-  .strikes {
-    display: inline-flex;
-    gap: 4px;
-    margin-top: 4px;
-  }
-  .strike-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.18);
-  }
-  .strike-dot.hit {
-    background: var(--red-alert);
-    box-shadow: 0 0 8px var(--red-alert);
-  }
+  .mini-player.turn { border-left-color: var(--buzz); background: #1a3aa8; }
+  .mini-player.out { opacity: 0.45; }
+  .mini-name { font-weight: 600; font-size: 14px; white-space: nowrap; display: flex; justify-content: space-between; gap: 8px; }
+  .mini-out { color: #ff8a98; font-weight: 600; }
+  .mini-score { font-family: var(--display); font-weight: 800; font-style: italic; font-size: 21px; line-height: 1.15; color: var(--buzz); }
+  .mini-tag { font-size: 13px; color: var(--dim); white-space: nowrap; }
+  .strikes { display: inline-flex; gap: 4px; margin-top: 3px; }
+  .strike-dot { width: 12px; height: 8px; background: rgba(255, 255, 255, 0.2); transform: skewX(-14deg); }
+  .strike-dot.hit { background: var(--no); }
 
   .question-stage {
     text-align: center;
-    padding: 22px 18px;
-    background: radial-gradient(circle at 50% 0%, #1e3a8a, #0f172a);
-    border: 2px solid var(--gold);
-    border-radius: 18px;
-    margin: 12px 0;
+    margin-top: 16px;
+    padding: 20px 18px 22px;
+    background: var(--deck-deep);
+    border-radius: 6px;
   }
-  .timer-bar-wrap {
-    width: 100%;
-    height: 10px;
-    background: rgba(255,255,255,0.12);
-    border-radius: 999px;
-    overflow: hidden;
-    margin-bottom: 14px;
-  }
-  .timer-bar {
-    height: 100%;
-    background: linear-gradient(90deg, var(--red-alert), var(--gold), var(--green-ok));
-    transition: width 0.25s linear;
-  }
+  @media (max-width: 520px) { .question-stage { padding: 16px 12px 18px; margin-left: -4px; margin-right: -4px; } }
+  .timer-bar-wrap { height: 6px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin-bottom: 14px; }
+  .timer-bar { height: 100%; background: var(--buzz); transition: width 0.25s linear; }
+  .q-meta { display: flex; justify-content: space-between; gap: 10px; color: var(--dim); font-size: 14px; font-weight: 600; text-align: left; }
   .question-text {
-    font-size: clamp(1.15rem, 2.6vw, 1.65rem);
-    font-weight: 800;
-    line-height: 1.35;
-    margin: 10px 0 18px;
+    font-weight: 600;
+    font-size: clamp(21px, 3vw, 30px);
+    line-height: 1.3;
+    max-width: 26em;
+    margin: 10px auto 20px;
+    text-wrap: balance;
   }
+  .turn-note { margin-top: 14px; color: var(--dim); }
 
-  .answers-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
-  @media (max-width: 640px) {
-    .answers-grid { grid-template-columns: 1fr; }
-  }
+  .answers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  @media (max-width: 640px) { .answers-grid { grid-template-columns: 1fr; } }
   .answer-btn {
-    background: rgba(15, 23, 42, 0.92);
-    border: 2px solid rgba(56, 189, 248, 0.4);
-    border-radius: 14px;
-    padding: 15px 16px;
-    color: #fff;
-    font-size: 1.05rem;
-    font-weight: 700;
-    text-align: left;
-    cursor: pointer;
     display: flex;
-    align-items: center;
-    gap: 12px;
-    transition: 0.15s;
+    align-items: stretch;
+    gap: 14px;
+    width: 100%;
+    min-height: 58px;
+    padding: 0 26px 0 0;
+    border: 0;
+    background: var(--plate);
+    color: var(--plate-ink);
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 1.3;
+    text-align: left;
+    clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+    transition: background-color 0.1s ease;
   }
-  .answer-btn:hover:not(:disabled) {
-    border-color: var(--gold);
-    background: rgba(30, 58, 138, 0.7);
-  }
-  .answer-btn:disabled { cursor: default; opacity: 0.85; }
-  .answer-btn.correct {
-    background: rgba(16, 185, 129, 0.35) !important;
-    border-color: var(--green-ok) !important;
-  }
-  .answer-btn.wrong {
-    background: rgba(239, 68, 68, 0.35) !important;
-    border-color: var(--red-alert) !important;
-  }
+  .answer-btn > span:last-child { align-self: center; padding: 12px 0; }
+  .answer-btn:hover:not(:disabled) { background: #fff; }
+  .answer-btn:active:not(:disabled) { background: var(--buzz); }
+  .answer-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--buzz); }
+  .answer-btn:disabled { cursor: default; }
+  .answer-btn.correct { background: var(--ok); color: #03230f; }
+  .answer-btn.wrong { background: var(--no); color: #fff; }
+  .answer-btn.correct .opt-letter, .answer-btn.wrong .opt-letter { background: rgba(255, 255, 255, 0.85); }
   .opt-letter {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: var(--gold);
-    color: #090d24;
-    font-weight: 900;
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-  }
-
-  .duel-clocks {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    margin-bottom: 14px;
-  }
-  .clock-card {
-    background: var(--bg-card);
-    border: 2px solid rgba(255,255,255,0.15);
-    border-radius: 14px;
-    padding: 14px;
-    text-align: center;
-  }
-  .clock-card.running {
-    border-color: var(--gold);
-    box-shadow: 0 0 22px rgba(245, 196, 81, 0.35);
-  }
-  .clock-time {
-    font-size: 2.2rem;
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
-    color: var(--gold-bright);
-  }
-
-  .cat-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 12px;
-  }
-  .cat-card {
-    background: linear-gradient(145deg, #1e293b, #0f172a);
-    border: 2px solid var(--border-gold);
-    border-radius: 14px;
-    padding: 18px 14px;
-    text-align: center;
-    cursor: pointer;
-    transition: 0.16s;
-  }
-  .cat-card:hover:not(.used) {
-    transform: translateY(-2px);
-    border-color: var(--gold-bright);
-  }
-  .cat-card.used {
-    opacity: 0.32;
-    pointer-events: none;
-  }
-
-  .ghigliottina-ladder {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    max-width: 680px;
-    margin: 0 auto;
-  }
-  .word-pair-row {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 10px;
-  }
-  .word-choice {
-    padding: 14px;
-    border-radius: 12px;
-    border: 2px solid rgba(245, 196, 81, 0.4);
-    background: #131c3d;
-    color: #fff;
-    font-size: 1.1rem;
+    min-width: 54px;
+    padding-left: 6px;
+    background: var(--buzz);
+    color: var(--plate-ink);
+    font-family: var(--display);
     font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    text-align: center;
-  }
-  .word-choice:hover:not(:disabled) {
-    border-color: var(--gold-bright);
-    background: #1e3a8a;
-  }
-  .clue-pill {
-    background: linear-gradient(135deg, #1e3a8a, #0f172a);
-    border: 2px solid var(--gold);
-    border-radius: 12px;
-    padding: 12px 18px;
-    font-size: 1.2rem;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-align: center;
-    color: var(--gold-bright);
+    font-style: italic;
+    font-size: 23px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
   }
 
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(2, 6, 23, 0.84);
-    backdrop-filter: blur(6px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 100;
+  .duel-clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .clock-card { background: var(--deck-deep); border-top: 4px solid var(--deck-deep); border-radius: 0 0 4px 4px; padding: 10px 12px 12px; text-align: center; }
+  .clock-card.running { border-top-color: var(--buzz); }
+  .clock-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .clock-time {
+    font-family: var(--display);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 46px;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
   }
-  .modal-backdrop.open { display: flex; }
-  .modal-box {
-    background: #0f172a;
-    border: 2px solid var(--gold);
-    border-radius: 18px;
-    max-width: 560px;
+  .clock-card.running .clock-time { color: var(--buzz); }
+
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+  .cat-card {
+    display: block;
     width: 100%;
-    padding: 22px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
-    max-height: 90vh;
-    overflow-y: auto;
+    border: 0;
+    text-align: left;
+    padding: 14px 22px 12px 18px;
+    background: var(--plate);
+    color: var(--plate-ink);
+    clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
   }
+  .cat-card:hover:not(:disabled) { background: #fff; }
+  .cat-card:disabled { cursor: default; }
+  .cat-card.used { opacity: 0.25; }
+  .cat-name { font-weight: 600; }
+  .cat-value { font-family: var(--display); font-weight: 800; font-style: italic; font-size: 30px; line-height: 1.1; }
 
-  .emoji-bar {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 12px;
+  .ghigliottina-ladder { display: flex; flex-direction: column; gap: 8px; max-width: 640px; margin: 0 auto; }
+  .word-pair-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+  .word-or { color: var(--dim); font-size: 15px; }
+  .word-choice {
+    border: 0;
+    padding: 14px 18px 13px;
+    background: var(--plate);
+    color: var(--plate-ink);
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 23px;
+    line-height: 1.1;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
   }
+  .word-choice:hover:not(:disabled) { background: #fff; }
+  .word-choice:disabled { opacity: 0.45; cursor: default; }
+  .word-pair-row.current .word-choice:disabled { opacity: 1; }
+  .clue-pill {
+    background: var(--deck-deep);
+    border-left: 5px solid var(--buzz);
+    padding: 11px 16px 10px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .clue-pill.ok { border-left-color: var(--ok); }
+  .clue-pill.bad { border-left-color: var(--no); color: var(--dim); text-decoration: line-through; text-decoration-thickness: 2px; }
+  .countdown { display: inline-flex; align-items: baseline; gap: 8px; }
+  .countdown strong { font-family: var(--display); font-weight: 800; font-style: italic; font-size: 64px; line-height: 1; color: var(--buzz); font-variant-numeric: tabular-nums; }
+  .countdown span { color: var(--dim); }
+  .guess-box { max-width: 460px; margin: 20px auto 0; text-align: left; }
+  .guess-row { display: flex; gap: 8px; margin-top: 7px; }
+  .guess-row input { text-transform: uppercase; }
+  .guess-row input::placeholder { text-transform: none; }
+  .ok-note { color: #7be8aa; margin-top: 8px; font-weight: 600; }
+  .solution { font-family: var(--display); font-weight: 800; font-style: italic; font-size: 52px; line-height: 1.05; color: var(--buzz); text-transform: uppercase; letter-spacing: 0.03em; }
+  .guesses { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+
+  /* Reaktionen */
+  .emoji-bar { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+  .react { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--rule); background: transparent; font-size: 21px; line-height: 1; }
+  .react:hover { background: rgba(255, 255, 255, 0.07); }
   .floating-emoji {
     position: fixed;
     bottom: 70px;
@@ -623,422 +554,369 @@
   }
 
   .hidden { display: none !important; }
-  .text-gold { color: var(--gold-bright); }
-  .text-muted { color: var(--text-muted); }
+  .text-gold { color: var(--buzz); }
+  .text-muted { color: var(--dim); }
   .mt-2 { margin-top: 8px; }
-  .mt-3 { margin-top: 14px; }
+  .mt-3 { margin-top: 16px; }
+  .mb-3 { margin-bottom: 16px; }
   .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
-  /* ===== Spielmodus-Auswahl ===== */
-  .mb-3 { margin-bottom: 14px; }
-  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  @media (max-width: 420px) { .mode-grid { grid-template-columns: 1fr; } }
-  .mode-card {
-    text-align: left;
-    background: rgba(255, 255, 255, 0.06);
-    border: 2px solid rgba(255, 255, 255, 0.14);
-    border-radius: 12px;
-    padding: 10px 12px;
-    color: var(--text-main);
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-  }
-  .mode-card:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
-  .mode-card.selected { border-color: var(--gold); background: rgba(245, 196, 81, 0.16); }
-  .mode-card:disabled { cursor: default; opacity: 0.55; }
-  .mode-card.selected:disabled { opacity: 1; }
-  .mode-emoji { font-size: 1.5rem; }
-  .mode-name { font-weight: 900; margin-top: 2px; }
-  .mode-desc { font-size: 0.76rem; color: var(--text-muted); margin-top: 3px; line-height: 1.35; }
-  .rules-box {
-    margin-top: 10px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
-    padding: 8px 12px;
-    font-size: 0.86rem;
-    line-height: 1.5;
-  }
-  .rules-box summary { cursor: pointer; font-weight: 800; color: var(--gold-bright); }
-  .rules-box ul { margin: 6px 0 2px 18px; }
-
-  /* ===== Avanti un altro! ===== */
-  .av-badge { background: linear-gradient(135deg, #f472b6, #a855f7); color: #fff; }
-  .av-mini-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
-  .av-queue { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
-  .av-chip {
-    flex-shrink: 0;
-    min-width: 72px;
-    max-width: 110px;
-    background: var(--bg-card);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 10px;
-    padding: 6px 8px;
-    font-size: 0.74rem;
-    font-weight: 700;
-    text-align: center;
-  }
-  .av-chip.done { border-color: var(--green-ok); }
+  /* ---------- Vorlesen-Einstellungen ---------- */
   .tts-panel {
     position: fixed;
-    top: 76px;
+    top: 64px;
     right: 12px;
     z-index: 60;
     width: min(340px, calc(100vw - 24px));
-    background: var(--bg-panel);
-    border: 1px solid var(--border-gold);
-    border-radius: 14px;
-    padding: 12px 14px;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    background: var(--deck);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 14px 16px 16px;
+    box-shadow: 0 18px 40px rgba(3, 9, 36, 0.55);
   }
-  .tts-row { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 0.9rem; line-height: 1.35; cursor: pointer; text-transform: none; letter-spacing: normal; color: var(--text-main); font-weight: 600; }
-  .tts-row input { margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; }
-  .tts-select { width: 100%; padding: 9px 10px; border-radius: 10px; background: var(--bg-card); color: var(--text-main); border: 1px solid rgba(255, 255, 255, 0.18); font-size: 0.9rem; }
-  .tts-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; line-height: 1.4; }
-  .av-chip.out { opacity: 0.45; }
-  .av-chip-stat { display: block; font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .av-rank { width: 100%; max-width: 560px; margin: 14px auto 0; border-collapse: collapse; text-align: left; font-size: 0.92rem; }
-  .av-rank td { padding: 7px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-  .av-rank tr.win td { color: var(--gold-bright); font-weight: 900; }
-  .av-chip.front { border-color: #f472b6; box-shadow: 0 0 12px rgba(244, 114, 182, 0.45); }
-  .av-chip-flag { font-size: 1.3rem; display: block; }
-  .av-chip-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tts-head strong { font-family: var(--display); font-weight: 700; font-size: 22px; }
+  .tts-row { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 14px; font-size: 15px; line-height: 1.35; cursor: pointer; color: var(--ink); font-weight: 400; }
+  .tts-row input { margin-top: 1px; width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--buzz); }
+  .tts-select { margin-top: 6px; padding-right: 34px; background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%); background-position: calc(100% - 18px) 52%, calc(100% - 12px) 52%; background-size: 6px 6px; background-repeat: no-repeat; }
+  .tts-hint { font-size: 14px; color: var(--dim); margin-top: 10px; line-height: 1.4; }
+
+  /* ---------- Avanti un altro! ---------- */
+  .av-queue { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .av-queue::-webkit-scrollbar { display: none; }
+  .av-chip {
+    flex-shrink: 0;
+    min-width: 84px;
+    max-width: 124px;
+    background: var(--deck-deep);
+    border-top: 3px solid var(--deck-deep);
+    border-radius: 0 0 4px 4px;
+    padding: 6px 9px 7px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .av-chip.front { border-top-color: var(--hot); }
+  .av-chip.done { border-top-color: var(--ok); }
+  .av-chip.out { opacity: 0.4; }
+  .av-chip-flag { font-size: 22px; display: block; line-height: 1.25; }
+  .av-chip-name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .av-chip-stat { display: block; font-size: 12px; color: var(--dim); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .av-final-clock { text-align: center; margin-top: 12px; }
+  .av-final-clock .clock-time { font-size: 76px; line-height: 0.95; color: var(--buzz); }
+  .clock-label { color: var(--dim); font-size: 15px; margin-top: 4px; }
+  .av-ladder { display: grid; grid-template-columns: repeat(21, 1fr); gap: 3px; margin: 14px 4px 0; }
+  .av-ladder span { height: 12px; background: rgba(255, 255, 255, 0.14); transform: skewX(-16deg); }
+  .av-ladder span.done { background: var(--hot); }
+  .av-ladder span.cur { background: var(--buzz); }
+  .av-instruction { font-family: var(--display); font-weight: 700; font-size: 21px; line-height: 1.2; color: var(--ink); }
+  .av-instruction span { color: var(--hot); display: block; }
+  .av-feedback-good { color: #7be8aa; font-weight: 600; margin-top: 12px; }
+  .av-feedback-bad { color: #ff8a98; font-weight: 600; margin-top: 12px; }
+  .av-meta { margin-top: 8px; color: var(--dim); font-size: 14px; }
   .av-card {
-    margin: 10px auto;
+    margin: 6px auto;
     max-width: 480px;
-    border-radius: 16px;
-    padding: 18px;
-    border: 2px solid var(--gold);
-    background: linear-gradient(145deg, #1e293b, #0f172a);
-    animation: flashPop 0.35s ease-out;
+    padding: 16px 18px 18px;
+    background: var(--deck);
+    border-top: 4px solid var(--buzz);
+    border-radius: 0 0 6px 6px;
   }
-  .av-card.bad { border-color: var(--red-alert); }
-  .av-card.good { border-color: var(--green-ok); }
-  .av-card-emoji { font-size: 2.6rem; }
-  .av-card-title { font-size: 1.4rem; font-weight: 900; margin-top: 4px; }
-  .av-card-desc { color: #e2e8f0; margin-top: 6px; line-height: 1.45; }
+  .av-card.good { border-top-color: var(--ok); }
+  .av-card.bad { border-top-color: var(--no); }
+  .av-card-title { font-family: var(--display); font-weight: 700; font-size: 29px; line-height: 1.15; }
+  .av-card-desc { margin-top: 8px; line-height: 1.45; }
+  .av-card-desc.wide { max-width: 520px; margin-left: auto; margin-right: auto; }
   .av-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .av-win { font-family: var(--display); font-weight: 800; font-style: italic; font-size: 44px; line-height: 1.05; margin-top: 4px; }
+  .av-rank { width: 100%; max-width: 560px; margin: 16px auto 0; border-collapse: collapse; text-align: left; font-size: 16px; }
+  .av-rank td { padding: 9px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); vertical-align: baseline; }
+  .av-rank td:first-child { width: 2.5em; font-family: var(--display); font-weight: 800; font-style: italic; font-size: 21px; color: var(--dim); }
+  .av-rank td:last-child { color: var(--dim); font-size: 14px; }
+  .av-rank tr.win td { color: var(--buzz); font-weight: 600; }
+
+  /* Große Einblendung: Bauchbinde quer über den Bildschirm */
   .av-flash {
     position: fixed;
     inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(2, 6, 23, 0.55);
+    background: rgba(4, 12, 48, 0.55);
     z-index: 95;
     pointer-events: none;
-    padding: 16px;
   }
   .av-flash-box {
+    width: 100%;
     text-align: center;
-    padding: 22px 28px;
-    border-radius: 20px;
-    background: linear-gradient(135deg, #be185d, #7c3aed);
-    border: 3px solid #fff;
-    box-shadow: 0 0 60px rgba(236, 72, 153, 0.6);
-    animation: flashPop 0.35s ease-out;
-    max-width: 92vw;
+    padding: 26px 20px 24px;
+    background: var(--hot);
+    color: #fff;
+    clip-path: polygon(0 10%, 100% 0, 100% 90%, 0 100%);
+    animation: bandIn 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  .av-flash-box.info { background: linear-gradient(135deg, #1d4ed8, #0f766e); box-shadow: 0 0 60px rgba(56, 189, 248, 0.5); }
-  .av-flash-box.good { background: linear-gradient(135deg, #15803d, #b45309); box-shadow: 0 0 60px rgba(245, 196, 81, 0.6); }
-  .av-flash-box.alarm { background: linear-gradient(135deg, #b91c1c, #f59e0b); box-shadow: 0 0 60px rgba(239, 68, 68, 0.6); }
-  #avFlashTitle { font-size: clamp(1.6rem, 6vw, 2.6rem); font-weight: 900; letter-spacing: 0.02em; }
-  #avFlashSub { margin-top: 6px; font-size: 1.05rem; }
-  @keyframes flashPop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-  .av-final-clock { text-align: center; margin-top: 8px; }
-  .av-ladder { display: grid; grid-template-columns: repeat(21, 1fr); gap: 3px; margin: 10px 0; }
-  .av-ladder span { height: 14px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); }
-  .av-ladder span.done { background: linear-gradient(180deg, #f472b6, #a855f7); }
-  .av-ladder span.cur { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
-  .av-instruction { font-weight: 900; color: #f9a8d4; letter-spacing: 0.03em; }
-  .av-feedback-bad { color: #fca5a5; font-weight: 800; margin-top: 10px; }
-  .av-feedback-good { color: #86efac; font-weight: 800; margin-top: 10px; }
-  @keyframes freezePulse { 50% { box-shadow: 0 0 40px rgba(56, 189, 248, 0.95); } }
-  .mini-tag { font-size: 0.7rem; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,0.12); }
+  .av-flash-box.info { background: var(--plate); color: var(--plate-ink); }
+  .av-flash-box.good { background: var(--buzz); color: var(--plate-ink); }
+  .av-flash-box.alarm { background: var(--no); color: #fff; }
+  #avFlashTitle { font-family: var(--display); font-weight: 800; font-style: italic; font-size: clamp(36px, 8vw, 68px); line-height: 1; }
+  #avFlashSub { margin: 10px auto 0; max-width: 40ch; font-size: 18px; font-weight: 600; }
+  @keyframes bandIn { from { transform: translateX(-100%); } to { transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .av-flash-box { animation: none; }
+    .floating-emoji { animation-duration: 0.01s; }
+    .timer-bar { transition: none; }
+  }
 </style>
 </head>
 <body>
 
 <div class="app-shell">
-  <!-- TOPBAR -->
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-badge">TV-QUIZ-SHOW</span>
-      <span class="brand-title">DER DÜMMSTE FLIEGT</span>
-    </div>
-    <div class="status-cluster">
-      <div class="pill" id="netStatusPill" title="Echtzeit-Verbindungsstatus">
+    <div class="logo">Der Dümmste fliegt</div>
+    <div class="top-actions">
+      <span class="net" id="netStatusPill" title="Verbindung wird hergestellt">
         <span class="dot" id="netDot"></span>
-        <span id="netLabel">Verbinde Cloud...</span>
-      </div>
-      <button class="btn btn-green btn-sm" onclick="openHostingModal()">🌐 Public Hosting (1-Klick)</button>
-      <button class="btn btn-ghost btn-sm" id="soundToggleBtn" onclick="toggleSound()">🔊 Ton</button>
-      <button class="btn btn-ghost btn-sm" id="ttsBtn" onclick="toggleTtsPanel()">🗣️ Stimme</button>
+        <span class="net-label" id="netLabel">Verbinde …</span>
+      </span>
+      <button class="icon-btn" id="soundToggleBtn" onclick="toggleSound()"></button>
+      <button class="icon-btn" id="ttsBtn" onclick="toggleTtsPanel()"></button>
     </div>
   </header>
 
-  <!-- EINSTELLUNGEN: KI-STIMME LIEST FRAGEN VOR -->
+  <!-- Einstellungen: Fragen vorlesen -->
   <div id="ttsPanel" class="tts-panel hidden">
-    <div class="flex-between">
-      <strong>🗣️ Fragen vorlesen</strong>
-      <button class="btn btn-ghost btn-sm" onclick="toggleTtsPanel()">✕</button>
+    <div class="tts-head">
+      <strong>Fragen vorlesen</strong>
+      <button class="icon-x" onclick="toggleTtsPanel()" aria-label="Schließen">×</button>
     </div>
-    <label class="tts-row"><input type="checkbox" id="ttsToggle" onchange="ttsSetEnabled(this.checked)"> Stimme liest die Fragen auf diesem Gerät vor</label>
-    <label class="av-mini-label" for="ttsVoiceSelect" style="display:block; margin-top:10px;">Stimme</label>
+    <label class="tts-row"><input type="checkbox" id="ttsToggle" onchange="ttsSetEnabled(this.checked)"> Auf diesem Gerät vorlesen</label>
+    <label for="ttsVoiceSelect">Stimme</label>
     <select id="ttsVoiceSelect" class="tts-select" onchange="ttsSetVoice(this.value)"></select>
-    <button class="btn btn-ghost btn-sm mt-2" onclick="ttsTest()">▶️ Stimme testen</button>
+    <button class="btn btn-ghost btn-sm mt-3" onclick="ttsTest()">Probe hören</button>
     <div id="ttsHint" class="tts-hint"></div>
   </div>
 
-
-  <!-- VIEW 1: START / HOME -->
-  <main id="viewHome">
-    <div class="home-grid">
-      <section class="panel" id="hostPanel">
-        <div class="panel-title">🎬 Neuen Show-Raum eröffnen (Host)</div>
-        <p class="text-muted" style="font-size:0.9rem; margin-bottom:14px;">
-          Erstelle einen Raum für <strong>bis zu 10 Spieler</strong> (L'Eredità ab 4, Avanti un altro! ab 2). Du kannst selbst mitspielen oder als Showmaster am TV/Laptop moderieren.
-        </p>
-        <div class="field-group">
-          <label>Spielmodus</label>
-          <div class="mode-grid" id="homeModeGrid"></div>
-        </div>
-        <div class="field-group">
-          <label>Dein Name</label>
-          <input type="text" id="hostNameInput" placeholder="z. B. Marco" maxlength="16" />
-        </div>
-        <div class="field-group">
-          <div class="flag-picker-head">
-            <label for="hostFlagSearch">Deine Flagge</label>
-            <span class="flag-selected" id="hostFlagSelected"></span>
-          </div>
-          <input type="search" id="hostFlagSearch" placeholder="🔍 Land suchen, z. B. Italien" autocomplete="off" autocorrect="off" spellcheck="false" />
-          <div class="avatar-grid" id="hostAvatarGrid"></div>
-        </div>
-        <div class="field-group">
-          <label style="display:flex; align-items:center; gap:8px; text-transform:none; color:#fff; cursor:pointer;">
-            <input type="checkbox" id="hostSpectatorCheck" style="width:18px; height:18px;" />
-            Nur als Showmaster / TV-Bildschirm (nicht selbst mitspielen)
-          </label>
-        </div>
-        <button class="btn btn-gold" style="width:100%;" onclick="createRoom()">✨ Raum erstellen & Code generieren</button>
-      </section>
-
-      <section class="panel" id="joinPanel">
-        <div class="panel-title" id="joinPanelTitle">📱 Einem Raum beitreten (Mitspieler)</div>
-        <p class="text-muted" id="joinPanelHint" style="font-size:0.9rem; margin-bottom:14px;">
-          Gib den 4-stelligen Raum-Code vom Hauptbildschirm ein oder scanne dort den QR-Code mit der Smartphone-Kamera.
-        </p>
-        <div class="field-group">
-          <label>Dein Spielername</label>
-          <input type="text" id="joinNameInput" placeholder="z. B. Giulia" maxlength="16" />
-        </div>
-        <div class="field-group">
-          <label>4-stelliger Raum-Code</label>
-          <input type="text" id="joinCodeInput" placeholder="z. B. A7K9" maxlength="6" style="text-transform:uppercase; letter-spacing:0.18em; font-size:1.25rem;" />
-        </div>
-        <div class="field-group">
-          <div class="flag-picker-head">
-            <label for="joinFlagSearch">Deine Flagge</label>
-            <span class="flag-selected" id="joinFlagSelected"></span>
-          </div>
-          <input type="search" id="joinFlagSearch" placeholder="🔍 Land suchen, z. B. Italien" autocomplete="off" autocorrect="off" spellcheck="false" />
-          <div class="avatar-grid" id="joinAvatarGrid"></div>
-        </div>
-        <button class="btn" style="width:100%;" onclick="joinRoom()">🚀 Raum beitreten</button>
-        <button class="btn btn-ghost btn-sm mt-3 hidden" id="showHostPanelBtn" style="width:100%;" onclick="showHostPanel()">
-          Stattdessen eigenen Raum eröffnen
-        </button>
-      </section>
+  <!-- START -->
+  <main id="viewHome" class="home">
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tabHost" role="tab" aria-selected="true" aria-controls="hostPanel" onclick="showHomeTab('host')">Neues Spiel</button>
+      <button class="tab" id="tabJoin" role="tab" aria-selected="false" aria-controls="joinPanel" onclick="showHomeTab('join')">Mitspielen</button>
     </div>
+
+    <section class="panel" id="hostPanel" role="tabpanel">
+      <p class="lead">Du bist Gastgeber. Die anderen kommen mit dem Handy über den QR-Code oder den Raumcode dazu – bis zu 10 Spieler.</p>
+      <div class="field-group">
+        <span class="label">Spiel</span>
+        <div class="mode-grid" id="homeModeGrid"></div>
+      </div>
+      <div class="field-group">
+        <label for="hostNameInput">Dein Name</label>
+        <input type="text" id="hostNameInput" placeholder="z. B. Marco" maxlength="16" autocomplete="nickname" />
+      </div>
+      <div class="field-group">
+        <div class="flag-picker-head">
+          <label for="hostFlagSearch">Deine Flagge</label>
+          <span class="flag-selected" id="hostFlagSelected"></span>
+        </div>
+        <input type="search" id="hostFlagSearch" placeholder="Land suchen, z. B. Italien" autocomplete="off" autocorrect="off" spellcheck="false" />
+        <div class="avatar-grid" id="hostAvatarGrid"></div>
+      </div>
+      <div class="field-group">
+        <label class="check-row">
+          <input type="checkbox" id="hostSpectatorCheck" />
+          Ich spiele nicht mit, ich moderiere nur (z. B. am Fernseher)
+        </label>
+      </div>
+      <button class="btn btn-gold btn-block" onclick="createRoom()">Spiel erstellen</button>
+    </section>
+
+    <section class="panel hidden" id="joinPanel" role="tabpanel">
+      <h1 class="panel-title hidden" id="joinPanelTitle"></h1>
+      <p class="lead" id="joinPanelHint">Gib den Raumcode ein, der beim Gastgeber angezeigt wird.</p>
+      <div class="field-group">
+        <label for="joinCodeInput">Raumcode</label>
+        <input type="text" id="joinCodeInput" class="code-input" placeholder="A7K9" maxlength="6" autocomplete="off" autocorrect="off" spellcheck="false" />
+      </div>
+      <div class="field-group">
+        <label for="joinNameInput">Dein Name</label>
+        <input type="text" id="joinNameInput" placeholder="z. B. Giulia" maxlength="16" autocomplete="nickname" />
+      </div>
+      <div class="field-group">
+        <div class="flag-picker-head">
+          <label for="joinFlagSearch">Deine Flagge</label>
+          <span class="flag-selected" id="joinFlagSelected"></span>
+        </div>
+        <input type="search" id="joinFlagSearch" placeholder="Land suchen, z. B. Italien" autocomplete="off" autocorrect="off" spellcheck="false" />
+        <div class="avatar-grid" id="joinAvatarGrid"></div>
+      </div>
+      <button class="btn btn-gold btn-block" onclick="joinRoom()">Beitreten</button>
+    </section>
   </main>
 
-  <!-- VIEW 2: LOBBY -->
+  <!-- LOBBY -->
   <section id="viewLobby" class="hidden">
     <div class="lobby-grid">
       <div class="panel">
         <div class="panel-title">
-          <span>👥 Kandidaten in der Lobby (<span id="lobbyCount">0</span>/10)</span>
-          <span class="pill" style="background:rgba(245,196,81,0.18); border-color:var(--gold); color:var(--gold-bright);">
-            Raum: <strong id="lobbyRoomCode" style="letter-spacing:0.12em;">----</strong>
-          </span>
+          <span>Spieler</span>
+          <span class="count"><span id="lobbyCount">0</span> von 10</span>
         </div>
-        <p class="text-muted" style="font-size:0.88rem; margin-bottom:12px;">
-          Mindestens <strong>4 Spieler</strong>, maximal <strong>10 Spieler</strong>. Du kannst leere Plätze auch mit KI-Gegnern auffüllen.
-        </p>
-        <div id="lobbyModeBox" class="mb-3"></div>
+        <p class="lead small" id="lobbyHint"></p>
         <div class="player-list" id="lobbyPlayerList"></div>
-
-        <div id="hostLobbyControls" class="mt-3" style="display:flex; flex-wrap:wrap; gap:10px;">
-          <button class="btn btn-ghost" onclick="addBotPlayer()">🤖 + KI-Spieler hinzufügen</button>
-          <button class="btn btn-gold" id="startGameBtn" onclick="startGame()">🎬 Show starten</button>
+        <div id="lobbyModeBox" class="mt-3"></div>
+        <div id="hostLobbyControls" class="lobby-actions">
+          <button class="btn btn-ghost" onclick="addBotPlayer()">Bot hinzufügen</button>
+          <button class="btn btn-gold" id="startGameBtn" onclick="startGame()">Spiel starten</button>
         </div>
-        <div id="guestLobbyWait" class="mt-3 hidden">
-          <div class="pill">⏳ Warte darauf, dass der Host die Show startet...</div>
-        </div>
+        <p id="guestLobbyWait" class="wait hidden">Warte, bis der Gastgeber das Spiel startet.</p>
       </div>
 
-      <div class="panel" style="text-align:center;">
-        <div class="panel-title" style="justify-content:center;">📲 Mit Smartphones beitreten</div>
+      <aside class="panel lobby-join">
+        <div class="label">Raumcode</div>
+        <div class="room-code" id="lobbyRoomCode">----</div>
         <div class="qr-box" id="qrContainer"></div>
-        <div class="mt-2" style="font-size:0.85rem; color:var(--text-muted);">
-          Kamera auf den QR-Code halten oder Link teilen:
+        <p class="small text-muted mt-3">Mit der Handykamera scannen oder den Link schicken.</p>
+        <div class="share-row">
+          <input type="text" id="shareUrlBox" readonly aria-label="Einladungslink" />
+          <button class="btn btn-ghost btn-sm" onclick="copyShareLink()">Link teilen</button>
         </div>
-        <div style="display:flex; gap:6px; margin-top:8px;">
-          <input type="text" id="shareUrlBox" readonly style="font-size:0.8rem; padding:8px 10px;" />
-          <button class="btn btn-gold btn-sm" onclick="copyShareLink()">📋 Teilen</button>
-        </div>
-        <button class="btn btn-green btn-sm mt-2" style="width:100%;" onclick="openHostingModal()">
-          🌐 QR-Code funktioniert nicht? Hier 1-Klick online stellen
-        </button>
-      </div>
+      </aside>
     </div>
   </section>
 
-  <!-- VIEW 3: ACTIVE GAME STAGE -->
+  <!-- SPIEL -->
   <section id="viewGame" class="hidden">
     <div class="scoreboard-strip" id="scoreboardStrip"></div>
 
-    <!-- PHASE 1: VORRUNDE -->
-    <div id="stageRound1" class="panel mt-2 hidden">
-      <div class="flex-between">
+    <!-- L'Eredità: Vorrunde -->
+    <div id="stageRound1" class="panel stage mt-2 hidden">
+      <div class="stage-head">
         <div>
-          <span class="brand-badge">RUNDE 1 • VORRUNDE</span>
-          <h2 style="margin-top:4px; font-size:1.2rem;">Am Zug: <span id="r1ActiveName" class="text-gold">-</span></h2>
+          <span class="tag">Vorrunde</span>
+          <h2>Am Zug: <span id="r1ActiveName">-</span></h2>
         </div>
-        <div class="pill">Noch im Spiel: <strong id="r1AliveCount">0</strong> Kandidaten</div>
+        <div class="pill">Noch <strong id="r1AliveCount">0</strong> im Spiel</div>
       </div>
-
       <div class="question-stage">
         <div class="timer-bar-wrap"><div class="timer-bar" id="r1TimerBar" style="width:100%;"></div></div>
-        <div class="text-muted" style="font-size:0.85rem;" id="r1CategoryLabel">ALLGEMEINWISSEN • +2.000 €</div>
-        <div class="question-text" id="r1QuestionText">Frage wird geladen...</div>
+        <div class="q-meta"><span id="r1CategoryLabel"></span><span>+2.000 €</span></div>
+        <div class="question-text" id="r1QuestionText">Frage wird geladen …</div>
         <div class="answers-grid" id="r1AnswersGrid"></div>
-        <div id="r1SpectatorHint" class="mt-3 text-muted hidden">
-          👀 <strong id="r1TurnNotice">Ein anderer Kandidat</strong> antwortet gerade...
+        <p id="r1SpectatorHint" class="turn-note hidden"><strong id="r1TurnNotice">Jemand</strong> antwortet gerade.</p>
+      </div>
+    </div>
+
+    <!-- L'Eredità: Gegner fürs Duell wählen -->
+    <div id="stageDuelPick" class="panel stage mt-2 hidden">
+      <span class="tag alarm">Duell</span>
+      <h2><span id="duelPickerName">-</span> hat zwei Fehler und fordert jemanden heraus</h2>
+      <p class="lead mt-2">Wer das Duell verliert, fliegt raus. Sein Geld geht an den Gewinner.</p>
+      <div id="duelTargetsGrid" class="player-list"></div>
+    </div>
+
+    <!-- L'Eredità: Duell mit Schachuhr -->
+    <div id="stageDuelPlay" class="panel stage mt-2 hidden">
+      <div class="stage-head">
+        <div>
+          <span class="tag alarm">Duell</span>
+          <h2>Wer zuerst bei 0 Sekunden ist, fliegt</h2>
         </div>
+        <div class="pill">Es geht um <strong id="duelPotValue">0 €</strong></div>
       </div>
-    </div>
-
-    <!-- PHASE 1B: GEGNERWAHL FÜR ENTSCHEIDUNGSDUELL -->
-    <div id="stageDuelPick" class="panel mt-2 hidden" style="text-align:center;">
-      <span class="brand-badge" style="background:var(--red-alert); color:#fff;">⚠️ 2. FEHLER! ENTSCHEIDUNGSDUELL (LA SFIDA)</span>
-      <h2 class="mt-2"><span id="duelPickerName" class="text-gold">Spieler</span> muss einen Gegner herausfordern!</h2>
-      <p class="text-muted mt-2">Der Verlierer scheidet aus und vererbt sein gesamtes Guthaben an den Gewinner.</p>
-      <div id="duelTargetsGrid" class="player-list mt-3" style="max-width:680px; margin:16px auto 0;"></div>
-    </div>
-
-    <!-- PHASE 1C: ENTSCHEIDUNGSDUELL (SCHACHUHR 30s) -->
-    <div id="stageDuelPlay" class="panel mt-2 hidden">
-      <div class="flex-between">
-        <span class="brand-badge" style="background:var(--red-alert); color:#fff;">⚔️ LA SFIDA • ENTSCHEIDUNGSDUELL</span>
-        <span class="pill">Jackpot-Einsatz: <strong id="duelPotValue" class="text-gold">0 €</strong></span>
-      </div>
-
-      <div class="duel-clocks mt-3">
+      <div class="duel-clocks">
         <div class="clock-card" id="duelClockA">
-          <div id="duelNameA" style="font-weight:800;">Spieler A</div>
-          <div class="clock-time" id="duelTimeA">30.0s</div>
+          <div class="clock-name" id="duelNameA">Spieler A</div>
+          <div class="clock-time" id="duelTimeA">30,0</div>
         </div>
         <div class="clock-card" id="duelClockB">
-          <div id="duelNameB" style="font-weight:800;">Spieler B</div>
-          <div class="clock-time" id="duelTimeB">30.0s</div>
+          <div class="clock-name" id="duelNameB">Spieler B</div>
+          <div class="clock-time" id="duelTimeB">30,0</div>
         </div>
       </div>
-
       <div class="question-stage">
-        <div class="question-text" id="duelQuestionText">Duell-Frage...</div>
+        <div class="question-text" id="duelQuestionText"></div>
         <div class="answers-grid" id="duelAnswersGrid"></div>
       </div>
     </div>
 
-    <!-- PHASE 2: HALBFINALE -->
-    <div id="stageSemifinal" class="panel mt-2 hidden">
-      <div class="flex-between">
+    <!-- L'Eredità: Halbfinale -->
+    <div id="stageSemifinal" class="panel stage mt-2 hidden">
+      <div class="stage-head">
         <div>
-          <span class="brand-badge">RUNDE 2 • HALBFINALE (TOP 2)</span>
-          <h2 class="mt-2"><span id="semiDuelTitle" class="text-gold">Finalist 1 vs Finalist 2</span></h2>
+          <span class="tag">Halbfinale</span>
+          <h2 id="semiDuelTitle">-</h2>
         </div>
-        <div class="pill">Am Zug: <strong id="semiTurnName" class="text-gold">-</strong></div>
+        <div class="pill">Am Zug: <strong id="semiTurnName">-</strong></div>
       </div>
-
       <div id="semiBoardWrap" class="mt-3">
-        <p class="text-muted" style="margin-bottom:10px;">Wähle eine Kategorie (5.000 € bis 30.000 €). Bei falscher Antwort darf der Gegner abstauben!</p>
+        <p class="lead">Wählt eine Kategorie. Wer falsch antwortet, lässt den Gegner ran.</p>
         <div class="cat-grid" id="semiCatGrid"></div>
       </div>
-
       <div id="semiQuestionWrap" class="question-stage hidden">
-        <div class="pill" id="semiQBanner">Kategorie • 10.000 €</div>
-        <div class="question-text" id="semiQuestionText">Frage...</div>
+        <div class="q-meta" id="semiQBanner"></div>
+        <div class="question-text" id="semiQuestionText"></div>
         <div class="answers-grid" id="semiAnswersGrid"></div>
       </div>
-
       <div class="emoji-bar">
-        <button class="btn btn-ghost btn-sm" onclick="sendReaction('👏')">👏 Applaus</button>
-        <button class="btn btn-ghost btn-sm" onclick="sendReaction('🔥')">🔥 Stark!</button>
-        <button class="btn btn-ghost btn-sm" onclick="sendReaction('😱')">😱 Spannend</button>
-        <button class="btn btn-ghost btn-sm" onclick="sendReaction('👑')">👑 Finale!</button>
+        <button class="react" onclick="sendReaction('👏')" aria-label="Applaus">👏</button>
+        <button class="react" onclick="sendReaction('🔥')" aria-label="Stark">🔥</button>
+        <button class="react" onclick="sendReaction('😱')" aria-label="Spannend">😱</button>
+        <button class="react" onclick="sendReaction('😂')" aria-label="Lachen">😂</button>
       </div>
     </div>
 
-    <!-- PHASE 3: FINALE (LA GHIGLIOTTINA) -->
-    <div id="stageFinale" class="panel mt-2 hidden">
-      <div class="flex-between">
+    <!-- L'Eredità: Finale (Ghigliottina) -->
+    <div id="stageFinale" class="panel stage mt-2 hidden">
+      <div class="stage-head">
         <div>
-          <span class="brand-badge">FINALE • LA GHIGLIOTTINA</span>
-          <h2 class="mt-2">Finalist: <span id="finalistName" class="text-gold">-</span></h2>
+          <span class="tag">Finale</span>
+          <h2><span id="finalistName">-</span> spielt um den Jackpot</h2>
         </div>
-        <div class="pill" style="font-size:1.1rem; border-color:var(--gold);">
-          💰 Jackpot: <strong id="finaleJackpot" class="text-gold">0 €</strong>
-        </div>
+        <div class="pill">Jackpot <strong id="finaleJackpot">0 €</strong></div>
       </div>
 
-      <div id="ghigliottinaPairsWrap" class="mt-3">
-        <p class="text-muted" style="text-align:center; margin-bottom:12px;">
-          Wähle aus jedem der 5 Wortpaare das richtige Begriffswort. <strong>Jeder Fehler halbiert den Jackpot!</strong>
-        </p>
+      <div id="ghigliottinaPairsWrap" class="mt-3 center">
+        <p class="lead">Wähle aus jedem Paar das Wort, das zur Lösung gehört. Jeder Fehler halbiert den Jackpot.</p>
         <div class="ghigliottina-ladder" id="ghigliottinaLadder"></div>
       </div>
 
-      <div id="ghigliottinaGuessWrap" class="mt-3 hidden" style="text-align:center;">
-        <div class="pill" style="font-size:1.3rem; border-color:var(--red-alert);">
-          ⏱️ Verbleibende Zeit: <strong id="finaleTimerText" class="text-gold">60s</strong>
-        </div>
-
+      <div id="ghigliottinaGuessWrap" class="mt-3 hidden center">
+        <div class="countdown"><strong id="finaleTimerText">60</strong><span>Sekunden</span></div>
         <div class="ghigliottina-ladder mt-3" id="finaleFiveClues"></div>
 
-        <div id="finalistInputBox" class="mt-3" style="max-width:460px; margin:18px auto 0;">
-          <label>Welches EINE deutsche Lösungswort verbindet alle 5 Begriffe?</label>
-          <div style="display:flex; gap:8px; margin-top:6px;">
-            <input type="text" id="finalWordInput" placeholder="Lösungswort eingeben..." style="text-transform:uppercase;" />
-            <button class="btn btn-gold" onclick="submitFinalWord()">🔒 Einloggen</button>
+        <div id="finalistInputBox" class="guess-box">
+          <label for="finalWordInput">Welches Wort verbindet alle fünf Begriffe?</label>
+          <div class="guess-row">
+            <input type="text" id="finalWordInput" placeholder="Lösungswort" autocomplete="off" autocorrect="off" spellcheck="false" />
+            <button class="btn btn-gold btn-sm" onclick="submitFinalWord()">Abgeben</button>
           </div>
         </div>
 
-        <div id="spectatorGuessBox" class="mt-3 hidden" style="max-width:460px; margin:18px auto 0;">
-          <label>🤫 Geheimer Zuschauer-Tipp (wird am Ende aufgelöst):</label>
-          <div style="display:flex; gap:8px; margin-top:6px;">
-            <input type="text" id="spectatorWordInput" placeholder="Dein Tipp..." style="text-transform:uppercase;" />
-            <button class="btn btn-ghost" onclick="submitSpectatorGuess()">Tipp senden</button>
+        <div id="spectatorGuessBox" class="guess-box hidden">
+          <label for="spectatorWordInput">Dein Tipp – wird am Ende aufgelöst</label>
+          <div class="guess-row">
+            <input type="text" id="spectatorWordInput" placeholder="Dein Tipp" autocomplete="off" autocorrect="off" spellcheck="false" />
+            <button class="btn btn-ghost" onclick="submitSpectatorGuess()">Tippen</button>
           </div>
-          <div id="spectatorSavedNote" class="text-gold mt-2 hidden">✅ Dein geheimer Tipp wurde gespeichert!</div>
+          <p id="spectatorSavedNote" class="ok-note hidden">Dein Tipp ist gespeichert.</p>
         </div>
       </div>
 
-      <div id="ghigliottinaResultWrap" class="mt-3 hidden" style="text-align:center;">
-        <h2 id="finaleResultHeadline" style="font-size:1.7rem;">-</h2>
-        <p class="mt-2" style="font-size:1.1rem;">Das gesuchte Lösungswort war: <strong id="finaleSolutionReveal" class="text-gold" style="font-size:1.4rem;">-</strong></p>
+      <div id="ghigliottinaResultWrap" class="mt-3 hidden center">
+        <h2 id="finaleResultHeadline">-</h2>
+        <p class="mt-3 text-muted">Die Lösung war</p>
+        <div class="solution" id="finaleSolutionReveal">-</div>
         <div id="spectatorGuessesReveal" class="mt-3"></div>
-        <button class="btn btn-gold mt-3" id="restartShowBtn" onclick="resetToLobby()">🔄 Neue Show-Runde starten</button>
+        <button class="btn btn-gold mt-3" id="restartShowBtn" onclick="resetToLobby()">Neue Runde</button>
       </div>
     </div>
 
-    <!-- AVANTI UN ALTRO!: 21 FALSCHE ANTWORTEN -->
-    <div id="stageAvanti" class="panel mt-2 hidden">
-      <div class="flex-between">
+    <!-- Avanti un altro!: 21 falsche Antworten -->
+    <div id="stageAvanti" class="panel stage mt-2 hidden">
+      <div class="stage-head">
         <div>
-          <span class="brand-badge av-badge">AVANTI UN ALTRO! • 21 FALSCHE ANTWORTEN</span>
-          <h2 style="margin-top:6px; font-size:1.2rem;" id="avTitle">-</h2>
+          <span class="tag hot">Avanti un altro!</span>
+          <h2 id="avTitle">-</h2>
         </div>
         <div class="pill" id="avPill"></div>
       </div>
@@ -1047,57 +925,30 @@
 
       <div class="av-final-clock" id="avClockWrap">
         <div class="clock-time" id="avClock">90</div>
-        <div id="avClockLabel" class="text-muted" style="font-size:0.9rem;"></div>
+        <div id="avClockLabel" class="clock-label"></div>
       </div>
       <div class="av-ladder" id="avLadder"></div>
 
       <div class="question-stage">
         <div id="avContent"></div>
-        <div id="avStatus" class="mt-2"></div>
+        <div id="avStatus"></div>
       </div>
 
       <div class="emoji-bar">
-        <button class="btn btn-ghost btn-sm" onclick="sendReaction('👏')">👏</button>
-        <button class="btn btn-ghost btn-sm" onclick="sendReaction('😂')">😂</button>
-        <button class="btn btn-ghost btn-sm" onclick="sendReaction('😱')">😱</button>
-        <button class="btn btn-ghost btn-sm" onclick="sendReaction('👋')">👋 Avanti!</button>
+        <button class="react" onclick="sendReaction('👏')" aria-label="Applaus">👏</button>
+        <button class="react" onclick="sendReaction('😂')" aria-label="Lachen">😂</button>
+        <button class="react" onclick="sendReaction('😱')" aria-label="Spannend">😱</button>
+        <button class="react" onclick="sendReaction('👋')" aria-label="Avanti">👋</button>
       </div>
     </div>
   </section>
 </div>
 
-<!-- AVANTI: GROSSE EINBLENDUNG ("AVANTI UN ALTRO!", neue Champions, ...) -->
+<!-- Avanti: große Einblendung -->
 <div id="avFlash" class="av-flash hidden">
   <div class="av-flash-box" id="avFlashBox">
     <div id="avFlashTitle"></div>
     <div id="avFlashSub"></div>
-  </div>
-</div>
-
-<!-- MODAL: PUBLIC HOSTING (1-KLICK ONLINE STELLEN) -->
-<div class="modal-backdrop" id="hostingModal">
-  <div class="modal-box">
-    <div class="panel-title">
-      <span>🌐 In 10 Sekunden kostenlos online stellen</span>
-      <button class="btn btn-ghost btn-sm" onclick="closeModal('hostingModal')">✕</button>
-    </div>
-    <p style="font-size:0.92rem; line-height:1.5; color:#e2e8f0;">
-      Damit der <strong>QR-Code</strong> und der <strong>Einladungslink</strong> auf den Smartphones deiner Freunde funktionieren, muss diese Datei auf einer öffentlichen Web-Adresse liegen (nicht in einer lokalen Vorschau).
-    </p>
-
-    <div style="background:rgba(255,255,255,0.05); border-radius:12px; padding:14px; margin:14px 0;">
-      <div style="font-weight:800; color:var(--gold-bright); margin-bottom:6px;">Schritt 1: Spiel-Datei speichern</div>
-      <button class="btn btn-gold" style="width:100%;" onclick="downloadSelfHtml()">⬇️ Jetzt „das-erbe-quiz.html“ herunterladen</button>
-
-      <div style="font-weight:800; color:var(--gold-bright); margin:14px 0 6px;">Schritt 2: Datei per Drag & Drop hochladen (kostenlos)</div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <a href="https://app.netlify.com/drop" target="_blank" rel="noopener" class="btn btn-green" style="text-decoration:none;">🚀 Netlify Drop öffnen</a>
-        <a href="https://tiiny.host" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">⚡ Tiiny.host öffnen</a>
-      </div>
-      <p class="text-muted" style="font-size:0.82rem; margin-top:8px;">
-        Ziehe dort einfach die heruntergeladene <strong>das-erbe-quiz.html</strong> hinein. Du erhältst sofort einen echten Link (z. B. <code>https://dein-quiz.netlify.app</code>), auf dem der QR-Code für alle 4–10 Spieler funktioniert!
-      </p>
-    </div>
   </div>
 </div>
 
@@ -1255,9 +1106,21 @@ function playPendingSfx() {
   lastSfxId = maxId;
 }
 
+const ICON_SOUND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.2 5.8a9 9 0 0 1 0 12.4"/></svg>';
+const ICON_SOUND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>';
+const ICON_VOICE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg>';
+
+function renderSoundBtn() {
+  const btn = document.getElementById("soundToggleBtn");
+  if (!btn) return;
+  setHtml(btn, `${soundEnabled ? ICON_SOUND_ON : ICON_SOUND_OFF}<span class="lbl">${soundEnabled ? "Ton an" : "Ton aus"}</span>`);
+  btn.classList.toggle("off", !soundEnabled);
+  btn.setAttribute("aria-label", soundEnabled ? "Ton ausschalten" : "Ton einschalten");
+}
+
 function toggleSound() {
   soundEnabled = !soundEnabled;
-  document.getElementById("soundToggleBtn").textContent = soundEnabled ? "🔊 Ton" : "🔇 Stumm";
+  renderSoundBtn();
   if (soundEnabled) {
     unlockAudio();
     sfxCorrect();
@@ -1268,9 +1131,9 @@ function toggleSound() {
 }
 
 /* ============================================================================
-   1b. KI-STIMME: liest die Fragen vor (Sprachausgabe des Browsers)
+   1b. VORLESEN: liest die Fragen vor (Sprachausgabe des Browsers)
    Standard: an auf dem Host-Gerät (TV/Laptop), aus auf den Handys der Mitspieler,
-   damit es im selben Raum kein Echo gibt. Jeder kann es über „🗣️ Stimme“ umstellen.
+   damit es im selben Raum kein Echo gibt. Jeder kann es über „Vorlesen“ umstellen.
 ============================================================================ */
 const TTS_SUPPORTED = typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 let ttsEnabled = null;      // null = Standard (Host an, Mitspieler aus), sonst Wahl des Nutzers
@@ -1416,12 +1279,14 @@ function ttsUpdate() {
   else ttsStop();
 }
 
-/* ---------- Einstellungen („🗣️ Stimme“ oben rechts) ---------- */
+/* ---------- Einstellungen („Vorlesen“ oben rechts) ---------- */
 function ttsRenderButton() {
   const btn = document.getElementById("ttsBtn");
   if (!btn) return;
-  const label = !TTS_SUPPORTED ? "🗣️ Stimme –" : (ttsOn() ? "🗣️ Stimme an" : "🗣️ Stimme aus");
-  if (btn.textContent !== label) btn.textContent = label;
+  const on = TTS_SUPPORTED && ttsOn();
+  setHtml(btn, `${ICON_VOICE}<span class="lbl">${on ? "Vorlesen an" : "Vorlesen aus"}</span>`);
+  btn.classList.toggle("off", !on);
+  btn.setAttribute("aria-label", `Fragen vorlesen (${on ? "an" : "aus"})`);
 }
 
 function toggleTtsPanel() {
@@ -1516,35 +1381,35 @@ function generateQrSvg(text) {
    3. QUIZ & GHIGLIOTTINA DATABASE (GERMAN)
 ============================================================================ */
 const QUESTIONS_DB = [
-  { cat: "GEOGRAFIE", q: "Welcher Fluss fließt durch Rom?", opts: ["Tiber", "Arno", "Po", "Etsch"], ans: 0 },
-  { cat: "KINO & TV", q: "Aus welchem Land stammt die Original-TV-Show 'L'Eredità'?", opts: ["Spanien", "Italien", "Frankreich", "Portugal"], ans: 1 },
-  { cat: "WISSENSCHAFT", q: "Welches chemische Element hat das Symbol 'Au'?", opts: ["Silber", "Aluminium", "Gold", "Argon"], ans: 2 },
-  { cat: "SPORT", q: "Wie viele Spieler stehen beim Fußball pro Mannschaft regulär auf dem Feld?", opts: ["9", "10", "11", "12"], ans: 2 },
-  { cat: "GESCHICHTE", q: "In welchem Jahr fiel die Berliner Mauer?", opts: ["1987", "1989", "1990", "1991"], ans: 1 },
-  { cat: "MUSIK", q: "Wie viele Saiten hat eine klassische Standard-Gitarre?", opts: ["4", "5", "6", "8"], ans: 2 },
-  { cat: "KULINARIK", q: "Welcher Käse gehört klassisch auf eine echte Pizza Margherita?", opts: ["Cheddar", "Gouda", "Mozzarella", "Feta"], ans: 2 },
-  { cat: "ASTRONOMIE", q: "Welcher Planet unseres Sonnensystems ist der Sonne am nächsten?", opts: ["Venus", "Merkur", "Mars", "Erde"], ans: 1 },
-  { cat: "LITERATUR", q: "Wer schrieb 'Faust'?", opts: ["Friedrich Schiller", "Johann Wolfgang von Goethe", "Heinrich Heine", "Thomas Mann"], ans: 1 },
-  { cat: "TECHNIK", q: "Wofür steht die Abkürzung 'CPU' im Computer?", opts: ["Central Processing Unit", "Computer Power Unit", "Core Program Utility", "Control Panel User"], ans: 0 },
-  { cat: "NATUR", q: "Welches ist das größte Landsäugetier der Erde?", opts: ["Breitmaulnashorn", "Flusspferd", "Afrikanischer Elefant", "Giraffe"], ans: 2 },
-  { cat: "GEOGRAFIE", q: "Was ist die Hauptstadt von Australien?", opts: ["Sydney", "Melbourne", "Canberra", "Perth"], ans: 2 },
-  { cat: "KUNST", q: "Wer malte die 'Mona Lisa'?", opts: ["Michelangelo", "Leonardo da Vinci", "Raffael", "Donatello"], ans: 1 },
-  { cat: "ALLGEMEINWISSEN", q: "Wie viele Minuten hat eine halbe Stunde?", opts: ["15", "20", "30", "45"], ans: 2 },
-  { cat: "SPRACHE", q: "Was bedeutet das italienische Wort 'Eredità' auf Deutsch?", opts: ["Erbe", "Zukunft", "Sieg", "Geheimnis"], ans: 0 },
-  { cat: "WIRTSCHAFT", q: "Welche Währung gilt in Japan?", opts: ["Won", "Yuan", "Yen", "Baht"], ans: 2 },
-  { cat: "FILM", q: "Welcher Regisseur drehte 'Titanic' und 'Avatar'?", opts: ["Steven Spielberg", "James Cameron", "Christopher Nolan", "Ridley Scott"], ans: 1 },
-  { cat: "BIOLOGIE", q: "Wie viele Herzen hat ein Oktopus?", opts: ["1", "2", "3", "4"], ans: 2 },
-  { cat: "SPORT", q: "In welcher Stadt fanden die Olympischen Sommerspiele 2024 statt?", opts: ["Tokio", "London", "Paris", "Los Angeles"], ans: 2 },
-  { cat: "GEOGRAFIE", q: "Welches Meer liegt zwischen Italien und Kroatien?", opts: ["Tyrrhenisches Meer", "Adriatisches Meer", "Ionisches Meer", "Ägäisches Meer"], ans: 1 }
+  { cat: "Geografie", q: "Welcher Fluss fließt durch Rom?", opts: ["Tiber", "Arno", "Po", "Etsch"], ans: 0 },
+  { cat: "Kino & TV", q: "Aus welchem Land stammt die Original-TV-Show 'L'Eredità'?", opts: ["Spanien", "Italien", "Frankreich", "Portugal"], ans: 1 },
+  { cat: "Wissenschaft", q: "Welches chemische Element hat das Symbol 'Au'?", opts: ["Silber", "Aluminium", "Gold", "Argon"], ans: 2 },
+  { cat: "Sport", q: "Wie viele Spieler stehen beim Fußball pro Mannschaft regulär auf dem Feld?", opts: ["9", "10", "11", "12"], ans: 2 },
+  { cat: "Geschichte", q: "In welchem Jahr fiel die Berliner Mauer?", opts: ["1987", "1989", "1990", "1991"], ans: 1 },
+  { cat: "Musik", q: "Wie viele Saiten hat eine klassische Standard-Gitarre?", opts: ["4", "5", "6", "8"], ans: 2 },
+  { cat: "Kulinarik", q: "Welcher Käse gehört klassisch auf eine echte Pizza Margherita?", opts: ["Cheddar", "Gouda", "Mozzarella", "Feta"], ans: 2 },
+  { cat: "Astronomie", q: "Welcher Planet unseres Sonnensystems ist der Sonne am nächsten?", opts: ["Venus", "Merkur", "Mars", "Erde"], ans: 1 },
+  { cat: "Literatur", q: "Wer schrieb 'Faust'?", opts: ["Friedrich Schiller", "Johann Wolfgang von Goethe", "Heinrich Heine", "Thomas Mann"], ans: 1 },
+  { cat: "Technik", q: "Wofür steht die Abkürzung 'CPU' im Computer?", opts: ["Central Processing Unit", "Computer Power Unit", "Core Program Utility", "Control Panel User"], ans: 0 },
+  { cat: "Natur", q: "Welches ist das größte Landsäugetier der Erde?", opts: ["Breitmaulnashorn", "Flusspferd", "Afrikanischer Elefant", "Giraffe"], ans: 2 },
+  { cat: "Geografie", q: "Was ist die Hauptstadt von Australien?", opts: ["Sydney", "Melbourne", "Canberra", "Perth"], ans: 2 },
+  { cat: "Kunst", q: "Wer malte die 'Mona Lisa'?", opts: ["Michelangelo", "Leonardo da Vinci", "Raffael", "Donatello"], ans: 1 },
+  { cat: "Allgemeinwissen", q: "Wie viele Minuten hat eine halbe Stunde?", opts: ["15", "20", "30", "45"], ans: 2 },
+  { cat: "Sprache", q: "Was bedeutet das italienische Wort 'Eredità' auf Deutsch?", opts: ["Erbe", "Zukunft", "Sieg", "Geheimnis"], ans: 0 },
+  { cat: "Wirtschaft", q: "Welche Währung gilt in Japan?", opts: ["Won", "Yuan", "Yen", "Baht"], ans: 2 },
+  { cat: "Film", q: "Welcher Regisseur drehte 'Titanic' und 'Avatar'?", opts: ["Steven Spielberg", "James Cameron", "Christopher Nolan", "Ridley Scott"], ans: 1 },
+  { cat: "Biologie", q: "Wie viele Herzen hat ein Oktopus?", opts: ["1", "2", "3", "4"], ans: 2 },
+  { cat: "Sport", q: "In welcher Stadt fanden die Olympischen Sommerspiele 2024 statt?", opts: ["Tokio", "London", "Paris", "Los Angeles"], ans: 2 },
+  { cat: "Geografie", q: "Welches Meer liegt zwischen Italien und Kroatien?", opts: ["Tyrrhenisches Meer", "Adriatisches Meer", "Ionisches Meer", "Ägäisches Meer"], ans: 1 }
 ];
 
 const SEMIFINAL_CATEGORIES = [
-  { title: "🇮🇹 ITALIEN & KULTUR", value: 5000, q: "Welche italienische Stadt ist berühmt für ihre Kanäle und Gondeln?", opts: ["Mailand", "Venedig", "Turin", "Neapel"], ans: 1 },
-  { title: "🌍 WELTGEOGRAFIE", value: 10000, q: "Welcher ist der längste Fluss Afrikas?", opts: ["Kongo", "Niger", "Nil", "Sambesi"], ans: 2 },
-  { title: "🎬 KINO & LEGENDEN", value: 15000, q: "Wer spielte die Hauptrolle in 'Forrest Gump'?", opts: ["Tom Hanks", "Brad Pitt", "Tom Cruise", "Matt Damon"], ans: 0 },
-  { title: "🔬 WISSEN & NATUR", value: 20000, q: "Bei wie viel Grad Celsius kocht reines Wasser auf Meereshöhe?", opts: ["80 °C", "90 °C", "100 °C", "120 °C"], ans: 2 },
-  { title: "🏛️ WELTGESCHICHTE", value: 25000, q: "Welches antike Bauwerk steht im Zentrum von Rom?", opts: ["Parthenon", "Kolosseum", "Hagia Sophia", "Alhambra"], ans: 1 },
-  { title: "👑 MEISTERFRAGE", value: 30000, q: "Wie viele Tage hat ein Schaltjahr?", opts: ["364", "365", "366", "367"], ans: 2 }
+  { title: "Italien & Kultur", value: 5000, q: "Welche italienische Stadt ist berühmt für ihre Kanäle und Gondeln?", opts: ["Mailand", "Venedig", "Turin", "Neapel"], ans: 1 },
+  { title: "Weltgeografie", value: 10000, q: "Welcher ist der längste Fluss Afrikas?", opts: ["Kongo", "Niger", "Nil", "Sambesi"], ans: 2 },
+  { title: "Kino & Legenden", value: 15000, q: "Wer spielte die Hauptrolle in 'Forrest Gump'?", opts: ["Tom Hanks", "Brad Pitt", "Tom Cruise", "Matt Damon"], ans: 0 },
+  { title: "Wissen & Natur", value: 20000, q: "Bei wie viel Grad Celsius kocht reines Wasser auf Meereshöhe?", opts: ["80 °C", "90 °C", "100 °C", "120 °C"], ans: 2 },
+  { title: "Weltgeschichte", value: 25000, q: "Welches antike Bauwerk steht im Zentrum von Rom?", opts: ["Parthenon", "Kolosseum", "Hagia Sophia", "Alhambra"], ans: 1 },
+  { title: "Meisterfrage", value: 30000, q: "Wie viele Tage hat ein Schaltjahr?", opts: ["364", "365", "366", "367"], ans: 2 }
 ];
 
 const GHIGLIOTTINA_SETS = [
@@ -1692,7 +1557,7 @@ const BOT_FLAG_CODES = ["IT", "ES", "FR", "BR", "PT", "AR", "GR", "MX", "JP", "U
 function flagByCode(code) {
   return FLAG_AVATARS.find(f => f.code === code) || FLAG_AVATARS.find(f => f.code === DEFAULT_FLAG_CODE);
 }
-const BOT_NAMES = ["Sofia (KI)", "Luca (KI)", "Elena (KI)", "Matteo (KI)", "Chiara (KI)", "Lorenzo (KI)", "Giulia (KI)", "Alessandro (KI)"];
+const BOT_NAMES = ["Sofia", "Luca", "Elena", "Matteo", "Chiara", "Lorenzo", "Alessia", "Alessandro"];
 
 /* ============================================================================
    4. MULTI-TRANSPORT REALTIME ENGINE (MQTT OVER WSS + LOCAL)
@@ -1871,10 +1736,12 @@ function updateNetIndicator(online) {
   const label = document.getElementById("netLabel");
   if (online) {
     dot.className = "dot online";
-    label.textContent = "Cloud-Live verbunden";
+    label.textContent = "Verbunden";
+    label.parentElement.title = "Verbunden";
   } else {
     dot.className = "dot offline";
-    label.textContent = "Lokal / Reconnect...";
+    label.textContent = "Verbindung weg";
+    label.parentElement.title = "Verbindung weg, wird neu aufgebaut";
   }
 }
 
@@ -1965,7 +1832,7 @@ function joinRoom() {
   const name = (document.getElementById("joinNameInput").value.trim() || "Kandidat").slice(0, 16);
   const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
   if (code.length < 4) {
-    alert("Bitte gib den 4-stelligen Raum-Code ein.");
+    alert("Bitte gib den Raumcode ein.");
     return;
   }
   currentRoomCode = code;
@@ -1999,7 +1866,7 @@ function joinRoom() {
 function addBotPlayer() {
   if (!isHost || !gameState || gameState.players.length >= 10) return;
   const usedNames = new Set(gameState.players.map(p => p.name));
-  const botName = BOT_NAMES.find(n => !usedNames.has(n)) || `KI-${gameState.players.length + 1}`;
+  const botName = BOT_NAMES.find(n => !usedNames.has(n)) || `Bot ${gameState.players.length + 1}`;
   const usedFlags = new Set(gameState.players.map(p => p.avatar));
   const botPool = BOT_FLAG_CODES.map(flagByCode).filter(f => !usedFlags.has(f.flag));
   const botAvatar = (botPool.length ? botPool : FLAG_AVATARS)[Math.floor(Math.random() * (botPool.length || FLAG_AVATARS.length))].flag;
@@ -2037,7 +1904,7 @@ function startGame() {
   if (!isHost || !gameState) return;
   const minPlayers = modeMinPlayers(gameState.mode);
   if (gameState.players.length < minPlayers) {
-    alert(`Es werden mindestens ${minPlayers} Spieler benötigt! Füge ggf. KI-Spieler hinzu.`);
+    alert(`Ihr braucht mindestens ${minPlayers} Spieler. Du kannst Bots hinzufügen.`);
     return;
   }
   if (gameState.mode === "AVANTI") {
@@ -2337,7 +2204,7 @@ function handleFinalePairPick(stepIdx, side) {
 function evaluateFinalWord(rawWord) {
   const f = gameState.finale;
   const cleaned = (rawWord || "").trim().toUpperCase();
-  f.submittedWord = cleaned || "(KEINE EINGABE)";
+  f.submittedWord = cleaned || "(nichts)";
   f.won = f.set.aliases.includes(cleaned);
   gameState.phase = "FINALE_RESULT";
   emitSfx(f.won ? "fanfare" : "wrong");
@@ -2365,7 +2232,7 @@ function resetToLobby() {
    (Die Reihenfolge der Antworten wird beim Spielen zufällig gemischt.)
 ============================================================================ */
 const AV_CATEGORIES = [
-  { cat: "🐾 TIERE", qs: [
+  { cat: "Tiere", qs: [
     ["Wie viele Beine hat eine Spinne?", "8", "6"],
     ["Welches dieser Tiere ist ein Säugetier?", "Delfin", "Hai"],
     ["Was frisst ein Großer Panda hauptsächlich?", "Bambus", "Fisch"],
@@ -2375,7 +2242,7 @@ const AV_CATEGORIES = [
     ["Wo trägt ein Känguru-Weibchen sein Junges?", "Im Beutel am Bauch", "Auf dem Rücken"],
     ["Welches dieser Tiere hält Winterschlaf?", "Igel", "Fuchs"]
   ]},
-  { cat: "🍝 ESSEN & TRINKEN", qs: [
+  { cat: "Essen & Trinken", qs: [
     ["Aus welchem Land stammt die Paella?", "Spanien", "Mexiko"],
     ["Woraus wird Guacamole hauptsächlich gemacht?", "Avocado", "Gurke"],
     ["Was ist ein „Espresso doppio“?", "Ein doppelter Espresso", "Ein Espresso mit Milch"],
@@ -2385,7 +2252,7 @@ const AV_CATEGORIES = [
     ["Was ist die Hauptzutat von Pesto alla genovese?", "Basilikum", "Petersilie"],
     ["Welche Zutat braucht man für ein Risotto?", "Reis", "Nudeln"]
   ]},
-  { cat: "🌍 GEOGRAFIE", qs: [
+  { cat: "Geografie", qs: [
     ["Was ist die Hauptstadt von Kanada?", "Ottawa", "Toronto"],
     ["Welcher Kontinent ist der größte?", "Asien", "Afrika"],
     ["Durch welche Stadt fließt die Seine?", "Paris", "Lyon"],
@@ -2395,7 +2262,7 @@ const AV_CATEGORIES = [
     ["Welches Gewässer ist salziger?", "Das Tote Meer", "Die Ostsee"],
     ["Welche Stadt liegt in der Schweiz?", "Zürich", "Salzburg"]
   ]},
-  { cat: "🫀 KÖRPER & GESUNDHEIT", qs: [
+  { cat: "Körper & Gesundheit", qs: [
     ["Wie viele Zähne hat ein Erwachsener normalerweise inklusive Weisheitszähnen?", "32", "28"],
     ["Welches ist das größte Organ des Menschen?", "Die Haut", "Die Leber"],
     ["Wo im Körper sitzt der „Steigbügel“?", "Im Ohr", "Im Knie"],
@@ -2405,7 +2272,7 @@ const AV_CATEGORIES = [
     ["Wie viele Knochen hat ein erwachsener Mensch ungefähr?", "206", "306"],
     ["Welches Hormon produziert die Bauchspeicheldrüse?", "Insulin", "Adrenalin"]
   ]},
-  { cat: "💬 SPRACHE & REDENSARTEN", qs: [
+  { cat: "Sprache & Redensarten", qs: [
     ["Wer „die Katze aus dem Sack lässt“, …", "verrät ein Geheimnis", "kauft ein Haustier"],
     ["Wer „Tomaten auf den Augen hat“, …", "übersieht etwas", "weint sehr viel"],
     ["Was bedeutet das italienische „Ciao“?", "Hallo oder Tschüss", "Danke"],
@@ -2415,7 +2282,7 @@ const AV_CATEGORIES = [
     ["Welches dieser Wörter ist ein Verb?", "laufen", "schnell"],
     ["Wie viele Buchstaben hat das Alphabet ohne Umlaute und ß?", "26", "24"]
   ]},
-  { cat: "🏛️ GESCHICHTE", qs: [
+  { cat: "Geschichte", qs: [
     ["Wer betrat als erster Mensch den Mond?", "Neil Armstrong", "Juri Gagarin"],
     ["In welchem Jahr begann der Erste Weltkrieg?", "1914", "1918"],
     ["Wer war der erste Bundeskanzler der Bundesrepublik?", "Konrad Adenauer", "Willy Brandt"],
@@ -2425,7 +2292,7 @@ const AV_CATEGORIES = [
     ["Wer war Kleopatra?", "Eine ägyptische Königin", "Eine römische Kaiserin"],
     ["In welchem Jahr wurde Deutschland wiedervereinigt?", "1990", "1989"]
   ]},
-  { cat: "🎵 MUSIK", qs: [
+  { cat: "Musik", qs: [
     ["Wie viele Tasten hat ein klassisches Klavier?", "88", "76"],
     ["Welches dieser Instrumente hat Saiten?", "Geige", "Trompete"],
     ["Aus welchem Land stammt die Band ABBA?", "Schweden", "Norwegen"],
@@ -2435,7 +2302,7 @@ const AV_CATEGORIES = [
     ["Wie viele Linien hat ein Notensystem?", "5", "4"],
     ["Aus welcher Stadt kamen die Beatles?", "Liverpool", "Manchester"]
   ]},
-  { cat: "⚽ SPORT", qs: [
+  { cat: "Sport", qs: [
     ["Wie lange dauert ein reguläres Fußballspiel ohne Nachspielzeit?", "90 Minuten", "80 Minuten"],
     ["Wie viele Ringe hat das Olympische Symbol?", "5", "6"],
     ["In welcher Sportart gibt es den „Slam Dunk“?", "Basketball", "Volleyball"],
@@ -2445,7 +2312,7 @@ const AV_CATEGORIES = [
     ["Wie nennt man im Tennis den Stand 40:40?", "Einstand", "Vorteil"],
     ["Wie viele Punkte bringt ein Touchdown im American Football?", "6", "3"]
   ]},
-  { cat: "🔬 WISSENSCHAFT", qs: [
+  { cat: "Wissenschaft", qs: [
     ["Welcher Planet wird „Roter Planet“ genannt?", "Mars", "Jupiter"],
     ["Was ist H₂O?", "Wasser", "Wasserstoffperoxid"],
     ["Welches Gas nehmen Pflanzen für die Photosynthese auf?", "Kohlendioxid", "Sauerstoff"],
@@ -2455,7 +2322,7 @@ const AV_CATEGORIES = [
     ["Welcher ist der größte Planet unseres Sonnensystems?", "Jupiter", "Saturn"],
     ["Wer stellte die Relativitätstheorie auf?", "Albert Einstein", "Isaac Newton"]
   ]},
-  { cat: "🎬 FILM & FERNSEHEN", qs: [
+  { cat: "Film & Fernsehen", qs: [
     ["Wie heißt der Zauberschüler mit der blitzförmigen Narbe?", "Harry Potter", "Frodo Beutlin"],
     ["Welcher Film erzählt vom Untergang eines Luxusdampfers 1912?", "Titanic", "Avatar"],
     ["Welche Hautfarbe hat Shrek?", "Grün", "Blau"],
@@ -2465,7 +2332,7 @@ const AV_CATEGORIES = [
     ["Welche Serie spielt in der Kleinstadt Hawkins?", "Stranger Things", "Dark"],
     ["Welche Codenummer hat James Bond?", "007", "006"]
   ]},
-  { cat: "🇮🇹 ITALIEN", qs: [
+  { cat: "Italien", qs: [
     ["Was ist die Hauptstadt Italiens?", "Rom", "Mailand"],
     ["In welcher Stadt steht der Schiefe Turm?", "Pisa", "Siena"],
     ["Wie heißt der Vulkan bei Neapel?", "Vesuv", "Ätna"],
@@ -2475,7 +2342,7 @@ const AV_CATEGORIES = [
     ["Welcher Kleinstaat liegt mitten in Italien?", "San Marino", "Monaco"],
     ["Was bedeutet „Avanti“ auf Deutsch?", "Vorwärts / Weiter", "Stopp"]
   ]},
-  { cat: "🏠 ALLTAG", qs: [
+  { cat: "Alltag", qs: [
     ["Wie viele Minuten hat ein Tag?", "1.440", "1.240"],
     ["Wofür steht die Abkürzung „z. B.“?", "zum Beispiel", "zur Bestätigung"],
     ["Was misst ein Thermometer?", "Temperatur", "Luftfeuchtigkeit"],
@@ -2485,7 +2352,7 @@ const AV_CATEGORIES = [
     ["In welche Tonne gehört in Deutschland meist das Altpapier?", "Blaue Tonne", "Gelbe Tonne"],
     ["Wie viele Sekunden hat eine Stunde?", "3.600", "6.000"]
   ]},
-  { cat: "💻 TECHNIK", qs: [
+  { cat: "Technik", qs: [
     ["Wofür steht „WWW“?", "World Wide Web", "World Wireless Web"],
     ["Wer gründete Microsoft zusammen mit Paul Allen?", "Bill Gates", "Steve Jobs"],
     ["Wie viele Bit hat ein Byte?", "8", "10"],
@@ -2495,7 +2362,7 @@ const AV_CATEGORIES = [
     ["In welchem Jahrzehnt kam das erste iPhone heraus?", "In den 2000ern", "In den 1990ern"],
     ["Wofür steht „KI“?", "Künstliche Intelligenz", "Kalte Ionisierung"]
   ]},
-  { cat: "🤪 KURIOSES", qs: [
+  { cat: "Kurioses", qs: [
     ["Welches Tier kann seinen Kopf etwa 270 Grad drehen?", "Eule", "Katze"],
     ["Wie viele Herzen hat ein Oktopus?", "3", "1"],
     ["Welches dieser Tiere kann im Stehen dösen?", "Pferd", "Hund"],
@@ -2505,7 +2372,7 @@ const AV_CATEGORIES = [
     ["Welches Tier hat Fingerabdrücke, die menschlichen sehr ähneln?", "Koala", "Hund"],
     ["Was ist schwerer: 1 kg Federn oder 1 kg Eisen?", "Beide gleich schwer", "1 kg Eisen"]
   ]},
-  { cat: "🎨 KUNST & LITERATUR", qs: [
+  { cat: "Kunst & Literatur", qs: [
     ["Wer schrieb „Romeo und Julia“?", "William Shakespeare", "Johann Wolfgang von Goethe"],
     ["Wer malte „Die Sternennacht“?", "Vincent van Gogh", "Claude Monet"],
     ["Wer schrieb die „Göttliche Komödie“?", "Dante Alighieri", "Francesco Petrarca"],
@@ -2604,15 +2471,13 @@ const AV_FINAL_Q = [
 ============================================================================ */
 const GAME_MODES = {
   EREDITA: {
-    emoji: "🏛️",
     name: "L'Eredità",
-    desc: "Fragerunden, Duelle mit Schachuhr, Halbfinale & die Ghigliottina.",
+    desc: "Fragerunden, Duelle gegen die Uhr, Halbfinale und die Ghigliottina.",
     min: 4
   },
   AVANTI: {
-    emoji: "🎡",
     name: "Avanti un altro!",
-    desc: "21 FALSCHE Antworten in 90 Sekunden – jeder spielt einzeln, bei Gleichstand Death Match.",
+    desc: "21 falsche Antworten in 90 Sekunden. Jeder spielt allein, bei Gleichstand gibt’s ein Death Match.",
     min: 2
   }
 };
@@ -2630,9 +2495,9 @@ const MODE_RULES = {
   ],
   AVANTI: [
     "Die Reihenfolge wird ausgelost. Dann spielt jeder einzeln, die anderen schauen zu.",
-    "Jeder hat 90 Sekunden, um 21 Fragen hintereinander FALSCH zu beantworten – man tippt also immer die falsche von zwei Antworten.",
+    "Jeder hat 90 Sekunden, um 21 Fragen hintereinander falsch zu beantworten – man tippt also immer die falsche von zwei Antworten.",
     "Jeder bekommt seine eigenen 21 Fragen. Wer aus Versehen die richtige Antwort tippt, fällt zurück auf 0 und fängt wieder bei Frage 1 an – mit genau denselben Fragen.",
-    "Wer 21 schafft, gewinnt. Schaffen es mehrere, kommt das ⚔️ Death Match: Alle bekommen gleichzeitig dieselbe Frage – wer die richtige Antwort tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper, der Letzte gewinnt.",
+    "Wer 21 schafft, gewinnt. Schaffen es mehrere, kommt das Death Match: Alle bekommen gleichzeitig dieselbe Frage – wer die richtige Antwort tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper, der Letzte gewinnt.",
     "Schafft es niemand, gewinnt, wer am weitesten gekommen ist – bei Gleichstand ebenfalls per Death Match."
   ]
 };
@@ -2640,7 +2505,6 @@ const MODE_RULES = {
 function modeCardsHtml(current, clickable, handler) {
   return Object.entries(GAME_MODES).map(([key, m]) => `
     <button type="button" class="mode-card ${key === current ? "selected" : ""}" ${clickable ? `onclick="${handler}('${key}')"` : "disabled"}>
-      <div class="mode-emoji">${m.emoji}</div>
       <div class="mode-name">${escapeHtml(m.name)}</div>
       <div class="mode-desc">${escapeHtml(m.desc)}</div>
     </button>`).join("");
@@ -2668,9 +2532,9 @@ function renderLobbyMode() {
   const mode = GAME_MODES[gameState.mode] ? gameState.mode : "EREDITA";
   const rules = MODE_RULES[mode].map(r => `<li>${escapeHtml(r)}</li>`).join("");
   setHtml(document.getElementById("lobbyModeBox"), `
-    <div class="av-mini-label">Spielmodus ${isHost ? "– zum Wechseln antippen" : "– wählt der Host"}</div>
+    <div class="label" style="margin-bottom:7px;">Spiel${isHost ? "" : " (wählt der Gastgeber)"}</div>
     <div class="mode-grid">${modeCardsHtml(mode, isHost, "setRoomMode")}</div>
-    <details class="rules-box"><summary>📖 So funktioniert ${escapeHtml(GAME_MODES[mode].name)}</summary><ul>${rules}</ul></details>`);
+    <details class="rules-box"><summary>So funktioniert ${escapeHtml(GAME_MODES[mode].name)}</summary><ul>${rules}</ul></details>`);
 }
 
 /* ============================================================================
@@ -2757,7 +2621,7 @@ function avStartTurn() {
     last: null,
     outcome: ""
   };
-  avFlash(`🎤 ${avName(id)} ist dran!`, `Spieler ${av.turnIdx + 1} von ${av.order.length} – 21 falsche Antworten in ${AV_TIME} Sekunden.`, "info");
+  avFlash(`${avName(id)} ist dran`, `Spieler ${av.turnIdx + 1} von ${av.order.length}. 21 falsche Antworten in ${AV_TIME} Sekunden.`, "info");
   broadcastState();
 }
 
@@ -2799,10 +2663,10 @@ function avEndTurn(done, reason) {
   run.outcome = done ? "WIN" : reason;
   if (done) {
     emitSfx("fanfare");
-    avFlash("✅ 21 GESCHAFFT!", `${avName(run.playerId)} schafft alle 21 in ${fmtSecs(run.elapsed)}!`, "good");
+    avFlash("21 geschafft!", `${avName(run.playerId)} schafft alle 21 in ${fmtSecs(run.elapsed)}!`, "good");
   } else {
     emitSfx("halve");
-    avFlash(reason === "IDLE" ? "😴 KEINE ANTWORT MEHR" : "⏰ ZEIT UM!", `${avName(run.playerId)} kommt auf ${run.best} von 21.`, "alarm");
+    avFlash(reason === "IDLE" ? "Keine Antwort mehr" : "Zeit um!", `${avName(run.playerId)} kommt auf ${run.best} von 21.`, "alarm");
   }
   av.wait = { left: 3.5, then: "NEXT_TURN" };
   broadcastState();
@@ -2835,8 +2699,8 @@ function avStartDeathMatch(ids, why) {
   av.run = null;
   av.dm = { ids: ids.slice(), alive: ids.slice(), outRound: {}, why, round: 0, q: null, token: 0, answers: {}, timerLeft: 0, timerMax: 0, reveal: false, roundOut: [], allFailed: false, botPlan: {} };
   emitSfx("alarm");
-  avFlash("⚔️ DEATH MATCH!",
-    `${ids.map(avName).join(", ")} – ${why === "21" ? "alle haben 21 geschafft" : "Gleichstand"}! Wer falsch liegt, fliegt.`, "alarm");
+  avFlash("Death Match!",
+    `${ids.map(avName).join(", ")}: ${why === "21" ? "alle haben 21 geschafft" : "Gleichstand"}. Wer danebenliegt, fliegt.`, "alarm");
   av.wait = { left: 4, then: "DM_ROUND" };
   broadcastState();
 }
@@ -2877,13 +2741,13 @@ function avDmReveal() {
   if (failed.length === dm.alive.length) {
     dm.allFailed = true;
     emitSfx("wrong");
-    avFlash("😅 ALLE DANEBEN!", "Keiner fliegt – nächste Frage!", "info");
+    avFlash("Alle daneben", "Keiner fliegt. Nächste Frage!", "info");
   } else if (failed.length) {
     dm.roundOut = failed;
     failed.forEach(id => { dm.outRound[id] = dm.round; });
     dm.alive = dm.alive.filter(id => !failed.includes(id));
     emitSfx("halve");
-    avFlash("💀 AVANTI UN ALTRO!", `${failed.map(avName).join(", ")} ${failed.length > 1 ? "fliegen" : "fliegt"} raus!`, "");
+    avFlash("Avanti un altro!", `${failed.map(avName).join(", ")} ${failed.length > 1 ? "fliegen" : "fliegt"} raus!`, "");
   } else {
     emitSfx("correct");
   }
@@ -2904,7 +2768,7 @@ function avFinish(winnerId, how) {
   const rest = av.order.filter(id => id !== winnerId && !inDm.includes(id)).sort(avCompare);
   av.ranking = [winnerId, ...inDm, ...rest];
   emitSfx("fanfare");
-  avFlash("🏆 WIR HABEN EINEN SIEGER!", `${avName(winnerId)} gewinnt Avanti un altro!`, "good");
+  avFlash(`${avName(winnerId)} gewinnt!`, "Wir haben einen Sieger.", "good");
   broadcastState();
 }
 
@@ -3058,19 +2922,19 @@ function avStatText(id) {
   const dm = av.dm;
   if (gameState.phase === "AV_END") {
     const pos = av.ranking ? av.ranking.indexOf(id) + 1 : 0;
-    return pos === 1 ? "🏆 Sieger" : `Platz ${pos}`;
+    return pos === 1 ? "Sieger" : `Platz ${pos}`;
   }
   if (gameState.phase === "AV_DM" && dm && dm.ids.includes(id)) {
-    if (!dm.alive.includes(id)) return `💀 raus (Runde ${dm.outRound[id]})`;
-    if (dm.q && !dm.reveal && dm.answers[id] !== undefined) return "✅ hat getippt";
-    return "⚔️ im Death Match";
+    if (!dm.alive.includes(id)) return `raus in Runde ${dm.outRound[id]}`;
+    if (dm.q && !dm.reveal && dm.answers[id] !== undefined) return "hat getippt";
+    return "im Death Match";
   }
   if (r.status === "PLAY") {
     const run = av.run;
-    return run && run.status === "RUN" ? `🎤 spielt • ${run.count}/21` : "🎤 ist dran";
+    return run && run.status === "RUN" ? `spielt, ${run.count} von 21` : "ist dran";
   }
-  if (r.status === "WAIT") return `#${av.order.indexOf(id) + 1} wartet`;
-  return r.done ? `✅ 21 in ${fmtSecs(r.time)}` : `🔢 kam auf ${r.best}/21`;
+  if (r.status === "WAIT") return `als ${av.order.indexOf(id) + 1}. dran`;
+  return r.done ? `21 in ${fmtSecs(r.time)}` : `${r.best} von 21`;
 }
 
 function avScoreboardHtml() {
@@ -3082,8 +2946,8 @@ function avScoreboardHtml() {
     const active = (av.run && av.run.playerId === id) || (gameState.phase === "AV_END" && av.winnerId === id);
     return `
       <div class="mini-player ${active ? "turn" : ""}">
-        <div style="font-weight:800; font-size:0.86rem;">${p.avatar} ${escapeHtml(p.name)}</div>
-        <div style="margin-top:4px;"><span class="mini-tag">${escapeHtml(avStatText(id))}</span></div>
+        <div class="mini-name"><span>${p.avatar} ${escapeHtml(p.name)}</span></div>
+        <div class="mini-tag">${escapeHtml(avStatText(id))}</div>
       </div>`;
   }).join("");
 }
@@ -3103,13 +2967,13 @@ function renderAvanti() {
   // Kopfzeile
   if (phase === "AV_PLAY" && run) {
     const p = avPlayer(run.playerId);
-    document.getElementById("avTitle").textContent = `🎤 ${p ? `${p.avatar} ${p.name}` : "-"}${run.playerId === MY_ID ? " (Du)" : ""}`;
-    document.getElementById("avPill").textContent = `Spieler ${av.turnIdx + 1}/${av.order.length}`;
+    document.getElementById("avTitle").textContent = `${p ? `${p.avatar} ${p.name}` : "-"}${run.playerId === MY_ID ? " (Du)" : ""}`;
+    document.getElementById("avPill").textContent = `Spieler ${av.turnIdx + 1} von ${av.order.length}`;
   } else if (phase === "AV_DM") {
-    document.getElementById("avTitle").textContent = "⚔️ Death Match";
+    document.getElementById("avTitle").textContent = "Death Match";
     document.getElementById("avPill").textContent = dm && dm.round ? `Runde ${dm.round}` : "Gleich geht's los";
   } else {
-    document.getElementById("avTitle").textContent = "🏆 Ergebnis";
+    document.getElementById("avTitle").textContent = "Ergebnis";
     document.getElementById("avPill").textContent = `${av.order.length} Spieler`;
   }
 
@@ -3146,32 +3010,30 @@ function renderAvanti() {
       clock.textContent = `${Math.max(1, Math.ceil(run.introLeft))}`;
       label.textContent = isMe ? "Mach dich bereit …" : `Gleich spielt ${avName(run.playerId)} …`;
       html = `<div class="av-card-title">${isMe ? "Du bist dran!" : `${name} ist dran`}</div>
-        <div class="av-card-desc" style="max-width:520px; margin:8px auto 0;">
-          Tippe immer die <strong>FALSCHE</strong> Antwort. Wer aus Versehen die <strong>richtige</strong> tippt, fällt zurück auf 0 und beginnt wieder bei Frage 1 – mit denselben Fragen.
-          21 am Stück in ${AV_TIME} Sekunden = geschafft!
+        <div class="av-card-desc wide">
+          Immer die <strong>falsche</strong> Antwort tippen. Wer aus Versehen die richtige erwischt, fällt auf 0 zurück und fängt mit denselben Fragen von vorn an.
+          21 am Stück in ${AV_TIME} Sekunden – dann ist es geschafft.
         </div>`;
     } else if (run.status === "RUN") {
       clock.textContent = `${Math.ceil(AV_TIME - run.elapsed)}`;
-      label.textContent = "Sekunden übrig – 21 FALSCHE Antworten am Stück";
+      label.textContent = "Sekunden";
       const enabled = isMe && !avLocked("AV_ANSWER", run.token);
-      html = `<div class="av-instruction">FRAGE ${run.count + 1}/21 • TIPPE DIE FALSCHE ANTWORT!</div>
+      html = `<div class="av-instruction">Frage ${run.count + 1} von 21 <span>Tippe die falsche Antwort</span></div>
         <div class="question-text">${escapeHtml(run.q.q)}</div>
         <div class="answers-grid">${avAnswerButtons(run.q, enabled, "AV_ANSWER", run.token, false)}</div>`;
-      if (run.last && run.last.ok) status = `<div class="av-feedback-good">✅ Schön falsch! Weiter so.</div>`;
-      else if (run.last && !run.last.ok) status = `<div class="av-feedback-bad">😱 „${escapeHtml(run.last.answer)}“ war RICHTIG – zurück auf 0, gleiche Fragen von vorn!${run.last.lost ? ` (war schon bei ${run.last.lost})` : ""}</div>`;
-      status += `<div class="mt-2 text-muted" style="font-size:0.85rem;">Bestwert: ${run.best}/21 • Neustarts: ${run.restarts}${isMe ? "" : ` • 👀 ${name} spielt …`}</div>`;
+      if (run.last && run.last.ok) status = `<div class="av-feedback-good">Schön falsch! Weiter so.</div>`;
+      else if (run.last && !run.last.ok) status = `<div class="av-feedback-bad">„${escapeHtml(run.last.answer)}“ war richtig. Zurück auf 0, dieselben Fragen von vorn.${run.last.lost ? ` (Vorher: ${run.last.lost})` : ""}</div>`;
+      status += `<div class="av-meta">Bestwert ${run.best} von 21, ${run.restarts === 1 ? "1 Neustart" : `${run.restarts} Neustarts`}</div>`;
     } else {
       const won = run.outcome === "WIN";
-      clock.textContent = won ? "✅" : "⏰";
-      label.textContent = "";
+      clockWrap.style.display = "none";
       html = `<div class="av-card ${won ? "good" : "bad"}">
-        <div class="av-card-emoji">${won ? "🎉" : run.outcome === "IDLE" ? "😴" : "⏰"}</div>
         <div class="av-card-title">${won ? `${name} schafft alle 21!` : `${name} kommt auf ${run.best} von 21`}</div>
-        <div class="av-card-desc">${won ? `Zeit: <strong class="text-gold">${fmtSecs(run.elapsed)}</strong> • Neustarts: ${run.restarts}` : (run.outcome === "IDLE" ? "Keine Antwort mehr – der Zug ist vorbei." : `Die ${AV_TIME} Sekunden sind um.`)}</div>
+        <div class="av-card-desc">${won ? `Zeit: <strong>${fmtSecs(run.elapsed)}</strong>, ${run.restarts === 1 ? "1 Neustart" : `${run.restarts} Neustarts`}` : (run.outcome === "IDLE" ? "Keine Antwort mehr, der Zug ist vorbei." : `Die ${AV_TIME} Sekunden sind um.`)}</div>
       </div>`;
       status = av.turnIdx + 1 < av.order.length
-        ? `<div class="text-muted">Gleich ist ${escapeHtml(avName(av.order[av.turnIdx + 1]))} dran …</div>`
-        : `<div class="text-muted">Alle haben gespielt – gleich kommt die Auswertung …</div>`;
+        ? `<div class="av-meta">Gleich ist ${escapeHtml(avName(av.order[av.turnIdx + 1]))} dran …</div>`
+        : `<div class="av-meta">Alle haben gespielt. Gleich kommt die Auswertung …</div>`;
     }
   } else if (phase === "AV_DM" && dm) {
     ladder.style.display = "none";
@@ -3179,30 +3041,29 @@ function renderAvanti() {
     if (!dm.q) {
       clockWrap.style.display = "none";
       html = `<div class="av-card bad">
-        <div class="av-card-emoji">⚔️</div>
-        <div class="av-card-title">DEATH MATCH</div>
-        <div class="av-card-desc">${dm.ids.map(id => escapeHtml(avName(id))).join(" • ")}<br><br>
-          Alle bekommen gleichzeitig dieselbe Frage. Tippe die <strong>FALSCHE</strong> Antwort –
-          wer die richtige tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper. Der Letzte gewinnt!</div>
+        <div class="av-card-title">Death Match</div>
+        <div class="av-card-desc"><strong>${dm.ids.map(id => escapeHtml(avName(id))).join(", ")}</strong><br>
+          Alle bekommen gleichzeitig dieselbe Frage und tippen die <strong>falsche</strong> Antwort.
+          Wer die richtige tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper, der Letzte gewinnt.</div>
       </div>`;
     } else {
       clockWrap.style.display = "";
-      clock.textContent = dm.reveal ? "⚔️" : `${Math.ceil(dm.timerLeft)}`;
-      label.textContent = dm.reveal ? "" : `Sekunden – Runde ${dm.round}`;
+      clock.textContent = dm.reveal ? "0" : `${Math.ceil(dm.timerLeft)}`;
+      label.textContent = "Sekunden";
       const answered = dm.answers[MY_ID] !== undefined || avLocked("AV_DM_ANSWER", dm.token);
       const enabled = inIt && !dm.reveal && !answered;
-      html = `<div class="av-instruction">⚔️ DEATH MATCH • TIPPE DIE FALSCHE ANTWORT!</div>
+      html = `<div class="av-instruction"><span>Tippe die falsche Antwort</span></div>
         <div class="question-text">${escapeHtml(dm.q.q)}</div>
         <div class="answers-grid">${avAnswerButtons(dm.q, enabled, "AV_DM_ANSWER", dm.token, dm.reveal)}</div>`;
       if (dm.reveal) {
-        if (dm.allFailed) status = `<div class="av-feedback-good">😅 Alle daneben – keiner fliegt, nächste Frage!</div>`;
-        else if (dm.roundOut.length) status = `<div class="av-feedback-bad">💀 Raus: ${dm.roundOut.map(id => escapeHtml(avName(id))).join(", ")}</div>`;
-        else status = `<div class="av-feedback-good">💪 Alle richtig getippt – weiter geht's!</div>`;
-        if (dm.alive.length === 1) status += `<div class="mt-2" style="font-weight:900;">🏆 ${escapeHtml(avName(dm.alive[0]))} bleibt als Letzte(r) übrig!</div>`;
+        if (dm.allFailed) status = `<div class="av-feedback-good">Alle lagen daneben. Keiner fliegt, nächste Frage.</div>`;
+        else if (dm.roundOut.length) status = `<div class="av-feedback-bad">Raus: ${dm.roundOut.map(id => escapeHtml(avName(id))).join(", ")}</div>`;
+        else status = `<div class="av-feedback-good">Alle haben’s geschafft, weiter geht’s.</div>`;
+        if (dm.alive.length === 1) status += `<div class="mt-2"><strong>${escapeHtml(avName(dm.alive[0]))} bleibt als Letzte(r) übrig.</strong></div>`;
       } else if (inIt && answered) {
-        status = `<div class="text-muted">🔒 Antwort gespeichert – warte auf die anderen …</div>`;
+        status = `<div class="av-meta">Antwort gespeichert. Warte auf die anderen …</div>`;
       } else if (!inIt) {
-        status = `<div class="text-muted">👀 Du schaust zu.</div>`;
+        status = `<div class="av-meta">Du schaust zu.</div>`;
       }
     }
   } else if (phase === "AV_END") {
@@ -3211,24 +3072,24 @@ function renderAvanti() {
     const w = avPlayer(av.winnerId);
     const r = av.results[av.winnerId];
     let how = "";
-    if (av.how === "SOLO21") how = `Als Einzige(r) alle 21 geschafft – in ${fmtSecs(r.time)}!`;
-    else if (av.how === "BEST") how = `Niemand hat 21 geschafft – aber ${escapeHtml(w ? w.name : "")} kam mit ${r.best}/21 am weitesten.`;
-    else if (av.how === "DM") how = `Death Match gewonnen – nach ${av.dm.round} Runde(n) als Letzte(r) übrig!`;
+    if (av.how === "SOLO21") how = `Als Einzige(r) alle 21 geschafft, in ${fmtSecs(r.time)}.`;
+    else if (av.how === "BEST") how = `Niemand hat 21 geschafft. ${escapeHtml(w ? w.name : "")} kam mit ${r.best} von 21 am weitesten.`;
+    else if (av.how === "DM") how = `Death Match gewonnen, nach ${av.dm.round === 1 ? "einer Runde" : `${av.dm.round} Runden`}.`;
     else how = "Nach 30 Death-Match-Runden entscheidet die schnellste Zeit.";
     const rows = (av.ranking || []).map((id, i) => {
       const p = avPlayer(id);
       const rr = av.results[id];
-      let note = rr.done ? `✅ 21 in ${fmtSecs(rr.time)}` : `${rr.best}/21`;
-      if (av.dm && av.dm.outRound[id]) note += ` • Death Match: raus in Runde ${av.dm.outRound[id]}`;
-      return `<tr class="${i === 0 ? "win" : ""}"><td>${i === 0 ? "🏆" : `#${i + 1}`}</td>
+      let note = rr.done ? `21 in ${fmtSecs(rr.time)}` : `${rr.best} von 21`;
+      if (av.dm && av.dm.outRound[id]) note += `, im Death Match raus in Runde ${av.dm.outRound[id]}`;
+      return `<tr class="${i === 0 ? "win" : ""}"><td>${i + 1}</td>
         <td>${p ? p.avatar : ""} ${escapeHtml(p ? p.name : "?")}${id === MY_ID ? " (Du)" : ""}</td><td>${note}</td></tr>`;
     }).join("");
-    html = `<h2 style="font-size:1.6rem;">🏆 ${w ? `${w.avatar} ${escapeHtml(w.name)}` : "?"} gewinnt!</h2>
+    html = `<div class="av-win">${w ? `${w.avatar} ${escapeHtml(w.name)}` : "?"} gewinnt!</div>
       <div class="mt-2 text-muted">${how}</div>
       <table class="av-rank">${rows}</table>` +
       (isHost
-        ? `<button class="btn btn-gold mt-3" onclick="resetToLobby()">🔄 Neue Runde starten</button>`
-        : `<div class="mt-3 text-muted">Der Host kann eine neue Runde starten.</div>`);
+        ? `<button class="btn btn-gold mt-3" onclick="resetToLobby()">Neue Runde</button>`
+        : `<div class="mt-3 text-muted">Der Gastgeber kann eine neue Runde starten.</div>`);
   }
 
   setHtml(document.getElementById("avContent"), html);
@@ -3372,49 +3233,52 @@ function renderAll() {
 
 function renderLobby() {
   const list = document.getElementById("lobbyPlayerList");
-  document.getElementById("lobbyCount").textContent = gameState.players.length;
+  const count = gameState.players.length;
+  document.getElementById("lobbyCount").textContent = count;
   renderLobbyMode();
-  setHtml(list, gameState.players.map(p => `
+  const minPlayers = modeMinPlayers(gameState.mode);
+  const modeName = (GAME_MODES[gameState.mode] || GAME_MODES.EREDITA).name;
+  document.getElementById("lobbyHint").textContent = isHost
+    ? `${modeName} braucht mindestens ${minPlayers} Spieler. Freie Plätze kannst du mit Bots füllen.`
+    : `${modeName} braucht mindestens ${minPlayers} Spieler.`;
+  setHtml(list, count ? gameState.players.map(p => `
     <div class="player-card">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span style="font-size:1.6rem;">${p.avatar}</span>
-        <div>
-          <div style="font-weight:800;">${escapeHtml(p.name)} ${p.id === MY_ID ? "<span class='text-gold'>(Du)</span>" : ""}</div>
-          <div style="font-size:0.78rem; color:var(--text-muted);">${p.isBot ? "KI-Kandidat" : "Live-Gerät"}</div>
+      <div class="player-who">
+        <span class="player-flag">${p.avatar}</span>
+        <div style="min-width:0;">
+          <div class="player-name">${escapeHtml(p.name)}${p.id === MY_ID ? ` <span class="you">(Du)</span>` : ""}</div>
+          ${p.isBot ? `<div class="player-sub">Bot</div>` : (p.id === gameState.hostId ? `<div class="player-sub">Gastgeber</div>` : "")}
         </div>
       </div>
-      ${isHost && p.id !== MY_ID ? `<button class="btn btn-ghost btn-sm" onclick="removePlayer('${p.id}')">✕</button>` : ""}
+      ${isHost && p.id !== MY_ID ? `<button class="icon-x" onclick="removePlayer('${p.id}')" aria-label="${escapeHtml(p.name)} entfernen">×</button>` : ""}
     </div>
-  `).join(""));
+  `).join("") : `<p class="text-muted">Noch niemand da. Zeig den Raumcode oder den QR-Code.</p>`);
 
   document.getElementById("hostLobbyControls").classList.toggle("hidden", !isHost);
   document.getElementById("guestLobbyWait").classList.toggle("hidden", isHost);
   const startBtn = document.getElementById("startGameBtn");
-  const minPlayers = modeMinPlayers(gameState.mode);
-  startBtn.disabled = gameState.players.length < minPlayers;
-  startBtn.textContent = gameState.players.length < minPlayers
-    ? `🎬 Noch ${minPlayers - gameState.players.length} Spieler nötig...`
-    : `🎬 Show starten (${gameState.players.length} Spieler)`;
+  const missing = minPlayers - count;
+  startBtn.disabled = missing > 0;
+  startBtn.textContent = missing > 0
+    ? `Noch ${missing} Spieler ${missing === 1 ? "fehlt" : "fehlen"}`
+    : `Spiel starten (${count} Spieler)`;
 }
 
 function renderScoreboardStrip() {
   const strip = document.getElementById("scoreboardStrip");
-  if (gameState.phase.startsWith("AV_")) {
-    setHtml(strip, avScoreboardHtml());
-    return;
-  }
+  // Bei Avanti zeigt die Spielerleiste im Spielfeld schon alles
+  const isAv = gameState.phase.startsWith("AV_");
+  strip.classList.toggle("hidden", isAv);
+  if (isAv) return;
   setHtml(strip, gameState.players.map(p => {
     const isTurn = (gameState.phase === "ROUND1" && gameState.turnPlayerId === p.id) ||
                    (gameState.phase === "SEMIFINAL" && gameState.semi && gameState.semi.answeringId === p.id) ||
                    (gameState.phase.startsWith("FINALE") && gameState.finale && gameState.finale.finalistId === p.id);
     return `
       <div class="mini-player ${isTurn ? "turn" : ""} ${!p.alive ? "out" : ""}">
-        <div style="display:flex; align-items:center; justify-content:space-between;">
-          <span style="font-weight:800; font-size:0.86rem;">${p.avatar} ${escapeHtml(p.name)}</span>
-          ${!p.alive ? "<span style='font-size:0.72rem; color:#f87171;'>RAUS</span>" : ""}
-        </div>
-        <div class="text-gold" style="font-weight:900; font-size:0.95rem; margin-top:2px;">${p.score.toLocaleString("de-DE")} €</div>
-        <div class="strikes">
+        <div class="mini-name"><span>${p.avatar} ${escapeHtml(p.name)}</span>${!p.alive ? `<span class="mini-out">raus</span>` : ""}</div>
+        <div class="mini-score">${p.score.toLocaleString("de-DE")} €</div>
+        <div class="strikes" title="Fehler: ${p.strikes}">
           <span class="strike-dot ${p.strikes >= 1 ? "hit" : ""}"></span>
           <span class="strike-dot ${p.strikes >= 2 ? "hit" : ""}"></span>
         </div>
@@ -3445,7 +3309,7 @@ function renderRound1() {
   document.getElementById("r1TimerBar").style.width = `${(gameState.timerLeft / gameState.timerMax) * 100}%`;
 
   const q = gameState.currentQuestion;
-  document.getElementById("r1CategoryLabel").textContent = `${q.cat} • +2.000 €`;
+  document.getElementById("r1CategoryLabel").textContent = q.cat;
   document.getElementById("r1QuestionText").textContent = q.q;
 
   const isMyTurn = gameState.turnPlayerId === MY_ID && q.revealed === null;
@@ -3481,12 +3345,12 @@ function renderDuelPick() {
   const targets = gameState.players.filter(x => x.alive && x.id !== gameState.turnPlayerId);
   setHtml(document.getElementById("duelTargetsGrid"), targets.map(t => `
     <div class="player-card">
-      <div>
-        <strong>${t.avatar} ${escapeHtml(t.name)}</strong>
-        <div class="text-gold" style="font-size:0.85rem;">Guthaben: ${t.score.toLocaleString("de-DE")} €</div>
+      <div class="player-who">
+        <span class="player-flag">${t.avatar}</span>
+        <div><div class="player-name">${escapeHtml(t.name)}</div><div class="player-money">${t.score.toLocaleString("de-DE")} €</div></div>
       </div>
       <button class="btn btn-red btn-sm" ${!canPick ? "disabled" : ""} onclick="sendAction({type:'DUEL_PICK', playerId:MY_ID, targetId:'${t.id}'})">
-        ⚔️ Herausfordern
+        Herausfordern
       </button>
     </div>
   `).join(""));
@@ -3500,8 +3364,8 @@ function renderDuelPlay() {
   document.getElementById("duelPotValue").textContent = `${((pA?.score || 0) + (pB?.score || 0)).toLocaleString("de-DE")} €`;
   document.getElementById("duelNameA").textContent = `${pA.avatar} ${pA.name}`;
   document.getElementById("duelNameB").textContent = `${pB.avatar} ${pB.name}`;
-  document.getElementById("duelTimeA").textContent = `${d.timeA.toFixed(1)}s`;
-  document.getElementById("duelTimeB").textContent = `${d.timeB.toFixed(1)}s`;
+  document.getElementById("duelTimeA").textContent = d.timeA.toFixed(1).replace(".", ",");
+  document.getElementById("duelTimeB").textContent = d.timeB.toFixed(1).replace(".", ",");
   document.getElementById("duelClockA").classList.toggle("running", d.activeId === d.aId);
   document.getElementById("duelClockB").classList.toggle("running", d.activeId === d.bId);
 
@@ -3527,7 +3391,7 @@ function renderSemifinal() {
   const p2 = gameState.players.find(x => x.id === s.p2Id);
   const ansP = gameState.players.find(x => x.id === s.answeringId);
 
-  document.getElementById("semiDuelTitle").textContent = `${p1.avatar} ${p1.name} vs ${p2.avatar} ${p2.name}`;
+  document.getElementById("semiDuelTitle").textContent = `${p1.avatar} ${p1.name} gegen ${p2.avatar} ${p2.name}`;
   document.getElementById("semiTurnName").textContent = ansP ? `${ansP.avatar} ${ansP.name}` : "-";
 
   const boardWrap = document.getElementById("semiBoardWrap");
@@ -3540,17 +3404,17 @@ function renderSemifinal() {
     setHtml(document.getElementById("semiCatGrid"), SEMIFINAL_CATEGORIES.map((c, idx) => {
       const used = s.usedCats.includes(idx);
       return `
-        <div class="cat-card ${used ? "used" : ""}" onclick="${canPick && !used ? `sendAction({type:'SEMI_PICK_CAT', playerId:MY_ID, catIdx:${idx}})` : ""}">
-          <div style="font-weight:800; font-size:1rem;">${c.title}</div>
-          <div class="text-gold" style="font-size:1.35rem; font-weight:900; margin-top:6px;">${c.value.toLocaleString("de-DE")} €</div>
-        </div>
+        <button type="button" class="cat-card ${used ? "used" : ""}" ${canPick && !used ? `onclick="sendAction({type:'SEMI_PICK_CAT', playerId:MY_ID, catIdx:${idx}})"` : "disabled"}>
+          <div class="cat-name">${escapeHtml(c.title)}</div>
+          <div class="cat-value">${c.value.toLocaleString("de-DE")} €</div>
+        </button>
       `;
     }).join(""));
   } else {
     boardWrap.classList.add("hidden");
     qWrap.classList.remove("hidden");
     const cat = SEMIFINAL_CATEGORIES[s.activeCatIdx];
-    document.getElementById("semiQBanner").textContent = `${cat.title} • ${cat.value.toLocaleString("de-DE")} € ${s.stealAttempted ? "(ABSTAUBER-CHANCE!)" : ""}`;
+    setHtml(document.getElementById("semiQBanner"), `<span>${escapeHtml(cat.title)}${s.stealAttempted ? ": jetzt darf der Gegner" : ""}</span><span>${cat.value.toLocaleString("de-DE")} €</span>`);
     document.getElementById("semiQuestionText").textContent = cat.q;
     const canAns = s.answeringId === MY_ID && s.revealed === null;
     const letters = ["A", "B", "C", "D"];
@@ -3590,15 +3454,13 @@ function renderFinale() {
       const active = idx === f.step && isFinalist;
       if (done) {
         return `
-          <div class="clue-pill" style="border-color:${done.ok ? "var(--green-ok)" : "var(--red-alert)"};">
-            ${done.ok ? "✅" : "💔"} ${escapeHtml(done.word)}
-          </div>
+          <div class="clue-pill ${done.ok ? "ok" : "bad"}">${escapeHtml(done.word)}</div>
         `;
       }
       return `
-        <div class="word-pair-row">
+        <div class="word-pair-row ${idx === f.step ? "current" : ""}">
           <button class="word-choice" ${!active ? "disabled" : ""} onclick="onPairClick(${idx}, 0)">${escapeHtml(pair.left)}</button>
-          <span class="text-gold" style="font-weight:900;">ODER</span>
+          <span class="word-or">oder</span>
           <button class="word-choice" ${!active ? "disabled" : ""} onclick="onPairClick(${idx}, 1)">${escapeHtml(pair.right)}</button>
         </div>
       `;
@@ -3606,7 +3468,7 @@ function renderFinale() {
   }
 
   if (gameState.phase === "FINALE_GUESS") {
-    document.getElementById("finaleTimerText").textContent = `${Math.ceil(f.timerLeft)}s`;
+    document.getElementById("finaleTimerText").textContent = `${Math.ceil(f.timerLeft)}`;
     setHtml(document.getElementById("finaleFiveClues"), f.choices.map(c => `
       <div class="clue-pill">${escapeHtml(c.word)}</div>
     `).join(""));
@@ -3617,15 +3479,15 @@ function renderFinale() {
   if (gameState.phase === "FINALE_RESULT") {
     const head = document.getElementById("finaleResultHeadline");
     if (f.won) {
-      head.innerHTML = `🏆 SENSATION! ${escapeHtml(finP.name)} gewinnt <span class="text-gold">${f.jackpot.toLocaleString("de-DE")} €</span>!`;
+      head.textContent = `${finP.name} gewinnt ${f.jackpot.toLocaleString("de-DE")} €!`;
     } else {
-      head.innerHTML = `💔 Knapp vorbei! Eingeloggt war: <span style="color:#f87171;">${escapeHtml(f.submittedWord)}</span>`;
+      head.textContent = `Knapp daneben! Abgegeben war „${f.submittedWord}“.`;
     }
     document.getElementById("finaleSolutionReveal").textContent = f.set.solution;
 
     const specs = Object.values(f.spectatorGuesses || {});
     setHtml(document.getElementById("spectatorGuessesReveal"), specs.length
-      ? `<h4>🤫 Geheime Tipps der Mitspieler:</h4>` + specs.map(s => `<div class="pill mt-2">${escapeHtml(s.name)}: <strong>${escapeHtml(s.word)}</strong></div>`).join(" ")
+      ? `<p class="text-muted">Tipps der Zuschauer</p><div class="guesses">` + specs.map(s => `<div class="pill">${escapeHtml(s.name)}: <strong>${escapeHtml(s.word)}</strong></div>`).join("") + `</div>`
       : "");
     document.getElementById("restartShowBtn").classList.toggle("hidden", !isHost);
   }
@@ -3648,7 +3510,7 @@ function submitSpectatorGuess() {
 }
 
 /* ============================================================================
-   12. REACTIONS, MODALS & 1-CLICK HTML DOWNLOAD
+   12. REAKTIONEN, START-REITER & TEILEN
 ============================================================================ */
 function sendReaction(emoji) {
   spawnFloatingEmoji(emoji);
@@ -3668,13 +3530,12 @@ function spawnFloatingEmoji(emoji) {
   setTimeout(() => el.remove(), 2200);
 }
 
-function openHostingModal() { document.getElementById("hostingModal").classList.add("open"); }
-function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-
-function showHostPanel() {
-  document.getElementById("hostPanel").classList.remove("hidden");
-  document.getElementById("showHostPanelBtn").classList.add("hidden");
-  document.getElementById("hostPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+function showHomeTab(which) {
+  const host = which === "host";
+  document.getElementById("hostPanel").classList.toggle("hidden", !host);
+  document.getElementById("joinPanel").classList.toggle("hidden", host);
+  document.getElementById("tabHost").setAttribute("aria-selected", host ? "true" : "false");
+  document.getElementById("tabJoin").setAttribute("aria-selected", host ? "false" : "true");
 }
 
 async function copyShareLink() {
@@ -3683,7 +3544,7 @@ async function copyShareLink() {
   // Auf dem Handy: natives Teilen-Menü (WhatsApp, SMS, ...), sonst kopieren.
   if (navigator.share && navigator.maxTouchPoints > 0) {
     try {
-      await navigator.share({ title: "Der Dümmste fliegt – Quiz-Show", text: `Spiel mit! Raum-Code: ${currentRoomCode}`, url });
+      await navigator.share({ title: "Der Dümmste fliegt", text: `Spiel mit! Raumcode: ${currentRoomCode}`, url });
       return;
     } catch (e) {
       if (e && e.name === "AbortError") return;
@@ -3700,17 +3561,6 @@ async function copyShareLink() {
   alert(copied
     ? "Einladungslink kopiert! Schick ihn deinen Mitspielern per WhatsApp, SMS o. Ä."
     : "Bitte den Link im Feld markieren und manuell kopieren.");
-}
-
-function downloadSelfHtml() {
-  const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-  const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "das-erbe-quiz.html";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
 }
 
 // Ersetzt HTML nur, wenn es sich geändert hat. Verhindert, dass Buttons bei
@@ -3771,7 +3621,7 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
   const label = document.getElementById(labelId);
   const empty = document.createElement("div");
   empty.className = "flag-empty hidden";
-  empty.textContent = "Kein Land gefunden 🤷";
+  empty.textContent = "Kein Land gefunden.";
 
   const items = FLAG_AVATARS.map(f => {
     const b = document.createElement("button");
@@ -3839,6 +3689,7 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
     if (GAME_MODES[savedMode]) selectedMode = savedMode;
   } catch (e) {}
   renderHomeModes();
+  renderSoundBtn();
   ttsRenderButton();
 
   const params = new URLSearchParams(window.location.search);
@@ -3847,11 +3698,12 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
     // Eingeladene Spieler landen direkt im Beitreten-Formular,
     // damit niemand versehentlich einen eigenen neuen Raum eröffnet.
     document.getElementById("joinCodeInput").value = roomParam;
-    document.getElementById("hostPanel").classList.add("hidden");
-    document.getElementById("showHostPanelBtn").classList.remove("hidden");
-    document.getElementById("joinPanelTitle").textContent = `🎉 Du wurdest eingeladen! Raum ${roomParam}`;
-    document.getElementById("joinPanelHint").innerHTML =
-      "Der Raum-Code ist schon eingetragen. Gib nur noch deinen Namen ein, wähle einen Avatar und tippe auf <strong>Raum beitreten</strong>.";
+    showHomeTab("join");
+    const inviteTitle = document.getElementById("joinPanelTitle");
+    inviteTitle.textContent = `Einladung in Raum ${roomParam}`;
+    inviteTitle.classList.remove("hidden");
+    document.getElementById("joinPanelHint").textContent =
+      "Der Raumcode ist schon eingetragen. Gib deinen Namen ein, wähl eine Flagge und tippe auf „Beitreten“.";
     setTimeout(() => document.getElementById("joinNameInput").focus(), 300);
   }
 

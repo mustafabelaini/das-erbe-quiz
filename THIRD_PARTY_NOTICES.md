@@ -11,3 +11,8 @@ https://github.com/talkjs/country-flag-emoji-polyfill
 The flag artwork in the font comes from Twemoji (https://github.com/twitter/twemoji),
 Copyright Twitter, Inc and other contributors, licensed under CC-BY 4.0:
 https://creativecommons.org/licenses/by/4.0/
+
+## Barlow and Barlow Condensed (fonts/*.woff2)
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow).
+Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+Files taken from the @fontsource/barlow and @fontsource/barlow-condensed packages.
