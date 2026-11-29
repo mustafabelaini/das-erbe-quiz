@@ -1137,26 +1137,22 @@ function toggleSound() {
 ============================================================================ */
 const TTS_SUPPORTED = typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 let ttsEnabled = null;      // null = Standard (Host an, Mitspieler aus), sonst Wahl des Nutzers
-let ttsVoiceName = "";      // "" = automatisch (männliche Stimme bevorzugt)
+let ttsVoiceName = "";      // "" = automatisch (natürlichste Stimme, bei Gleichstand männlich)
 let ttsLastKey = null;
 let ttsPrimed = false;
 try {
   const saved = localStorage.getItem("erbe_tts");
   if (saved === "1") ttsEnabled = true;
   if (saved === "0") ttsEnabled = false;
-  ttsVoiceName = localStorage.getItem("erbe_tts_voice") || "";
+  ttsVoiceName = localStorage.getItem("erbe_tts_voice2") || "";
 } catch (e) {}
 
-// Bekannte männliche deutsche Stimmen (Edge/Windows, Apple, Android …)
-const TTS_MALE_HINTS = [
-  [/conrad|killian|florian/i, 100],
-  [/stefan|markus|martin|yannick|jonas|bernd|viktor|klaus|ralf|male|männlich/i, 80],
-  [/\breed\b/i, 46],
-  [/\beddy\b/i, 44],
-  [/rocko/i, 42],
-  [/grandpa|opa/i, 40]
-];
-const TTS_FEMALE_HINTS = /anna|petra|helena|katja|hedda|amala|seraphina|marlene|vicki|sandy|shelley|grandma|female|weiblich|google deutsch/i;
+// Spaß- und Effektstimmen (bei Apple u. a. Eddy, Reed, Grandpa …) klingen nach Roboter:
+// werden nie automatisch gewählt und nur angeboten, wenn es sonst nichts gibt.
+const TTS_ROBOT = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph)\b/i;
+// Hochwertige Stimmen (Edge „Natural“, Apple „Premium/Erweitert“, Online-Stimmen …)
+const TTS_NATURAL = /natural|neural|premium|enhanced|erweitert|verbessert|siri|online/i;
+const TTS_MALE = /conrad|killian|florian|stefan|markus|martin|yannick|jonas|bernd|viktor|klaus|ralf|\bmale\b|männlich/i;
 
 function ttsOn() {
   if (!TTS_SUPPORTED || !soundEnabled) return false;
@@ -1168,15 +1164,22 @@ function ttsGermanVoices() {
   try { return speechSynthesis.getVoices().filter(v => /^de([-_]|$)/i.test(v.lang || "")); } catch (e) { return []; }
 }
 
-function ttsMaleScore(v) {
-  if (!v) return 0;
-  for (const [re, score] of TTS_MALE_HINTS) {
-    if (re.test(v.name)) return score + (/natural|premium|enhanced|neural|online/i.test(v.name) ? 10 : 0);
-  }
-  return TTS_FEMALE_HINTS.test(v.name) ? -10 : 0;
-}
+function ttsIsRobot(v) { return !!v && TTS_ROBOT.test(v.name); }
+function ttsIsMale(v) { return !!v && !ttsIsRobot(v) && TTS_MALE.test(v.name); }
+function ttsIsNatural(v) { return !!v && !ttsIsRobot(v) && (TTS_NATURAL.test(v.name) || /google/i.test(v.name) || v.localService === false); }
 
-function ttsIsMale(v) { return ttsMaleScore(v) > 0; }
+// Je natürlicher, desto besser – bei gleicher Qualität lieber eine Männerstimme.
+function ttsVoiceScore(v) {
+  if (!v) return -999;
+  if (ttsIsRobot(v)) return -100;
+  let s = 0;
+  if (TTS_NATURAL.test(v.name)) s += 100;
+  else if (/google/i.test(v.name)) s += 70;
+  else if (v.localService === false) s += 50;
+  if (ttsIsMale(v)) s += 20;
+  if (/de[-_]DE/i.test(v.lang)) s += 2;
+  return s;
+}
 
 function ttsPickVoice() {
   const voices = ttsGermanVoices();
@@ -1184,8 +1187,7 @@ function ttsPickVoice() {
     const chosen = voices.find(v => v.name === ttsVoiceName);
     if (chosen) return chosen;
   }
-  const rank = v => ttsMaleScore(v) + (/de[-_]DE/i.test(v.lang) ? 2 : 0);
-  return voices.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
+  return voices.slice().sort((a, b) => ttsVoiceScore(b) - ttsVoiceScore(a))[0] || null;
 }
 
 function ttsSpeak(text, rate) {
@@ -1194,10 +1196,8 @@ function ttsSpeak(text, rate) {
     const u = new SpeechSynthesisUtterance(text);
     const v = ttsPickVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "de-DE"; }
-    u.rate = rate || 1.05;
-    // Automatisch und keine männliche Stimme auf dem Gerät? Dann die vorhandene tiefer stellen.
-    const picked = !!ttsVoiceName && !!v && v.name === ttsVoiceName;
-    u.pitch = picked ? 1 : (ttsIsMale(v) ? 0.95 : 0.7);
+    u.rate = rate || 1.15;
+    u.pitch = 1; // nie künstlich verstellen – das klingt nach Roboter
     u.volume = 1;
     const busy = speechSynthesis.speaking || speechSynthesis.pending;
     speechSynthesis.cancel();
@@ -1229,10 +1229,6 @@ function ttsWord(w) {
   return s.charAt(0) + s.slice(1).toLowerCase();
 }
 
-function ttsOptions4(opts) {
-  return opts.map((o, i) => `${"ABCD"[i]}: ${o}.`).join(" ");
-}
-
 // Was gerade zu sehen ist und vorgelesen werden soll
 function ttsCurrent() {
   const g = gameState;
@@ -1240,31 +1236,27 @@ function ttsCurrent() {
   const p = g.phase;
   if (p === "ROUND1" && g.currentQuestion && g.currentQuestion.revealed === null) {
     const q = g.currentQuestion;
-    return { key: `r1|${g.turnPlayerId}|${q.q}`, text: `${q.q} ${ttsOptions4(q.opts)}` };
+    return { key: `r1|${g.turnPlayerId}|${q.q}`, text: q.q };
   }
   if (p === "DUEL_PLAY" && g.duel && g.duel.question) {
     const q = g.duel.question;
-    return { key: `duel|${g.duel.activeId}|${q.q}`, text: `${q.q} ${ttsOptions4(q.opts)}`, rate: 1.12 };
+    return { key: `duel|${g.duel.activeId}|${q.q}`, text: q.q, rate: 1.2 };
   }
   if (p === "SEMIFINAL" && g.semi && g.semi.activeCatIdx !== null && g.semi.revealed === null) {
     const c = SEMIFINAL_CATEGORIES[g.semi.activeCatIdx];
-    return { key: `semi|${g.semi.activeCatIdx}|${g.semi.answeringId}`, text: `${g.semi.stealAttempted ? "Abstauber-Chance! " : ""}${c.q} ${ttsOptions4(c.opts)}` };
-  }
-  if (p === "FINALE_PAIRS" && g.finale && g.finale.set.pairs[g.finale.step]) {
-    const pair = g.finale.set.pairs[g.finale.step];
-    return { key: `pair|${g.code}|${g.finale.step}|${pair.left}`, text: `${ttsWord(pair.left)} oder ${ttsWord(pair.right)}?` };
+    return { key: `semi|${g.semi.activeCatIdx}|${g.semi.answeringId}`, text: c.q };
   }
   if (p === "FINALE_GUESS" && g.finale) {
     const words = g.finale.choices.map(c => ttsWord(c.word)).join(", ");
-    return { key: `guess|${g.code}|${words}`, text: `Die fünf Hinweise lauten: ${words}. Welches Wort verbindet sie?` };
+    return { key: `guess|${g.code}|${words}`, text: `${words}. Welches Wort verbindet sie?` };
   }
   if (p === "AV_PLAY" && g.av && g.av.run && g.av.run.status === "RUN") {
     const r = g.av.run;
-    return { key: `av|${r.playerId}|${r.token}`, text: `${r.q.q} ${r.q.opts[0]} oder ${r.q.opts[1]}?`, rate: 1.15 };
+    return { key: `av|${r.playerId}|${r.token}`, text: r.q.q, rate: 1.2 };
   }
   if (p === "AV_DM" && g.av && g.av.dm && g.av.dm.q && !g.av.dm.reveal) {
     const dm = g.av.dm;
-    return { key: `dm|${dm.token}`, text: `${dm.q.q} ${dm.q.opts[0]} oder ${dm.q.opts[1]}?`, rate: 1.12 };
+    return { key: `dm|${dm.token}`, text: dm.q.q, rate: 1.2 };
   }
   return null;
 }
@@ -1309,7 +1301,9 @@ function ttsRenderPanel() {
     return;
   }
   toggle.checked = ttsOn();
-  const voices = ttsGermanVoices();
+  const all = ttsGermanVoices();
+  const good = all.filter(v => !ttsIsRobot(v));
+  const voices = (good.length ? good : all).slice().sort((a, b) => ttsVoiceScore(b) - ttsVoiceScore(a));
   const auto = ttsPickVoice();
   const options = [`<option value="">Automatisch${auto ? ` (${escapeHtml(auto.name)})` : ""}</option>`]
     .concat(voices.map(v => `<option value="${escapeHtml(v.name)}">${ttsIsMale(v) ? "♂ " : ""}${escapeHtml(v.name)}${/de[-_]DE/i.test(v.lang) ? "" : ` (${escapeHtml(v.lang)})`}</option>`));
@@ -1317,12 +1311,12 @@ function ttsRenderPanel() {
   select.value = voices.some(v => v.name === ttsVoiceName) ? ttsVoiceName : "";
   if (!voices.length) {
     hint.textContent = "Keine deutsche Stimme gefunden – es wird die Standardstimme benutzt.";
-  } else if (!voices.some(ttsIsMale)) {
-    hint.textContent = "Auf diesem Gerät gibt es keine männliche deutsche Stimme, deshalb wird die vorhandene tiefer gestellt. Tipp: In den Bedienungshilfen deines Geräts unter „Gesprochene Inhalte“ → Stimmen → Deutsch eine männliche Stimme (z. B. Martin) laden.";
-  } else if (!voices.some(v => ttsMaleScore(v) >= 80)) {
-    hint.textContent = "Mit ♂ markierte Stimmen sind männlich. Tipp: Natürlicher klingende Männerstimmen (z. B. Martin oder Yannick) kannst du in den Bedienungshilfen deines Geräts unter „Gesprochene Inhalte“ → Stimmen → Deutsch kostenlos laden – danach hier auswählen.";
+  } else if (!voices.some(ttsIsNatural)) {
+    hint.textContent = "Dieses Gerät hat nur einfache Stimmen. Viel natürlicher klingt eine kostenlose „Premium“- oder „Erweitert“-Stimme, z. B. Yannick: "
+      + "Mac: Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme → Stimmen verwalten → Deutsch. "
+      + "iPhone: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch. Danach die Seite neu laden.";
   } else {
-    hint.textContent = "Die Stimme liest jede Frage mit den Antworten vor. Mit ♂ markierte Stimmen sind männlich.";
+    hint.textContent = "Es wird nur die Frage vorgelesen. Mit ♂ markierte Stimmen sind männlich.";
   }
 }
 
@@ -1338,14 +1332,14 @@ function ttsSetEnabled(on) {
 
 function ttsSetVoice(name) {
   ttsVoiceName = name || "";
-  try { localStorage.setItem("erbe_tts_voice", ttsVoiceName); } catch (e) {}
+  try { localStorage.setItem("erbe_tts_voice2", ttsVoiceName); } catch (e) {}
   ttsTest();
 }
 
 function ttsTest() {
   if (!TTS_SUPPORTED) return;
   ttsPrimed = true;
-  ttsSpeak("Willkommen bei Der Dümmste fliegt! Ich lese euch die Fragen vor.");
+  ttsSpeak("Willkommen bei Der Dümmste fliegt! Wie heißt die Hauptstadt von Italien?");
 }
 
 if (TTS_SUPPORTED) {
