@@ -952,6 +952,7 @@
   </div>
 </div>
 
+<script src="fragen.js"></script>
 <script>
 /* ============================================================================
    1. AUDIO ENGINE (WEB AUDIO API)
@@ -1243,7 +1244,7 @@ function ttsCurrent() {
     return { key: `duel|${g.duel.activeId}|${q.q}`, text: q.q, rate: 1.2 };
   }
   if (p === "SEMIFINAL" && g.semi && g.semi.activeCatIdx !== null && g.semi.revealed === null) {
-    const c = SEMIFINAL_CATEGORIES[g.semi.activeCatIdx];
+    const c = g.semi.cats[g.semi.activeCatIdx];
     return { key: `semi|${g.semi.activeCatIdx}|${g.semi.answeringId}`, text: c.q };
   }
   if (p === "FINALE_GUESS" && g.finale) {
@@ -1397,14 +1398,91 @@ const QUESTIONS_DB = [
   { cat: "Geografie", q: "Welches Meer liegt zwischen Italien und Kroatien?", opts: ["Tyrrhenisches Meer", "Adriatisches Meer", "Ionisches Meer", "Ägäisches Meer"], ans: 1 }
 ];
 
-const SEMIFINAL_CATEGORIES = [
-  { title: "Italien & Kultur", value: 5000, q: "Welche italienische Stadt ist berühmt für ihre Kanäle und Gondeln?", opts: ["Mailand", "Venedig", "Turin", "Neapel"], ans: 1 },
-  { title: "Weltgeografie", value: 10000, q: "Welcher ist der längste Fluss Afrikas?", opts: ["Kongo", "Niger", "Nil", "Sambesi"], ans: 2 },
-  { title: "Kino & Legenden", value: 15000, q: "Wer spielte die Hauptrolle in 'Forrest Gump'?", opts: ["Tom Hanks", "Brad Pitt", "Tom Cruise", "Matt Damon"], ans: 0 },
-  { title: "Wissen & Natur", value: 20000, q: "Bei wie viel Grad Celsius kocht reines Wasser auf Meereshöhe?", opts: ["80 °C", "90 °C", "100 °C", "120 °C"], ans: 2 },
-  { title: "Weltgeschichte", value: 25000, q: "Welches antike Bauwerk steht im Zentrum von Rom?", opts: ["Parthenon", "Kolosseum", "Hagia Sophia", "Alhambra"], ans: 1 },
-  { title: "Meisterfrage", value: 30000, q: "Wie viele Tage hat ein Schaltjahr?", opts: ["364", "365", "366", "367"], ans: 2 }
-];
+// Halbfinale: 6 Felder, Kategorie und Frage werden pro Spiel frisch gezogen
+const SEMIFINAL_VALUES = [5000, 10000, 15000, 20000, 25000, 30000];
+
+// Fragen aus fragen.js dazunehmen: [Kategorie, Frage, richtig, falsch, falsch, falsch]
+const CAT_ALIAS = { "Kulinarik": "Essen & Trinken", "Film": "Kino & TV", "Film & Fernsehen": "Kino & TV", "Astronomie": "Weltraum", "Biologie": "Natur", "Kunst & Literatur": "Kunst", "Sprache & Redensarten": "Sprache" };
+QUESTIONS_DB.push(
+  { cat: "Geografie", q: "Welche italienische Stadt ist berühmt für ihre Kanäle und Gondeln?", opts: ["Mailand", "Venedig", "Turin", "Neapel"], ans: 1 },
+  { cat: "Geografie", q: "Welcher ist der längste Fluss Afrikas?", opts: ["Kongo", "Niger", "Nil", "Sambesi"], ans: 2 },
+  { cat: "Kino & TV", q: "Wer spielte die Hauptrolle in 'Forrest Gump'?", opts: ["Tom Hanks", "Brad Pitt", "Tom Cruise", "Matt Damon"], ans: 0 },
+  { cat: "Wissenschaft", q: "Bei wie viel Grad Celsius kocht reines Wasser auf Meereshöhe?", opts: ["80 °C", "90 °C", "100 °C", "120 °C"], ans: 2 },
+  { cat: "Geschichte", q: "Welches antike Bauwerk steht im Zentrum von Rom?", opts: ["Parthenon", "Kolosseum", "Hagia Sophia", "Alhambra"], ans: 1 },
+  { cat: "Allgemeinwissen", q: "Wie viele Tage hat ein Schaltjahr?", opts: ["364", "365", "366", "367"], ans: 2 },
+  ...((typeof window !== "undefined" && window.FRAGEN_EREDITA) || []).map(r => ({ cat: r[0], q: r[1], opts: r.slice(2), ans: 0 }))
+);
+QUESTIONS_DB.forEach(e => { if (CAT_ALIAS[e.cat]) e.cat = CAT_ALIAS[e.cat]; });
+
+/* ----------------------------------------------------------------------------
+   Keine Wiederholungen: Das Gerät des Gastgebers merkt sich dauerhaft, welche
+   Fragen schon dran waren. Erst wenn alle durch sind, geht es von vorn los.
+---------------------------------------------------------------------------- */
+const SEEN_KEY = "erbe_seen_v1";
+let seenStore = null;
+const qGameUsed = {};           // Fragen des laufenden Spiels (nur beim Host)
+const qIdCache = new WeakMap();
+
+function qId(text) {
+  let h = 0x811c9dc5;
+  const t = String(text || "").toLowerCase().replace(/\s+/g, " ").trim();
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}
+
+function qIdOf(entry, textOf) {
+  let id = qIdCache.get(entry);
+  if (!id) { id = qId(textOf(entry)); qIdCache.set(entry, id); }
+  return id;
+}
+
+function seenLoad() {
+  if (seenStore) return seenStore;
+  try { seenStore = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") || {}; } catch (e) { seenStore = {}; }
+  return seenStore;
+}
+
+function seenSave() {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(seenStore)); } catch (e) {}
+}
+
+function qResetGame() {
+  for (const k in qGameUsed) delete qGameUsed[k];
+}
+
+// Zieht zufällig einen noch nie gestellten Eintrag. accept (optional) schränkt weiter ein;
+// findet sich damit nichts, kommt null zurück und der Aufrufer versucht es ohne.
+function drawUnseen(kind, list, textOf, accept) {
+  if (!list.length) return null;
+  const store = seenLoad();
+  const seen = new Set(store[kind] || []);
+  const used = qGameUsed[kind] || (qGameUsed[kind] = new Set());
+  const idOf = e => qIdOf(e, textOf);
+  let pool = list.filter(e => (!accept || accept(e)) && !seen.has(idOf(e)) && !used.has(idOf(e)));
+  if (!pool.length) {
+    if (accept) return null;
+    // Alles schon einmal dran gewesen: Gedächtnis leeren, nur die Fragen dieses Spiels bleiben gesperrt
+    store[kind] = [];
+    pool = list.filter(e => !used.has(idOf(e)));
+    if (!pool.length) pool = list.slice();
+  }
+  const entry = pool[Math.floor(Math.random() * pool.length)];
+  const id = idOf(entry);
+  used.add(id);
+  (store[kind] = store[kind] || []).push(id);
+  seenSave();
+  return entry;
+}
+
+// Antworten mischen; reine Zahlen/Jahre stehen der Größe nach
+function prepEredita(e) {
+  const correct = e.opts[e.ans];
+  const num = o => parseFloat(String(o).replace(/\./g, "").replace(",", "."));
+  const allNumeric = e.opts.every(o => /^-?\d[\d.,]*(\s|$)/.test(String(o)));
+  const opts = allNumeric ? e.opts.slice().sort((a, b) => num(a) - num(b)) : avShuffle(e.opts);
+  return { cat: e.cat, q: e.q, opts, ans: opts.indexOf(correct), revealed: null };
+}
+
 
 const GHIGLIOTTINA_SETS = [
   {
@@ -1454,6 +1532,8 @@ const GHIGLIOTTINA_SETS = [
 ];
 
 /* Alle Länder-Flaggen als Avatare (ISO 3166-1 + Kosovo, England, Schottland, Wales) */
+GHIGLIOTTINA_SETS.push(...((typeof window !== "undefined" && window.FRAGEN_FINALE) || []));
+
 const COUNTRIES = [
   ["AF","Afghanistan"],["EG","Ägypten"],["AX","Ålandinseln"],["AL","Albanien"],["DZ","Algerien"],
   ["AS","Amerikanisch-Samoa"],["VI","Amerikanische Jungferninseln"],["UM","Amerikanische Überseeinseln"],
@@ -1677,7 +1757,6 @@ function createInitialState(code, hostPlayer, spectatorOnly) {
     phase: "LOBBY",
     mode: selectedMode,
     players: spectatorOnly ? [] : [hostPlayer],
-    usedQuestions: [],
     currentQuestion: null,
     turnPlayerId: null,
     timerLeft: 15,
@@ -1885,13 +1964,9 @@ function removePlayer(pid) {
 /* ============================================================================
    7. HOST GAME ENGINE
 ============================================================================ */
-function pickFreshQuestion() {
-  const available = QUESTIONS_DB.map((_, idx) => idx).filter(i => !gameState.usedQuestions.includes(i));
-  const pool = available.length > 0 ? available : QUESTIONS_DB.map((_, idx) => idx);
-  if (available.length === 0) gameState.usedQuestions = [];
-  const chosenIdx = pool[Math.floor(Math.random() * pool.length)];
-  gameState.usedQuestions.push(chosenIdx);
-  return { ...QUESTIONS_DB[chosenIdx], revealed: null };
+function pickFreshQuestion(accept) {
+  const e = drawUnseen("e", QUESTIONS_DB, x => x.q, accept) || (accept ? null : QUESTIONS_DB[0]);
+  return e ? prepEredita(e) : null;
 }
 
 function startGame() {
@@ -1901,6 +1976,7 @@ function startGame() {
     alert(`Ihr braucht mindestens ${minPlayers} Spieler. Du kannst Bots hinzufügen.`);
     return;
   }
+  qResetGame();
   if (gameState.mode === "AVANTI") {
     avStart();
     return;
@@ -2089,12 +2165,25 @@ function startSemifinal() {
     p2Id: top2[1].id,
     turnId: top2[0].id,
     answeringId: top2[0].id,
+    cats: semiBuildBoard(),
     usedCats: [],
     activeCatIdx: null,
     stealAttempted: false,
     revealed: null
   };
   broadcastState();
+}
+
+// 6 Fragen aus 6 verschiedenen Kategorien (wenn möglich)
+function semiBuildBoard() {
+  const cats = [];
+  const taken = new Set();
+  SEMIFINAL_VALUES.forEach(value => {
+    const q = pickFreshQuestion(e => !taken.has(e.cat)) || pickFreshQuestion();
+    taken.add(q.cat);
+    cats.push({ title: q.cat, value, q: q.q, opts: q.opts, ans: q.ans });
+  });
+  return cats;
 }
 
 function handleSemiPickCategory(catIdx) {
@@ -2109,7 +2198,7 @@ function handleSemiPickCategory(catIdx) {
 
 function handleSemiAnswer(choiceIdx) {
   const s = gameState.semi;
-  const cat = SEMIFINAL_CATEGORIES[s.activeCatIdx];
+  const cat = s.cats[s.activeCatIdx];
   const activePlayer = gameState.players.find(p => p.id === s.answeringId);
   const otherId = s.answeringId === s.p1Id ? s.p2Id : s.p1Id;
 
@@ -2138,7 +2227,7 @@ function advanceSemifinalBoard() {
   s.activeCatIdx = null;
   s.revealed = null;
 
-  if (s.usedCats.length >= SEMIFINAL_CATEGORIES.length) {
+  if (s.usedCats.length >= s.cats.length) {
     const p1 = gameState.players.find(p => p.id === s.p1Id);
     const p2 = gameState.players.find(p => p.id === s.p2Id);
     const winner = p1.score >= p2.score ? p1 : p2;
@@ -2158,7 +2247,7 @@ function advanceSemifinalBoard() {
    9. FINALE: LA GHIGLIOTTINA
 ============================================================================ */
 function startFinale(finalist) {
-  const set = GHIGLIOTTINA_SETS[Math.floor(Math.random() * GHIGLIOTTINA_SETS.length)];
+  const set = drawUnseen("g", GHIGLIOTTINA_SETS, x => x.solution + "|" + x.pairs.map(pp => pp.left + pp.right).join(""));
   gameState.phase = "FINALE_PAIRS";
   gameState.finale = {
     finalistId: finalist.id,
@@ -2199,7 +2288,13 @@ function evaluateFinalWord(rawWord) {
   const f = gameState.finale;
   const cleaned = (rawWord || "").trim().toUpperCase();
   f.submittedWord = cleaned || "(nichts)";
-  f.won = f.set.aliases.includes(cleaned);
+  // Großschreibung, Umlaute (AE/OE/UE), ß und Artikel spielen keine Rolle
+  const norm = w => String(w || "").toUpperCase()
+    .replace(/Ä/g, "AE").replace(/Ö/g, "OE").replace(/Ü/g, "UE").replace(/ß/g, "SS")
+    .replace(/^\s*(DER|DIE|DAS|DEN|DEM|EIN|EINE)\s+/, "")
+    .replace(/[^A-Z]/g, "");
+  const guess = norm(cleaned);
+  f.won = guess.length > 0 && [f.set.solution, ...(f.set.aliases || [])].some(a => norm(a) === guess);
   gameState.phase = "FINALE_RESULT";
   emitSfx(f.won ? "fanfare" : "wrong");
   broadcastState();
@@ -2534,14 +2629,16 @@ function renderLobbyMode() {
 /* ============================================================================
    9d. AVANTI UN ALTRO! – 21 FALSCHE ANTWORTEN (Spiellogik, nur beim Host)
 ============================================================================ */
-const AV_POOL = [...AV_FINAL_Q, ...AV_SINGLE, ...AV_IETTATORE, ...AV_CATEGORIES.flatMap(c => c.qs)];
+const AV_POOL = [
+  ...AV_FINAL_Q, ...AV_SINGLE, ...AV_IETTATORE, ...AV_CATEGORIES.flatMap(c => c.qs),
+  // aus fragen.js: [Kategorie, Frage, richtig, falsch]
+  ...((typeof window !== "undefined" && window.FRAGEN_AVANTI) || []).map(r => [r[1], r[2], r[3]])
+];
 const AV_TARGET = 21;      // so viele falsche Antworten am Stück
 const AV_TIME = 90;       // Sekunden pro Spieler
 const AV_IDLE = 20;        // ohne Antwort endet der Zug (z. B. Handy weg / Verbindung weg)
 const AV_DM_MAX_ROUNDS = 30;
 
-let avPool = [];
-let avPoolPos = 0;
 let avRunQs = []; // die festen 21 Fragen des Spielers, der gerade dran ist (nur beim Host)
 
 function avShuffle(arr) {
@@ -2561,11 +2658,7 @@ function avPrep(entry) {
 }
 
 function avNextQuestion() {
-  if (avPoolPos >= avPool.length) {
-    avPool = avShuffle(AV_POOL.map((_, i) => i));
-    avPoolPos = 0;
-  }
-  return avPrep(AV_POOL[avPool[avPoolPos++]]);
+  return avPrep(drawUnseen("a", AV_POOL, x => x[0]) || AV_POOL[0]);
 }
 
 function avPlayer(id) { return gameState.players.find(p => p.id === id); }
@@ -2584,8 +2677,6 @@ function avFlash(title, sub, kind) {
 function avStart() {
   const players = gameState.players;
   players.forEach(p => { p.score = 0; p.strikes = 0; p.alive = true; });
-  avPool = [];
-  avPoolPos = 0;
   const order = avShuffle(players.map(p => p.id));
   const results = {};
   order.forEach(id => { results[id] = { best: 0, done: false, time: null, restarts: 0, status: "WAIT" }; });
@@ -3151,13 +3242,13 @@ function startHostLoop() {
       if (s.activeCatIdx === null) {
         const turnP = gameState.players.find(p => p.id === s.turnId);
         if (turnP && turnP.isBot) {
-          const open = SEMIFINAL_CATEGORIES.map((_, i) => i).filter(i => !s.usedCats.includes(i));
+          const open = s.cats.map((_, i) => i).filter(i => !s.usedCats.includes(i));
           if (open.length > 0) handleSemiPickCategory(open[0]);
         }
       } else if (s.revealed === null) {
         const ansP = gameState.players.find(p => p.id === s.answeringId);
         if (ansP && ansP.isBot && Math.random() < 0.4) {
-          const cat = SEMIFINAL_CATEGORIES[s.activeCatIdx];
+          const cat = s.cats[s.activeCatIdx];
           handleSemiAnswer(Math.random() < 0.65 ? cat.ans : (cat.ans + 1) % 4);
         }
       }
@@ -3395,7 +3486,7 @@ function renderSemifinal() {
     boardWrap.classList.remove("hidden");
     qWrap.classList.add("hidden");
     const canPick = s.turnId === MY_ID;
-    setHtml(document.getElementById("semiCatGrid"), SEMIFINAL_CATEGORIES.map((c, idx) => {
+    setHtml(document.getElementById("semiCatGrid"), s.cats.map((c, idx) => {
       const used = s.usedCats.includes(idx);
       return `
         <button type="button" class="cat-card ${used ? "used" : ""}" ${canPick && !used ? `onclick="sendAction({type:'SEMI_PICK_CAT', playerId:MY_ID, catIdx:${idx}})"` : "disabled"}>
@@ -3407,7 +3498,7 @@ function renderSemifinal() {
   } else {
     boardWrap.classList.add("hidden");
     qWrap.classList.remove("hidden");
-    const cat = SEMIFINAL_CATEGORIES[s.activeCatIdx];
+    const cat = s.cats[s.activeCatIdx];
     setHtml(document.getElementById("semiQBanner"), `<span>${escapeHtml(cat.title)}${s.stealAttempted ? ": jetzt darf der Gegner" : ""}</span><span>${cat.value.toLocaleString("de-DE")} €</span>`);
     document.getElementById("semiQuestionText").textContent = cat.q;
     const canAns = s.answeringId === MY_ID && s.revealed === null;
