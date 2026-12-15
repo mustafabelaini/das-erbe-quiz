@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personalmanagement Grundkurs 1</title>
+<meta name="description" content="Übungsklausur mit Mehrfachauswahl zu den Folien 1–67 der Vorlesung Personalmanagement. Inoffizielles Lernmaterial.">
+<style>
+:root{
+  --ink:#1d1d1f; --ink-2:#444; --ink-3:#6a6a6a;
+  --bg:#f1f2f4; --panel:#fff; --head:#f6f7f8;
+  --line:#cdd1d6; --line-2:#aab0b8;
+  --blue:#1f4e8c; --blue-d:#173b6a; --blue-t:#e7edf5;
+  --ok:#1b6e35; --ok-t:#e5f2e9; --warn:#855400; --warn-t:#fbf1d8; --bad:#a52121; --bad-t:#f9e6e6;
+  --focus:#0b57d0;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+button{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:0;background:#000;color:#fff;padding:.5rem .8rem;z-index:100}
+.skip:focus{left:0}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* ---------- Kopf ---------- */
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;padding:.8rem 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.top h1{font-size:1.3rem;font-weight:600;line-height:1.25}
+.top p{font-size:.85rem;color:var(--ink-3);margin-top:.1rem}
+
+.btn{display:inline-block;border:1px solid var(--line-2);background:var(--panel);color:var(--ink);padding:.45rem .95rem;border-radius:3px;cursor:pointer;line-height:1.3}
+.btn:hover{background:var(--head);border-color:var(--ink-3)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue-d);border-color:var(--blue-d)}
+.btn.small{padding:.25rem .65rem;font-size:.88rem}
+.btn[aria-pressed="true"]{background:var(--blue-t);border-color:var(--blue);color:var(--blue-d)}
+
+/* ---------- Layout ---------- */
+.shell{max-width:1180px;margin:0 auto;padding:1.25rem 1.25rem 0;display:grid;grid-template-columns:250px minmax(0,1fr);gap:1.5rem;align-items:start}
+.side{position:sticky;top:1rem;max-height:calc(100vh - 5.5rem);overflow:auto;scrollbar-width:thin}
+.content{min-width:0;padding-bottom:6rem}
+.sec{background:var(--panel);border:1px solid var(--line);margin-bottom:1rem}
+.sec>h2,.sec summary{display:block;margin:0;padding:.55rem .8rem;font-size:.92rem;font-weight:600;background:var(--head);border-bottom:1px solid var(--line)}
+.sec details:not([open])>summary{border-bottom:0}
+.sec summary{cursor:pointer}
+.scopes{display:block}
+.scope{display:grid;grid-template-columns:1fr auto;gap:0 .6rem;align-items:baseline;width:100%;text-align:left;cursor:pointer;
+  background:transparent;border:0;border-bottom:1px solid var(--line);padding:.5rem .8rem}
+.scope:last-child{border-bottom:0}
+.scope:hover{background:var(--head)}
+.scope .t{font-size:.95rem}
+.scope .m{grid-column:1;font-size:.78rem;color:var(--ink-3)}
+.scope .c{grid-row:1;grid-column:2;font-size:.88rem;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.scope[aria-pressed="true"]{background:var(--blue-t);box-shadow:inset 3px 0 0 var(--blue)}
+.scope[aria-pressed="true"] .t{font-weight:600}
+.mini{padding:.6rem .8rem;border-top:1px solid var(--line)}
+.nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.1rem,1fr));gap:.3rem;padding:.7rem .8rem .4rem}
+.nb{height:2rem;border:1px solid var(--line-2);background:var(--panel);font-size:.85rem;cursor:pointer;padding:0;border-radius:2px;font-variant-numeric:tabular-nums}
+.nb:hover{border-color:var(--ink)}
+.nb.a{background:var(--blue-t);border-color:var(--blue);color:var(--blue-d)}
+.nb.ok{background:var(--ok-t);border-color:var(--ok);color:var(--ok)}
+.nb.partial{background:var(--warn-t);border-color:var(--warn);color:var(--warn)}
+.nb.bad{background:var(--bad-t);border-color:var(--bad);color:var(--bad)}
+.nb.none{background:var(--panel);border-color:var(--bad);border-style:dashed;color:var(--bad)}
+.nb.dim{opacity:.35}
+.legend{display:flex;flex-wrap:wrap;gap:.2rem .9rem;padding:.2rem .8rem .7rem;font-size:.78rem;color:var(--ink-3)}
+.legend i{display:inline-block;width:.75rem;height:.75rem;margin-right:.3rem;vertical-align:-.08rem;border:1px solid var(--line-2);background:var(--panel)}
+.legend i.a{background:var(--blue-t);border-color:var(--blue)}
+.legend i.ok{background:var(--ok-t);border-color:var(--ok)}
+.legend i.partial{background:var(--warn-t);border-color:var(--warn)}
+.legend i.bad{background:var(--bad-t);border-color:var(--bad)}
+.legend i.none{border-color:var(--bad);border-style:dashed}
+.sw{display:flex;align-items:center;gap:.55rem;padding:.6rem .8rem;cursor:pointer;font-size:.95rem}
+.sw input{width:1.05rem;height:1.05rem;margin:0;accent-color:var(--blue)}
+
+/* ---------- Hinweise / Ergebnis ---------- */
+.info{background:var(--panel);border:1px solid var(--line);margin-bottom:1rem}
+.info>summary{cursor:pointer;padding:.6rem .9rem;font-weight:600;background:var(--head)}
+.info[open]>summary{border-bottom:1px solid var(--line)}
+.info .body{padding:.7rem .9rem .9rem;color:var(--ink-2);font-size:.93rem}
+.info ul{margin:.2rem 0 .8rem;padding-left:1.2rem}
+.info li{margin:.25rem 0}
+.scale{display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:.15rem 1rem;font-size:.88rem;margin:.3rem 0 .8rem}
+
+.result{background:var(--panel);border:1px solid var(--line-2);margin-bottom:1.25rem;scroll-margin-top:1rem}
+.result .rhead{padding:.6rem .9rem;background:var(--head);border-bottom:1px solid var(--line);font-weight:600}
+.result .rbody{padding:1rem .9rem}
+.res-main h2{font-size:1.6rem;font-weight:600;line-height:1.25}
+.res-main h2 .st{font-size:1rem;font-weight:600;margin-left:.4rem}
+.res-main h2 .st.pass{color:var(--ok)} .res-main h2 .st.fail{color:var(--bad)}
+.res-main .pts{margin-top:.2rem;color:var(--ink-2)}
+.tiles{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;margin:.9rem 0 0}
+.tile-s{font-size:.95rem;color:var(--ink-2)}
+.tile-s b{font-size:1.15rem;font-weight:600;margin-right:.3rem}
+.tile-s.ok b{color:var(--ok)} .tile-s.partial b{color:var(--warn)} .tile-s.bad b{color:var(--bad)}
+.res-topics{margin-top:1.1rem;padding-top:.9rem;border-top:1px solid var(--line)}
+.res-topics h3{font-size:.95rem;font-weight:600;margin-bottom:.5rem}
+.rt{display:grid;grid-template-columns:minmax(0,14rem) 1fr 8.5rem;gap:.8rem;align-items:center;margin:.3rem 0;font-size:.93rem}
+.rt .bar{height:.6rem;background:#e3e6ea}
+.rt .bar i{display:block;height:100%;background:var(--blue)}
+.rt .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+.res-note{margin-top:.9rem;font-size:.85rem;color:var(--ink-3)}
+.res-note details{margin-top:.5rem}
+.res-note summary{cursor:pointer;color:var(--ink-2)}
+.res-note code{display:block;margin-top:.4rem;padding:.5rem .7rem;background:var(--head);border:1px solid var(--line);font:.88rem/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-x:auto}
+
+/* ---------- Fragen ---------- */
+.card{display:grid;grid-template-columns:11rem minmax(0,1fr);background:var(--panel);border:1px solid var(--line);margin:0 0 1rem;scroll-margin-top:1rem}
+.qinfo{background:var(--head);border-right:1px solid var(--line);padding:.8rem .9rem;font-size:.88rem;color:var(--ink-2)}
+.qlab{font-size:.95rem}
+.num{font-size:1.25rem;font-weight:700;color:var(--ink)}
+.qstat{margin-top:.5rem;font-weight:600}
+.qpts{margin-top:.1rem}
+.qtopic{margin-top:.6rem;font-size:.82rem;color:var(--ink-3);line-height:1.35}
+.card.s-ok .qinfo{background:var(--ok-t)} .card.s-ok .qstat{color:var(--ok)}
+.card.s-partial .qinfo{background:var(--warn-t)} .card.s-partial .qstat{color:var(--warn)}
+.card.s-bad .qinfo,.card.s-none .qinfo{background:var(--bad-t)} .card.s-bad .qstat,.card.s-none .qstat{color:var(--bad)}
+.qmain{padding:.9rem 1rem 1rem;min-width:0}
+.qtext{font-size:1.02rem;font-weight:600;line-height:1.45;margin:0 0 .25rem}
+.hint{font-size:.82rem;color:var(--ink-3);margin-bottom:.6rem}
+.opts{display:block}
+.opt{display:flex;align-items:flex-start;gap:.6rem;padding:.4rem .5rem;margin:0 0 .1rem;cursor:pointer;border:1px solid transparent}
+.opt:hover{background:var(--head)}
+.opt input{flex:none;width:1.1rem;height:1.1rem;margin:.22rem 0 0;accent-color:var(--blue);cursor:pointer}
+.opt .ltr{flex:none;width:1.1rem;color:var(--ink-3)}
+.otext{flex:1;min-width:0}
+.tag{flex:none;font-size:.82rem;font-weight:600;margin-left:.6rem;padding-top:.1rem}
+.opt.locked{cursor:default}
+.opt.locked:hover{background:transparent}
+.opt.locked input{cursor:default}
+.opt.is-ok{background:var(--ok-t);border-color:#a9d1b6} .opt.is-ok .tag{color:var(--ok)}
+.opt.is-bad{background:var(--bad-t);border-color:#e3b2b2} .opt.is-bad .tag{color:var(--bad)}
+.opt.is-miss{background:var(--warn-t);border-color:#e0c987;border-style:dashed} .opt.is-miss .tag{color:var(--warn)}
+.fb{margin-top:.8rem;padding:.65rem .8rem;font-size:.93rem;background:var(--head);border:1px solid var(--line)}
+.fb b{font-weight:600}
+.fb .src{display:block;margin-top:.3rem;font-size:.82rem;color:var(--ink-3)}
+.empty{padding:1.6rem 1rem;text-align:center;color:var(--ink-2);background:var(--panel);border:1px solid var(--line)}
+
+/* ---------- Leiste unten ---------- */
+.actions{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line-2)}
+.actions-in{max-width:1180px;margin:0 auto;padding:.6rem 1.25rem;display:flex;align-items:center;gap:1rem;justify-content:space-between}
+.prog{flex:1;min-width:0}
+.prog .tx{font-size:.9rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.prog .tx b{color:var(--ink)}
+.prog .pb{height:.35rem;background:#e3e6ea;margin-top:.3rem;max-width:24rem}
+.prog .pb i{display:block;height:100%;background:var(--blue)}
+.abtns{display:flex;gap:.5rem;flex:none}
+
+/* ---------- Dialog ---------- */
+.mback{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:90;padding:1rem}
+.modal{background:var(--panel);border:1px solid var(--line-2);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:1.1rem 1.2rem;max-width:26rem;width:100%}
+.modal h2{font-size:1.1rem;font-weight:600;margin-bottom:.4rem}
+.modal p{color:var(--ink-2);margin-bottom:1rem}
+.modal .mb{display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap}
+
+noscript{display:block;max-width:40rem;margin:2rem auto;padding:1rem;background:var(--warn-t);border:1px solid var(--warn)}
+
+/* ---------- Schmale Bildschirme ---------- */
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:0;padding-top:.8rem}
+  .side{position:static;max-height:none;overflow:visible;min-width:0}
+  .scopes{display:flex;overflow-x:auto;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+  .scope{flex:none;width:auto;display:flex;gap:.4rem;border-bottom:0;border-right:1px solid var(--line);white-space:nowrap;box-shadow:none}
+  .scope .m{display:none}
+  .scope[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--blue)}
+  .rt{grid-template-columns:1fr auto;gap:.2rem .6rem}
+  .rt .bar{grid-column:1/-1;grid-row:2}
+  .top-in .btn{display:none}
+}
+@media (max-width:640px){
+  .top h1{font-size:1.1rem}
+  .top p{font-size:.78rem}
+  .card{grid-template-columns:minmax(0,1fr)}
+  .qinfo{border-right:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .8rem}
+  .qstat,.qpts,.qtopic{margin-top:0}
+  .qtopic{flex-basis:100%}
+  .qmain{padding:.75rem .75rem .85rem}
+  .opt{flex-wrap:wrap}
+  .tag{flex-basis:100%;margin:-.1rem 0 0 1.7rem;padding-top:0}
+  .actions-in{flex-direction:column;align-items:stretch;gap:.35rem;padding:.45rem 1rem .55rem}
+  .prog .tx{font-size:.82rem}
+  .abtns .btn{flex:1}
+  .content{padding-bottom:8.5rem}
+}
+
+@media print{
+  body{background:#fff;font-size:11pt}
+  .top .btn,.side,.actions,.info,.mback,.skip{display:none!important}
+  .shell{display:block;padding:0}
+  .content{padding-bottom:0}
+  .card,.result{break-inside:avoid}
+  .qinfo,.opt,.fb,.rt .bar i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#fragen">Zum Fragenbereich springen</a>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1>Personalmanagement Grundkurs 1</h1>
+      <p>Probeklausur zu den Folien 1–67 · nach der Vorlesung von Prof. Dr. Margit Geiger · inoffizielles Lernmaterial</p>
+    </div>
+    <button class="btn small" type="button" id="btnPrint">Drucken</button>
+  </div>
+</header>
+
+<noscript>Diese Probeklausur benötigt JavaScript. Bitte aktivieren Sie JavaScript in Ihrem Browser.</noscript>
+
+<div class="shell">
+  <aside class="side" id="side" aria-label="Umfang und Fragenübersicht"></aside>
+  <main class="content" id="content">
+    <details class="info" id="info">
+      <summary>Hinweise und Bewertung</summary>
+      <div class="body">
+        <ul>
+          <li>Zu jeder Frage gibt es vier Antwortmöglichkeiten. <b>Mehrere Antworten können richtig sein</b>, mindestens eine ist es immer.</li>
+          <li>Punkte je Frage: Jede richtig gesetzte Antwort bringt 1/k Punkt, jede falsch gesetzte Antwort kostet 1/k Punkt (k = Zahl der richtigen Antworten). Eine Frage ergibt nie weniger als 0 und höchstens 1 Punkt.</li>
+          <li>Die „Probeklausur“ zieht 35 Fragen zufällig und gleichmäßig aus allen Themenblöcken. Über die Themenblöcke können Sie gezielt einen Abschnitt üben.</li>
+          <li>Nach der Auswertung sind die Antworten gesperrt und zu jeder Frage steht eine Erklärung mit Folienangabe. Antworten und Ergebnis bleiben in diesem Browser gespeichert.</li>
+        </ul>
+        <div class="scale" aria-label="Orientierender Notenschlüssel">
+          <span>1,0 ab 95 %</span><span>1,3 ab 90 %</span><span>1,7 ab 85 %</span><span>2,0 ab 80 %</span>
+          <span>2,3 ab 75 %</span><span>2,7 ab 70 %</span><span>3,0 ab 65 %</span><span>3,3 ab 60 %</span>
+          <span>3,7 ab 55 %</span><span>4,0 ab 50 %</span><span>5,0 unter 50 %</span>
+        </div>
+        <p>Der Notenschlüssel ist nur eine Orientierung und kein offizieller Maßstab der Hochschule. Die Fragen sind selbst formuliert und folgen den Inhalten der Folien 1–67. Sie sind keine Originalklausur.</p>
+      </div>
+    </details>
+    <section class="result" id="result" hidden aria-labelledby="resTitle"></section>
+    <div id="fragen" tabindex="-1"></div>
+  </main>
+</div>
+
+<div class="actions" id="actions" role="region" aria-label="Fortschritt und Aktionen">
+  <div class="actions-in">
+    <div class="prog">
+      <div class="tx" id="progTx" aria-live="polite"></div>
+      <div class="pb" aria-hidden="true"><i id="progBar" style="width:0"></i></div>
+    </div>
+    <div class="abtns" id="abtns"></div>
+  </div>
+</div>
+
+<div class="mback" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" aria-describedby="mText">
+    <h2 id="mTitle"></h2>
+    <p id="mText"></p>
+    <div class="mb">
+      <button type="button" class="btn" id="mCancel"></button>
+      <button type="button" class="btn primary" id="mOk"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===== Daten ===== */
+  var QUESTIONS = /*Q-START*/[{"topic":"einf","src":"Folie 6","q":"Neben den vier Dynamiken (Werte, Technologie, Organisation, Markt) zeigt Abbildung 1.2 („Personalmanagement im Spannungsfeld“, Scholz S. 8) weitere Einflussfaktoren auf die Personalarbeit. Welche?","options":["Globalisierung","Rechtsdynamik","Ökologie","Konjunkturdynamik"],"correct":[0,2],"exp":"In der Mitte der Abbildung stehen Globalisierung und Ökologie. Eine Konjunktur- oder Rechtsdynamik kommt nicht vor."},
+{"topic":"einf","src":"Folie 7","q":"Welche Zuordnungen von Dynamik und Beispiel entsprechen Folie 7?","options":["Wertedynamik – Zunahme von Disziplin, Treue und Fleiß","Technologiedynamik – kürzere Produktzyklen, verkürzte Halbwertzeit des technologischen Wissens","Marktdynamik – abnehmende Bedeutung räumlicher und zeitlicher Distanz","Organisationsdynamik – Reengineering, Lean Management"],"correct":[1,2,3],"exp":"Bei der Wertedynamik nehmen laut Folie 7 individuelle Werte wie Disziplin, Treue und Fleiß ab. Zunehmen dagegen Selbstverwirklichung, Ungebundenheit, Eigenständigkeit und Freizeitorientierung (Rosenstiel 1987)."},
+{"topic":"einf","src":"Folie 8","q":"Welche Wertebewegungen (von → zu, Autor) nennt Übersicht 1.3?","options":["Von materiellen zu postmateriellen Werten (Inglehart, 1979)","Von Pflichttugenden zu Selbstentfaltungswerten (Klages, 1985)","Von bürgerlichen Arbeitstugenden zu postmateriellen Werten (Noelle-Neumann/Strümpel, 1985)","Von Karriereorientierung zu materiellen Werten (Rosenstiel, 1987)"],"correct":[0,1],"exp":"Übersicht 1.3: bürgerliche Arbeitstugenden → ihr Verfall (Noelle-Neumann/Strümpel 1985); materielle → postmaterielle Werte (Inglehart 1979); Karriereorientierung → freizeitorientierte Schonhaltung bzw. alternatives Engagement (Rosenstiel 1987); Pflichttugenden → Selbstentfaltungswerte (Klages 1985)."},
+{"topic":"einf","src":"Folie 9","q":"Welche Zuordnungen von Wert und Maßnahme entsprechen Übersicht 1.4 („Ansatzpunkte zur wertorientierten Personalarbeit“)?","options":["Selbstentfaltung – Mitsprache der Mitarbeiter","Karriereorientierung – Entkopplung von Arbeitszeit und Betriebszeit","Kommunikative Tugend – Projekt- und Teammanagement","Selbständigkeit – eigenverantwortliche Personalentwicklung"],"correct":[2,3],"exp":"Richtig ist: Selbstentfaltung → Delegation von Verantwortung; Demokratiebewusstsein → Mitsprache der Mitarbeiter, gruppenbezogene Arbeitsformen; Individualisierung → Entkopplung von Arbeitszeit und Betriebszeit; Karriereorientierung → Weiterbildung."},
+{"topic":"einf","src":"Folie 10","q":"Welche Aussagen zur Begriffsübersicht „Personalmanagement“ (Folie 10) treffen zu?","options":["Personalmanagement ist ein vom übrigen Managementprozess unabhängiger Bereich.","Personalarbeit ist ausschließlich Aufgabe der Personalabteilung, Linienführungskräfte sind nicht beteiligt.","Im Managementaspekt heißt der Begriff in den USA/England „Human Resource Management“.","Im deutschsprachigen Raum steht „Personalmanagement“ für den Managementaspekt, „Personalverwaltung“ bzw. „Personalwirtschaft“ für den Administrationsaspekt."],"correct":[2,3],"exp":"Folie 10: Personalmanagement ist ein integrierter Teil des gesamten Managementprozesses und ein integrativer Prozess, an dem Personalabteilung und Linienführungskräfte beteiligt sind."},
+{"topic":"einf","src":"Folie 11","q":"Welche Einflussgrößen zeigt Abbildung 2.6 („Rahmen für ein internationales Personalmanagement“, Scholz S. 96)?","options":["Internationalisierungsstrategie der Muttergesellschaft","Tarifautonomie des Heimatlandes","Wechselkurs der Muttergesellschaft","Lokale Landeskultur"],"correct":[0,3],"exp":"Abb. 2.6 unterscheidet den unternehmensspezifischen Rahmen (Internationalisierungsstrategie, Unternehmenskultur und Personalmanagement der Muttergesellschaft) und den landesspezifischen Rahmen (lokale Landeskultur, landesspezifisches Personalmanagement, Internationalisierung als Umfeldherausforderung)."},
+{"topic":"recht","src":"Folie 13","q":"Wie gliedert Abbildung 44 („Rechtsgrundlagen der Personalwirtschaft“, Jung S. 58) das Arbeitsrecht?","options":["Zum kollektiven Arbeitsrecht gehören Tarifvertragsrecht und Mitbestimmungsrecht.","Zum individuellen Arbeitsrecht gehören Arbeitsvertragsrecht und Arbeitsschutzrecht.","Das Tarifvertragsrecht zählt zum individuellen Arbeitsrecht.","Das Arbeitsrecht gliedert sich in individuelles und kollektives Arbeitsrecht."],"correct":[0,1,3],"exp":"Individuelles Arbeitsrecht: Arbeitsvertragsrecht und Arbeitsschutzrecht. Kollektives Arbeitsrecht: Tarifvertragsrecht und Mitbestimmungsrecht."},
+{"topic":"recht","src":"Folie 14","q":"Welche Zuordnungen von Grundgesetz-Artikel und Inhalt entsprechen Folie 14?","options":["Art. 11 Abs. 1 GG – Jeder hat das Recht auf Leben und körperliche Unversehrtheit.","Art. 3 Abs. 2 GG – Alle Deutschen genießen Freizügigkeit im ganzen Bundesgebiet.","Art. 12 Abs. 3 GG – Zwangsarbeit ist nur bei einer gerichtlich angeordneten Freiheitsentziehung zulässig.","Art. 1 Abs. 1 GG – Die Würde des Menschen ist unantastbar."],"correct":[2,3],"exp":"Das Recht auf Leben und körperliche Unversehrtheit steht in Art. 2 Abs. 2 GG, die Gleichberechtigung von Männern und Frauen in Art. 3 Abs. 2 GG und die Freizügigkeit in Art. 11 Abs. 1 GG."},
+{"topic":"recht","src":"Folie 15","q":"Welche Aussagen zu Gesetzen, Tarifverträgen und Betriebsvereinbarungen entsprechen Folie 15?","options":["Betriebsvereinbarungen (§ 77 BetrVG) sind im Betrieb auszulegen.","Betriebsvereinbarungen können formlos mündlich geschlossen werden.","Rechtsgrundlage der Tarifverträge ist das Tarifvertragsgesetz (TVG).","BGB, HGB und GewO zählen zu den genannten Gesetzen und Rechtsverordnungen."],"correct":[0,2,3],"exp":"Betriebsvereinbarungen müssen schriftlich geschlossen und von beiden Parteien unterschrieben werden. Tarifvertragsparteien sind Arbeitgeber, Arbeitgeberverbände und Gewerkschaften."},
+{"topic":"recht","src":"Folie 16","q":"Welche Aussagen zum Einzelarbeitsvertrag und zu den rechtsnormähnlichen Gestaltungsmitteln (Folie 16) treffen zu?","options":["Das Direktionsrecht des Arbeitgebers betrifft z. B. die Anordnung von Schutzkleidung.","Der Gleichbehandlungsgrundsatz betrifft z. B. ältere und jüngere Mitarbeiter sowie Herkunft und Religion.","Der Einzelarbeitsvertrag darf gesetzliche oder tarifvertragliche Bestimmungen auch zu Ungunsten des Arbeitnehmers abändern.","Betriebliche Übung (z. B. 13. Monatsgehalt) entsteht bereits durch ein einmaliges Verhalten des Arbeitgebers."],"correct":[0,1],"exp":"Betriebliche Übung ist ein Verhalten über einen längeren Zeitraum. Gesetzliche oder tarifvertragliche Bestimmungen müssen berücksichtigt werden, und zwar nicht zu Ungunsten des Arbeitnehmers. Bei einer Begünstigung sind Ausnahmen gestattet."},
+{"topic":"recht","src":"Folie 17","q":"Welche Inhalte ordnet Abbildung 47 (Jung S. 65) den „Allgemeinen Vorschriften“ des Arbeitsschutzrechts zu?","options":["Arbeitssicherheitsgesetz","Arbeitszeit- und Ladenschlussgesetz","Schutz Jugendlicher","Sonderschutz für Frauen"],"correct":[0,1],"exp":"Allgemeine Vorschriften: Betriebs-/Gefahrenschutz, Arbeitsstättenverordnung, Arbeitssicherheitsgesetz, Arbeitszeit- und Ladenschlussgesetz. Sondervorschriften: Schutz Jugendlicher, Schutz Schwerbehinderter, Sonderschutz für Frauen, Arbeitsplatzschutz."},
+{"topic":"recht","src":"Folie 18","q":"Welche Aussagen zu den Formen des Arbeitsvertrags (Folie 18) treffen zu?","options":["Die Probezeit eines Probearbeitsverhältnisses beträgt 3 bis 6 Monate.","Ein Teilzeitarbeitsverhältnis liegt vor, wenn die betriebsübliche Arbeitszeit nur vorübergehend unterschritten wird.","Job-Sharing und Leiharbeit zählen zu den genannten Vertragsformen.","Die Probezeit beträgt mindestens 12 Monate."],"correct":[0,2],"exp":"Bei Teilzeit wird die betriebsübliche Arbeitszeit dauerhaft unterschritten. Genannt sind außerdem befristete/unbefristete Arbeitsverhältnisse, Probearbeitsverhältnis, Teilzeit, Job-Sharing und Leiharbeit."},
+{"topic":"recht","src":"Folie 19","q":"Welche der folgenden Pflichten ist laut den Folien 19 und 21 eine Pflicht des Arbeitnehmers?","options":["Gewährung von Urlaub","Fürsorgepflicht nach § 618 BGB","Lohnfortzahlung im Krankheitsfall","Treuepflicht (z. B. Wahrung von Betriebsgeheimnissen)"],"correct":[3],"exp":"Fürsorgepflicht (§ 618 BGB), Lohnfortzahlung und Urlaub sind Pflichten des Arbeitgebers (Folie 21). Beim Arbeitnehmer nennt Folie 19: Dienste, Weisungs- und Direktionsrecht, Treuepflicht und Haftungspflicht."},
+{"topic":"recht","src":"Folie 20","q":"Welche Aussagen zur Haftung des Arbeitnehmers (Abbildung 49, Jung S. 68) treffen zu?","options":["Im Einzelfall werden u. a. Betriebsrisiko, Stellung im Unternehmen, Verhältnis von Einkommen und Haftungsrisiko sowie die Schadenshöhe abgewogen.","Bei mittlerer Fahrlässigkeit haftet der Arbeitnehmer nicht.","Bei Vorsatz und grober Fahrlässigkeit haftet der Arbeitnehmer voll.","Bei leichter Fahrlässigkeit haftet der Arbeitnehmer anteilig (§ 254 BGB)."],"correct":[0,2],"exp":"Mittlere Fahrlässigkeit: anteilige Haftung (§ 254 BGB). Leichte Fahrlässigkeit: keine Haftung des Arbeitnehmers."},
+{"topic":"recht","src":"Folie 21","q":"Welche Aussagen zu den Pflichten des Arbeitgebers (Folie 21) treffen zu?","options":["Die Fürsorgepflicht (§ 618 BGB) betrifft z. B. die Arbeitsmittel.","Der Mindesturlaub beträgt 24 Tage (BUrlG), in Tarifverträgen meist mehr.","Der Lohnfortzahlungsanspruch gilt z. B. bei Krankheit, Schwangerschaft und Betriebsstörung.","Die Ausstellung eines Zeugnisses ist keine Pflicht des Arbeitgebers."],"correct":[0,1,2],"exp":"Zu den Pflichten des Arbeitgebers zählen Entlohnung, Lohnfortzahlung (§ 616 BGB bzw. LohnfortzG), Fürsorgepflicht (§ 618 BGB), Urlaub (mind. 24 Tage, §§ 1, 3 Abs. 1 BUrlG) und das Zeugnis."},
+{"topic":"recht","src":"Folie 22","q":"Welche Beendigungsgründe für ein Arbeitsverhältnis zeigt Abbildung 50 (Jung S. 70)?","options":["Anfechtung","Aufhebungsvertrag","Kündigung","Zweckablauf bzw. Zweckerreichung"],"correct":[0,1,2,3],"exp":"Abb. 50 nennt Zweckablauf/Zweckerreichung, Anfechtung, Aufhebungsvertrag, Kündigung sowie Tod und Altersruhestand."},
+{"topic":"recht","src":"Folie 24","q":"Welche Aussagen zum Tarifvertragsrecht (Folie 24) treffen zu?","options":["Nachwirkung: Ein Tarifvertrag gilt nach Ablauf weiter, bis eine neue Regelung erfolgt.","Friedens-, Einwirkungs- und Nachwirkungspflicht gehören zu den normativen Bestimmungen des Tarifvertrags.","Friedenspflicht: Während der Laufzeit des Tarifvertrags darf nicht gestreikt werden.","Einwirkungspflicht: Der Tarifvertrag endet automatisch mit dem Ablauf seiner Laufzeit."],"correct":[0,2],"exp":"Friedens-, Einwirkungs- und Nachwirkungspflicht bilden den schuldrechtlichen Teil. Die Einwirkungspflicht betrifft die Einhaltung der Vereinbarungen. Normative Bestimmungen sind u. a. Inhalts-, Abschluss- und Betriebsnormen."},
+{"topic":"recht","src":"Folie 25","q":"Welche Aussagen zu den Arten von Tarifverträgen (Abbildung 53, Jung S. 78) treffen zu?","options":["Verbandstarifverträge werden zwischen Arbeitgeberverband und Gewerkschaft geschlossen.","Haus- bzw. Firmentarifverträge werden zwischen einem einzelnen Arbeitgeber und einer Gewerkschaft geschlossen.","Rahmentarifverträge legen die Vergütung (Ecklohn) fest.","Manteltarifverträge regeln u. a. Arbeitszeit, Ruhepausen, Urlaub und Kündigungsfristen."],"correct":[0,1,3],"exp":"Rahmentarifverträge regeln Lohnarten und Eingruppierung. Die Vergütung (Ecklohn, übliche Laufzeit 1 Jahr) legen Lohn- bzw. Gehaltstarifverträge fest."},
+{"topic":"recht","src":"Folie 26","q":"Welche Aussagen zum Arbeitskampf (Folie 26) treffen zu?","options":["Zulässig sind nur Streiks, die von Gewerkschaften organisiert werden.","Warnstreiks sind kurzfristige Arbeitsniederlegungen, die während der Tarifverhandlungen zulässig sind.","Während eines Warnstreiks besteht weiterhin Anspruch auf Vergütung.","Für einen Streik genügt die einfache Mehrheit der Gewerkschaftsmitglieder in der Urabstimmung."],"correct":[0,1],"exp":"Die Urabstimmung der Gewerkschaftsmitglieder erfordert mehr als 75 %. Für die Dauer des Streiks entfällt der Anspruch auf Vergütung."},
+{"topic":"recht","src":"Folie 27","q":"Welche Aussagen zum Arbeitskampf und zu seinen Phasen (Abbildung 54, Jung S. 81) treffen zu?","options":["Vor der Urabstimmung über den Streik steht ein Schlichtungsverfahren.","Zu den Arbeitskampfmaßnahmen zählen Streik, Aussperrung und Boykott.","Für die Urabstimmung über den Streik genügen laut Abbildung 54 mindestens 50 %.","Die Aussperrung erfolgt als Gegenmaßnahme der Arbeitgeber."],"correct":[0,1,3],"exp":"Die Urabstimmung über den Streik erfordert mindestens 75 %. Am Ende steht eine Urabstimmung über das Ergebnis, der Streik wird beendet und ein neuer Tarifvertrag entsteht."},
+{"topic":"recht","src":"Folie 28","q":"Welche Aussagen zur geschichtlichen Entwicklung der Mitbestimmung (Abbildung 55, Jung S. 83) treffen zu?","options":["Das Gesetz über die Europäischen Betriebsräte stammt von 1976.","Das Betriebsverfassungsgesetz von 1952 wurde nie neu gefasst.","Das Betriebsrätegesetz stammt von 1920.","Das Montan-Mitbestimmungsgesetz wurde 1976 erlassen."],"correct":[2],"exp":"Das Betriebsverfassungsgesetz ist in den Fassungen von 1952 und 1972 aufgeführt. Montan-Mitbestimmungsgesetz: 21.05.1951. Das neue Mitbestimmungsgesetz trat am 01.07.1976 in Kraft, das Gesetz über die Europäischen Betriebsräte stammt vom 28.10.1996, das Drittelbeteiligungsgesetz vom 01.07.2004."},
+{"topic":"recht","src":"Folie 29","q":"Welche Zuordnungen von Recht und Rechtsart zeigt Abbildung 59 („Die Rechte des Betriebsrats“, Jung S. 91)?","options":["Informationsrecht – Mitwirkungsrecht","Vetorecht – Mitwirkungsrecht","Anhörungsrecht – Mitwirkungsrecht","Initiativrecht – Mitbestimmungsrecht"],"correct":[0,2,3],"exp":"Mitwirkungsrechte: Informations-, Vorschlags-, Anhörungs- und Beratungsrecht. Mitbestimmungsrechte: Zustimmungsverweigerungs-, Veto- und Initiativrecht."},
+{"topic":"recht","src":"Folie 29","q":"Welche Aussagen zu Aufgaben und Rechten des Betriebsrats (Folie 29) treffen zu?","options":["Die Rechte beziehen sich u. a. auf steuerliche Angelegenheiten.","Aufgabe: Überwachung der Einhaltung erlassener Gesetze","Die Rechte beziehen sich u. a. auf soziale Angelegenheiten.","Aufgabe: Festsetzung der Tariflöhne"],"correct":[1,2],"exp":"Aufgaben: Überwachung der Einhaltung erlassener Gesetze, Entgegennahme von Anregungen, Förderung von Belangen. Bereiche laut Abb. 59: soziale Angelegenheiten; Arbeitsplatz, Arbeitsablauf und Arbeitsumgebung; personelle und wirtschaftliche Angelegenheiten."},
+{"topic":"zeugnis","src":"Folie 30","q":"Welche Aussagen zum Zeugnisanspruch (Folie 30) treffen zu?","options":["Der Zeugnisanspruch ergibt sich aus der Fürsorgepflicht des Arbeitgebers.","Der Zeugnisanspruch entsteht bei Beendigung des Arbeitsverhältnisses.","Der Arbeitgeber muss das Zeugnis von sich aus erstellen.","Der Arbeitnehmer muss sein Zeugnis beantragen."],"correct":[0,1,3],"exp":"Der Arbeitgeber muss den Zeugnisanspruch nicht von sich aus erfüllen, der Arbeitnehmer muss sein Zeugnis beantragen."},
+{"topic":"zeugnis","src":"Folie 31","q":"Wer hat laut Folie 31 Anspruch auf ein Arbeitszeugnis?","options":["Teilzeitbeschäftigte und Leiharbeitnehmer","Beschäftigte im öffentlichen Dienst","Freie Mitarbeiter, Heimarbeiter und Handelsvertreter","Leitende Angestellte und Organmitglieder"],"correct":[0,1,2,3],"exp":"Alle genannten Gruppen haben Anspruch. Außerdem Arbeitnehmer, Auszubildende (Berufsausbildungszeugnis), Praktikanten (Praktikumszeugnis) und Beschäftigte während der Probezeit."},
+{"topic":"zeugnis","src":"Folie 32","q":"Welche Zuordnungen von Zeugnisart und Anlass entsprechen Folie 32?","options":["Zwischenzeugnis – beim Austritt aus dem Unternehmen","Zwischenzeugnis – z. B. bei Wechsel des Vorgesetzten, Versetzung oder Betriebsübergang","Vorläufiges Zeugnis – bei gekündigtem Arbeitsverhältnis, um sich mit dem Zeugnis bewerben zu können","Endgültiges Zeugnis – beim Austritt aus dem Unternehmen"],"correct":[1,2,3],"exp":"Das Zwischenzeugnis wird während des laufenden Arbeitsverhältnisses ausgestellt (Wechsel des Vorgesetzten, Versetzung, Betriebsübergang). Endgültiges, vorläufiges und Zwischenzeugnis sind Formen des qualifizierten Zeugnisses."},
+{"topic":"zeugnis","src":"Folie 33","q":"Welche Aussagen zu Inhalt und Grundsätzen des Arbeitszeugnisses (Folie 33) treffen zu?","options":["Nach der gültigen Rechtsprechung hat grundsätzlich die Zeugniswahrheit Priorität.","Nach der gültigen Rechtsprechung hat das „verständige Wohlwollen“ grundsätzlich Vorrang vor der Wahrheit.","Der Grundsatz der Wahrung des Interesses Dritter zählt zum Grundsatz der Zeugniswahrheit.","Das einfache Zeugnis enthält auch die Beurteilung von Leistung und Verhalten."],"correct":[0,2],"exp":"Einfaches Zeugnis: Art und Dauer des Arbeitsverhältnisses. Qualifiziertes Zeugnis: zusätzlich Beurteilung von Arbeitsleistung und Arbeitsverhalten. Grundsätze: Zeugniswahrheit (BAG 23.06.1960) und „verständiges Wohlwollen“ (BGH 26.11.1963)."},
+{"topic":"zeugnis","src":"Folie 35","q":"Welche Aussagen zum Aufbau des qualifizierten Zeugnisses (Folie 35) treffen zu?","options":["Arbeitserfolg bzw. Ergebnisse gehören zum Sozialverhalten.","Die Dankes-Bedauern-Formel gehört zur Beurteilung der Leistung.","Die Beurteilung des Betriebsklimas gehört zum Sozialverhalten.","Verhalten intern und extern (z. B. gegenüber Kunden) gehört zur Beurteilung des Sozialverhaltens."],"correct":[3],"exp":"Arbeitserfolg gehört zur Leistungsbeurteilung. Betriebsklima, Arbeitsatmosphäre, Führungskompetenz und Mitarbeiterzufriedenheit gehören zu „Führungsumstände und -leistung“ (bei Vorgesetzten). Beendigungsformel, Dankes-Bedauern-Formel und Zukunftswünsche bilden den Schlussabsatz."},
+{"topic":"zeugnis","src":"Folie 37","q":"Welche Formulierungen und Bedeutungen der Zeugnissprache (Folie 37) stimmen überein?","options":["„Das Arbeitsverhältnis endet sofort mit dem heutigen Tage“ – fristlose arbeitgeberseitige Kündigung","„… endet in bestem beiderseitigem Einvernehmen“ – arbeitgeberseitige Kündigung","„… verlässt uns auf eigenen Wunsch“ – arbeitnehmerseitige Kündigung","„… erfolgte betriebsbedingt unter Einhaltung der Sozialauswahl“ – arbeitnehmerseitige Kündigung"],"correct":[0,2],"exp":"„In bestem beiderseitigem Einvernehmen“ meint eine wirklich einvernehmliche Trennung. „Betriebsbedingt“ ist eine arbeitgeberseitige Kündigung."},
+{"topic":"zeugnis","src":"Folie 38","q":"Welche Formulierungen zur Arbeitsbefähigung und ihre Benotung entsprechen Folie 38?","options":["„… kannte die Anforderungen seines Arbeitsplatzes“ – mangelhafte Leistung („5“)","„… war ein sehr fähiger Mitarbeiter“ – sehr gute Leistung („1“)","„… war ein äußerst fähiger Mitarbeiter“ – sehr gute Leistung („1“)","„… war ein fähiger Mitarbeiter“ – befriedigende Leistung („3“)"],"correct":[0,2,3],"exp":"„Sehr fähig“ entspricht der Note „2“, „äußerst fähig“ der Note „1“."},
+{"topic":"zeugnis","src":"Folie 38","q":"Welche Formulierungen zur Gesamtbeurteilung und ihre Benotung entsprechen Folie 38?","options":["„… zu unserer vollen Zufriedenheit erledigt“ (ohne „stets“) – gute Leistung („2“)","„… stets zu unserer vollen Zufriedenheit erledigt“ – sehr gute Leistung („1“)","„… stets zu unserer vollsten Zufriedenheit erledigt“ – sehr gute Leistung („1“)","„… hat sich bemüht, die übertragenen Arbeiten zu unserer Zufriedenheit zu erledigen“ – ungenügende Leistung („6“)"],"correct":[2,3],"exp":"„Stets … vollen Zufriedenheit“ entspricht der Note „2“, „… vollen Zufriedenheit“ ohne „stets“ der Note „3“."},
+{"topic":"zeugnis","src":"Folie 39","q":"Welche Formulierungen und Bewertungen entsprechen der Tabelle „Bedeutung der Zeugnissprache“ (Folie 39)?","options":["„… wir bedanken uns für ihre Mitarbeit, da sie stets bestrebt war, den Anforderungen des Arbeitsplatzes gerecht zu werden“ – mangelhafte Leistung („5“)","„… wir danken für ihre stets guten Leistungen und bedauern ihr Ausscheiden sehr“ – sehr gute Leistung („1“)","„… ihr Verhalten zu Vorgesetzten und Mitarbeitern war stets vorbildlich“ – sehr gute bzw. gute Leistung („1“/„2“)","„… wir danken für Ihre stets sehr guten Leistungen und bedauern ihr Ausscheiden sehr“ – sehr gute bzw. gute Leistung („1“/„2“)"],"correct":[0,2,3],"exp":"„Stets guten Leistungen“ entspricht auf Folie 39 einer befriedigenden Leistung („3“). Sehr gut bzw. gut („1“/„2“) sind „stets vorbildlich“ und „stets sehr guten Leistungen“; „stets bestrebt war“ steht für „mangelhaft“ („5“)."},
+{"topic":"zeugnis","src":"Folie 40","q":"Welche Aussagen zu verschlüsselten, negativ gemeinten Aussagen im Zeugnis (Folie 40) treffen zu?","options":["Das Weglassen erwarteter Aussagen (z. B. keine Erwähnung von Ehrlichkeit bei einer Kassiererin) kann negativ gemeint sein.","Das verneinte Gegenteil („nicht unbedeutende Umsatzsteigerungen“) wertet ab.","Besteht ein Zeugnis überwiegend aus Tätigkeitsbeschreibung und wird die Leistung nur knapp beurteilt, gilt das als besonders positiv.","„… mit der ihm eigenen Sorgfalt“ meint eine besondere Sorgfalt."],"correct":[0,1],"exp":"„Mit der ihm eigenen Sorgfalt“ meint eine geringe Sorgfalt. Auch ein Zeugnis, das überwiegend aus Tätigkeitsbeschreibung besteht oder betont kurz ist (z. B. knapp eine Seite nach 15 Jahren), gilt auf Folie 40 als Verschlüsselung negativer Aussagen, nicht als besonders positiv."},
+{"topic":"zeugnis","src":"Folie 41","q":"Wer stellt das Arbeitszeugnis aus (Folie 41)?","options":["Ein von einem Rechtsanwalt ausgestelltes Zeugnis ist unzulässig.","Nach dem Gesetz ist immer der Arbeitgeber bzw. Dienstherr zur Ausstellung verpflichtet.","Bei Konkurs stellt der Konkursverwalter das Zeugnis aus.","Das Zeugnis soll stets von einem rangniedrigeren Mitarbeiter ausgestellt werden."],"correct":[0,1,2],"exp":"Ausstellen können Personalabteilung, Geschäftsführer oder immer ein ranghöherer Mitarbeiter, bei Konkurs der Konkursverwalter."},
+{"topic":"zeugnis","src":"Folie 42","q":"Welche Angaben sind im Arbeitszeugnis laut Folie 42 grundsätzlich unzulässig?","options":["Gewährter Urlaub und Bildungsurlaub","Nebentätigkeiten","Abmahnungen","Kündigungsgrund und Art des Ausscheidens"],"correct":[0,1,2,3],"exp":"Außerdem unzulässig: Vergütung, Erkrankungen (selbst wenn sie Kündigungsgrund waren), gewerkschaftliche Tätigkeit, Parteizugehörigkeit sowie eine geringere Leistung während kurzer Zeit oder einmalige ungünstige Vorfälle."},
+{"topic":"zeugnis","src":"Folie 42","q":"Unter welchen Voraussetzungen dürfen die folgenden Angaben nach Folie 42 im Zeugnis erwähnt werden?","options":["Private Dinge dürfen erwähnt werden, wenn sie dem Arbeitgeber bekannt sind.","Straftaten dürfen erwähnt werden, wenn sie sich auf das Arbeitsverhältnis ausgewirkt haben.","Die Betriebsratstätigkeit darf bei langer Freistellung und eingetretener „Entfremdung vom Arbeitsplatz“ erwähnt werden.","Erkrankungen dürfen erwähnt werden, wenn sie der Kündigungsgrund waren."],"correct":[1,2],"exp":"Private Dinge sind nur zulässig, wenn sie Auswirkung auf die Arbeitsleistung haben (z. B. übermäßiger Alkoholkonsum). Erkrankungen sind unzulässig, selbst wenn sie Kündigungsgrund waren und sich über einen längeren Zeitraum erstrecken."},
+{"topic":"zeugnis","src":"Folie 43","q":"Welche Aussagen zu den Streitfragen zum Arbeitszeugnis (Folie 43) treffen zu?","options":["Sind alle Einzelbeurteilungen „sehr gut“, darf die Gesamtleistung schlechter bewertet werden.","Ein berichtigtes Zeugnis muss das Ursprungsdatum des beanstandeten Zeugnisses tragen.","Der Zeugnisanspruch kann erzwungen werden.","Der Arbeitgeber hat ein Zurückbehaltungsrecht am Zeugnis."],"correct":[1,2],"exp":"Ein Zurückbehaltungsrecht besteht nicht. Sind alle Einzelbeurteilungen „sehr gut“, muss auch die Gesamtleistung „sehr gut“ sein (BAG, Urteil v. 23.9.92)."},
+{"topic":"zeugnis","src":"Folien 43–44","q":"Welche weiteren Streitfragen zum Arbeitszeugnis (Folien 43–44) werden wie beantwortet?","options":["Eine Haftung des Arbeitgebers auf Schadenersatz kommt gegenüber dem Arbeitnehmer und gegenüber dem neuen Arbeitgeber in Betracht.","Der alte Arbeitgeber darf einem potenziellen neuen Arbeitgeber Auskunft geben, aber nur über Leistung und Verhalten.","Der Arbeitgeber kann ein Zeugnis unter bestimmten Umständen widerrufen.","Der Arbeitnehmer hat Anspruch auf ein ungeknicktes Zeugnis."],"correct":[0,1,2],"exp":"Einen Anspruch auf ein ungeknicktes Zeugnis gibt es nicht (LAG Schleswig-Holstein, Urteil v. 9.2.97). Auskünfte an einen neuen Arbeitgeber: nur über Leistung und Verhalten (BAG, Urteil v. 18.12.84)."},
+{"topic":"zeugnis","src":"Folie 51","q":"Welche Aussagen zum Erlöschen des Zeugnisanspruchs (Folie 51) treffen zu?","options":["Bei einer Kündigungsschutzklage genügt es, das Zeugnis erst nach Abschluss des Verfahrens zu beantragen.","Ein einfaches Zeugnis kann so lange verlangt werden, wie die Unterlagen über Art und Dauer der Beschäftigung aufbewahrt werden.","Für das qualifizierte Zeugnis nennt die Folie BAG-Fristen von 5 bis 21 Monaten, die mit der rechtlichen Beendigung beginnen.","Ein Wechsel zwischen einfachem und qualifiziertem Zeugnis ist möglich."],"correct":[1,2,3],"exp":"Bei einer Kündigungsschutzklage sollte der Arbeitnehmer sofort ein Zeugnis beantragen, weil die tarifliche Ausschlussfrist durch ein gerichtliches Verfahren nicht gewahrt wird."},
+{"topic":"entgelt","src":"Folien 53–54","q":"Welche Aussagen zu den Bestandteilen des Arbeitsentgeltes (Abbildung 124, Jung S. 562) treffen zu?","options":["Erfolgs- und Kapitalbeteiligungen zählen zu den betrieblichen Sozialleistungen.","Der garantierte bzw. tarifliche Mindestlohn ist unabhängig von der Arbeitsleistung.","Der Grundlohn bei Normalleistung ist ein leistungsabhängiger Entgeltanteil.","Betriebliche Sozialleistungen sind ausschließlich gesetzlich vorgeschrieben."],"correct":[1],"exp":"Erfolgs- und Kapitalbeteiligungen (Ertrags-, Gewinn-, Leistungsbeteiligung) sind ein eigener Bestandteil des Gesamtentgelts. Betriebliche Sozialleistungen sind gesetzlich, tariflich oder freiwillig. Der Grundlohn bei Normalleistung (Basislohn, Ausgangslohn) ist der anforderungsabhängige Teil, der leistungsabhängige Entgeltanteil kommt hinzu."},
+{"topic":"entgelt","src":"Folie 54","q":"Welche Zuordnungen von Kriterium und Erläuterung zur gerechten Lohnfindung entsprechen Folie 54?","options":["Leistungsgerechte Entlohnung – Betriebszugehörigkeit des Mitarbeiters","Marktgerechte Entlohnung – Angebot und Nachfrage, konjunkturelle Lage","Anforderungsgerechte Entlohnung – Arbeitsschwierigkeit","Qualifikationsgerechte Entlohnung – Qualifikation und Vielseitigkeit des Mitarbeiters"],"correct":[1,2,3],"exp":"Leistungsgerechte Entlohnung bedeutet Übereinstimmung von Arbeitsschwierigkeit, Arbeitsmenge und Arbeitsgüte. Hinzu kommt die sozialgerechte Entlohnung."},
+{"topic":"entgelt","src":"Folie 55","q":"Welche Aussagen zur Arbeitsbewertung (Folie 55) treffen zu?","options":["Summarische Arbeitsbewertung bedeutet Gesamtbewertung der Tätigkeit.","Reihung und Stufung sind zwei Prinzipien zur Quantifizierung der Beurteilung der Arbeitsschwierigkeit.","Zur Bestimmung der Arbeitsschwierigkeit gehören Stellenbeschreibung, qualitative Analyse der Arbeitsbeiträge und Bewertung.","Analytische Arbeitsbewertung bedeutet Gesamtbewertung der Tätigkeit."],"correct":[0,1,2],"exp":"Analytische Arbeitsbewertung bedeutet Teilbewertung und Gewichtung einzelner Anforderungsarten."},
+{"topic":"entgelt","src":"Folie 56","q":"Welche Beschreibungen der Lohngruppen entsprechen Folie 56?","options":["Lohngruppe 2 – Arbeiten, die eine Zweckausbildung oder systematisches Anlernen bis zu 6 Monaten verlangen","Lohngruppe 8 – einfache Arbeiten ohne jegliche Ausbildung","Lohngruppe 1 – einfache Arbeiten ohne Ausbildung nach einer Unterweisungszeit von in der Regel drei Tagen","Lohngruppe 3 – Arbeiten, die eine Zweckausbildung oder systematisches Anlernen bis zu 6 Monaten verlangen"],"correct":[2,3],"exp":"Lohngruppe 2 umfasst einfache Arbeiten mit geringer Sach- und Arbeitskenntnis und einer Unterweisungszeit von bis zu 1 Monat. Lohngruppe 8 sind hochwertigste Facharbeiten, die meisterliches Können verlangen."},
+{"topic":"entgelt","src":"Folie 57","q":"Welche Aussagen zu den Gehaltsgruppen (Folie 57, Jung S. 570) treffen zu?","options":["Gehaltsgruppe 1a umfasst Tätigkeiten einfacher, schematischer, gleichbleibender Art, für die Ablauf und Ausführung festgelegt sind.","Gehaltsgruppen werden vom Arbeitgeber einseitig festgelegt.","Als Neuerung nennt die Folie ERA.","Gehaltsgruppen werden zwischen den Tarifpartnern festgelegt."],"correct":[0,2,3],"exp":"Die Folie vermerkt: „Gehaltsgruppen werden zwischen den Tarifpartnern festgelegt – Neu: ERA“."},
+{"topic":"entgelt","src":"Folie 58","q":"Welche Aussagen zum Genfer Schema (Abbildung 132, Jung S. 574) treffen zu?","options":["Zu den körperlichen Belastungen zählen die Überwindung von Arbeitswiderständen (dynamisch) und die Arbeitshaltung (statisch).","Zu den geistigen Anforderungen (Können) zählen u. a. Fachkenntnisse und Berufserfahrung.","Die Anforderungsarten sind Können, Belastungen, Verantwortung und Arbeitsbedingungen.","Zur Verantwortung zählen laut Abbildung 132 Temperatur, Nässe und Lärm."],"correct":[0,1,2],"exp":"Temperatur, Nässe und Lärm zählen zu den Arbeitsbedingungen. Die meisten analytischen Verfahren gehen vom Genfer Schema aus."},
+{"topic":"entgelt","src":"Folie 59","q":"Welche Aussagen zum erweiterten Genfer Schema (Abbildung 134, Jung S. 574) treffen zu?","options":["Fachkenntnisse zählen zu den körperlichen Anforderungen.","Unfallgefährdung zählt zu den Arbeitsbedingungen.","Die Verantwortung wird u. a. für Betriebsmittel und Produkte, Sicherheit und Gesundheit anderer sowie den Arbeitsablauf bewertet.","Es findet sich in den meisten Tarifverträgen für gewerbliche Arbeitnehmer."],"correct":[1,2,3],"exp":"Fachkenntnisse und Nachdenken (geistige Beanspruchung) gehören zu den geistigen Anforderungen. Körperliche Anforderungen: Geschicklichkeit, Muskelbelastung, Aufmerksamkeit."},
+{"topic":"entgelt","src":"Folie 60","q":"Welche Merkmalsgruppen nennt Abbildung 135 (erweitertes Genfer Schema nach Bloch, Jung S. 576)?","options":["Körperliche Merkmale","Geistige Merkmale","Umgebungsmerkmale","Charaktermerkmale"],"correct":[0,1,2,3],"exp":"Abb. 135 nennt Grundlagen, geistige Merkmale, Charaktermerkmale, körperliche Merkmale und Umgebungsmerkmale."},
+{"topic":"entgelt","src":"Folie 61","q":"Welche Aussagen zum Rangreihenverfahren (Folie 61, Scholz S. 850) treffen zu?","options":["Beim Rangreihenverfahren wird immer nur ein einzelner Arbeitsplatz bewertet.","Bei offener Gewichtung erhält der höchste Rangplatz 100 %.","Der Rangprozentsatz wird mit dem Gewicht multipliziert und ergibt den Einzelwert des Anforderungsmerkmals.","Bei gebundener Gewichtung werden den Rangplätzen direkt Punktwerte zugeordnet."],"correct":[1,2,3],"exp":"Das Verfahren reiht alle Arbeitsplätze bezüglich aller verwendeten Anforderungsmerkmale."},
+{"topic":"entgelt","src":"Folie 62","q":"Welche Aussagen zu den Beispielen in Übersicht 8.23 (Folie 62, Scholz S. 850) treffen zu?","options":["Gebundene Gewichtung: Arbeitsplatz 4 hat mit 174 den höchsten Arbeitswert.","Offene Gewichtung: Arbeitsplatz 3 erreicht 64 Punkte (0,4·60 + 0,2·100 + 0,3·50 + 0,1·50).","Offene Gewichtung: Arbeitsplatz 1 hat den höchsten Arbeitswert.","Offene Gewichtung: Arbeitsplatz 2 hat mit 30 den niedrigsten Arbeitswert."],"correct":[0,1,3],"exp":"Offene Gewichtung: Arbeitsplatz 1 = 77, 2 = 30, 3 = 64, 4 = 87 (der höchste). Gebundene Gewichtung: 154, 60, 128, 174."},
+{"topic":"lohn","src":"Folie 63","q":"Welche Aussagen zu den Lohnformen (Folie 63) treffen zu?","options":["Beim Zeitlohn mit Leistungszulage werden z. B. Zulagen zum Grundlohn gezahlt.","Zeitlohn, Akkordlohn und Prämienlohn werden dem Leistungslohnsystem zugeordnet.","Beim reinen Zeitlohn richtet sich die Vergütung nach der erzeugten Stückzahl.","Beim reinen Zeitlohn richtet sich die Vergütung nach der Zeit, die dem Mitarbeiter zur Verfügung steht."],"correct":[0,1,3],"exp":"Bemessungsgrundlage der Lohnformen sind Leistungszeit und Leistungsmenge."},
+{"topic":"lohn","src":"Folie 63","q":"Welche Kriterien nennt Abbildung 145 („Bemessungskriterien für die Leistungszulage“, Jung S. 587)?","options":["Kapitalbeteiligung","Höhe des Unternehmensgewinns","Arbeitsgüte","Pünktlichkeit"],"correct":[2,3],"exp":"Abb. 145 nennt u. a. Arbeitsgüte, Arbeitsmenge, Arbeitssicherheit, Arbeitszielerreichung, Betriebszugehörigkeit, Fachkenntnisse, Auftreten, Belastbarkeit, Erfahrungen, Führungsverhalten, Kostenverantwortung, Ordnung, Pünktlichkeit, Organisation, Planung, Sorgfalt, Termintreue, Flexibilität. Die Höhe des Unternehmensgewinns und Kapitalbeteiligungen gehören nicht dazu."},
+{"topic":"lohn","src":"Folie 64","q":"Welche Aussagen zum Akkordlohn (Folie 64) treffen zu?","options":["Der Zeitakkord basiert auf Vorgabezeiten.","Der Akkordrichtsatz entspricht dem tariflichen Mindestlohn ohne Zuschlag.","Beim Geldakkord wird ein Geldbetrag für eine Arbeitsleistung vorgegeben und mit der Zahl der Leistungen multipliziert.","Der Akkordzuschlag beträgt 15 % bis 25 % des Mindestlohns."],"correct":[0,2,3],"exp":"Akkordrichtsatz = tariflich garantierter Mindestlohn + Akkordzuschlag. Minutenfaktor = Akkordrichtsatz : 60."},
+{"topic":"lohn","src":"Folie 64","q":"Der tarifliche Mindestlohn beträgt 14,00 €/Stunde, der Akkordzuschlag 20 %, die Vorgabezeit 5 Minuten pro Stück. Welche Aussagen zur Berechnung nach dem Schema auf Folie 64 treffen zu?","options":["Bei Normalleistung (12 Stück pro Stunde) ergibt sich ein Stundenverdienst von 16,80 €.","Der Akkordrichtsatz beträgt 16,80 €/Stunde.","Der Minutenfaktor beträgt 0,23 €/Minute.","Der Stücklohn beträgt 1,40 €."],"correct":[0,1,3],"exp":"Akkordrichtsatz: 14,00 € · 1,20 = 16,80 €. Minutenfaktor: 16,80 € : 60 = 0,28 €/Min. (nicht 14,00 : 60). Stücklohn: 5 Min. · 0,28 € = 1,40 €. Normalleistung: 60 : 5 = 12 Stück, 12 · 1,40 € = 16,80 €."},
+{"topic":"lohn","src":"Folie 64","q":"Derselbe Mitarbeiter schafft in einer Stunde 15 statt 12 Stück (Minutenfaktor 0,28 €/Min., Stücklohn 1,40 €, Vorgabezeit 5 Min.). Welche Aussagen treffen zu?","options":["Zeit- und Geldakkord führen hier zu unterschiedlichen Ergebnissen.","Geldakkord: 15 Stück · 1,40 € = 21,00 €","Der Stundenverdienst bleibt bei 16,80 €, weil der Akkordrichtsatz fest ist.","Zeitakkord: 15 Stück · 5 Min. · 0,28 €/Min. = 21,00 €"],"correct":[1,3],"exp":"Wie im Beispiel der Folie (6 Stück entsprechen 90 Minuten Vorgabezeit, Verdienst 22,50 DM) führen Zeit- und Geldakkord zum gleichen Ergebnis. Hier entsprechen 15 Stück 75 Minuten Vorgabezeit, also 21,00 €."},
+{"topic":"lohn","src":"Folie 65","q":"Welche Aussagen zum Prämienlohn (Folie 65) treffen zu?","options":["Mit der Prämie werden Mehrleistungen vergütet.","Im Gegensatz zum reinen Akkordlohn ist beim Prämienlohn nicht der gesamte Lohn leistungsbezogen.","Zum vereinbarten Grundlohn (Prämienausgangslohn) wird ein zusätzliches Entgelt (Prämie) gezahlt.","Beim Prämienlohn ist – wie beim Akkordlohn – der gesamte Lohn leistungsbezogen."],"correct":[0,1,2],"exp":"Prämienlohn = Grundlohn (Prämienausgangslohn) + Prämie für Mehrleistungen. Beim reinen Akkordlohn ist dagegen der gesamte Lohn leistungsbezogen."},
+{"topic":"lohn","src":"Folie 66","q":"Welche Zuordnungen von Ziel und Prämienart entsprechen Folie 66 (Jung S. 594)?","options":["Einsparungen bei Energie-, Hilfs- und Betriebsstoffverbrauch – Ersparnisprämie","Verbindung mehrerer Bezugsgrößen (Mehrfaktorenprämie) – kombinierte Prämie","Optimale Ausnutzung der Betriebsmittel, vor allem bei teuren Maschinen – Nutzungsgradprämie","Vermeidung von Ausschuss und Ware zweiter Wahl – Mengenleistungsprämie"],"correct":[0,1,2],"exp":"Ausschuss und Ware zweiter Wahl zu vermeiden ist ein Ziel der Qualitätsprämie. Auf der Folie steht dabei „Nachtarbeit“ – gemeint ist sinngemäß Nacharbeit."},
+{"topic":"lohn","src":"Folie 66","q":"Welche Aussagen zu Mengenleistungs- und Qualitätsprämien (Folie 66) treffen zu?","options":["Aus Gründen der Einheitlichkeit kann in einem Betrieb mit vorwiegend Prämienlöhnen auch bei akkordgerechter Arbeit ein Prämienlohn gezahlt werden.","Mengenleistungsprämien eignen sich, wenn genaue Vorgabezeiten wegen wechselnder Arbeitsbedingungen nicht ermittelt werden können.","Qualitätsprämien werden grundsätzlich nie mit Mengenleistungsprämien kombiniert.","Qualitätsprämien sind für Arbeiten in der Qualitätskontrolle ungeeignet."],"correct":[0,1],"exp":"Qualitätsprämien können auch für Arbeiten in der Qualitätskontrolle zweckmäßig sein, damit ein hoher Qualitätsstandard erreicht wird. Sie werden häufig in Verbindung mit Mengenleistungsprämien gezahlt und haben in der letzten Zeit an Bedeutung gewonnen."},
+{"topic":"lohn","src":"Folie 66","q":"Welche Aussagen zu Ersparnis-, Nutzungsgrad- und kombinierten Prämien (Folie 66) treffen zu?","options":["Bezugsgröße der Nutzungsgradprämie ist der Nutzungsgrad.","Bezugsgrößen der Ersparnisprämie sind u. a. Rohstoffersparnisse, Ausbeutegrad der Stoffe und Instandhaltungs-/Wartungskosten.","Bei kombinierten Prämien sollen Mitarbeiter gezielt dazu verleitet werden, Prämienarten gegeneinander auszuspielen.","Ziele der Nutzungsgradprämie können die Reduzierung von Wartezeiten, Leerlaufzeiten und Reparaturzeiten sein."],"correct":[0,1,3],"exp":"Bei kombinierten Prämien ist darauf zu achten, dass die Mitarbeiter nicht dazu verleitet werden, eine Prämienart gegen die andere auszuspielen."},
+{"topic":"lohn","src":"Folie 67","q":"Welche Aussagen zur Berechnungsformel auf Folie 67 (Jung S. 595) treffen zu?","options":["Die Prämie ergibt sich aus ((Soll-Zeit / Ist-Zeit) / 2) · Std.-Lohn.","Lohn / Monat ist die Summe aus Grundlohn und Prämie.","Der Grundlohn ergibt sich aus Ist-Zeit · Std.-Lohn.","Der Quotient Soll-Zeit / Ist-Zeit wird in der Prämie mit 2 multipliziert."],"correct":[0,1,2],"exp":"Der Quotient Soll-Zeit / Ist-Zeit wird durch 2 geteilt, nicht mit 2 multipliziert."},
+{"topic":"lohn","src":"Folie 67","q":"Ein Mitarbeiter hat in einem Monat Ist-Zeit = 160 Stunden bei Soll-Zeit = 200 Stunden und einem Stundenlohn von 18 €. Welche Werte ergeben sich nach Folie 67?","options":["Gesamtlohn: 2.902,50 €","Gesamtlohn: 2.891,25 €","Prämie: 22,50 €","Grundlohn: 2.880 €"],"correct":[1,3],"exp":"Grundlohn: 160 · 18 € = 2.880 €. Soll/Ist = 200/160 = 1,25; durch 2 = 0,625; mal 18 € = 11,25 € Prämie. Gesamtlohn: 2.891,25 €. Wer die Division durch 2 vergisst, erhält 22,50 € bzw. 2.902,50 €."},
+{"topic":"lohn","src":"Folie 67","q":"Ein Mitarbeiter braucht Ist-Zeit = 150 Stunden, die Soll-Zeit beträgt 120 Stunden, der Stundenlohn 20 €. Welche Aussagen treffen nach Folie 67 zu?","options":["Die Prämie beträgt 16 €.","Die Prämie beträgt 8 €.","Die Prämie ist negativ, weil die Ist-Zeit über der Soll-Zeit liegt.","Der Gesamtlohn beträgt 3.008 €."],"correct":[1,3],"exp":"Grundlohn: 150 · 20 € = 3.000 €. Soll/Ist = 120/150 = 0,8; durch 2 = 0,4; mal 20 € = 8 € Prämie. Gesamtlohn: 3.008 €. Der Quotient ist positiv, die Prämie wird also nie negativ."},
+{"topic":"lohn","src":"Folie 67","q":"Bei Ist-Zeit = Soll-Zeit = 120 Stunden und einem Stundenlohn von 15 € gilt nach Folie 67:","options":["Prämie: 15,00 €","Gesamtlohn: 1.807,50 €","Prämie: 7,50 €","Grundlohn: 1.800 €"],"correct":[1,2,3],"exp":"Grundlohn: 120 · 15 € = 1.800 €. Prämie: ((120 / 120) / 2) · 15 € = 0,5 · 15 € = 7,50 €. Gesamtlohn: 1.807,50 €."},
+{"topic":"lohn","src":"Folie 67","q":"Wie lässt sich die Formel auf Folie 67 in die Lohnformen einordnen (vgl. Folien 63–66)?","options":["Der Grundlohn ist zeitbezogen, er bemisst sich an der geleisteten Ist-Zeit.","Die Prämie hängt vom Verhältnis Soll-Zeit zu Ist-Zeit ab und ist der leistungsbezogene Teil.","Sie beschreibt einen reinen Akkordlohn.","Sie beschreibt einen Prämienlohn: Zum Grundlohn tritt ein zusätzliches Entgelt (Prämie)."],"correct":[0,1,3],"exp":"Beim reinen Akkordlohn wäre der gesamte Lohn leistungsbezogen. Beim Prämienlohn ist es nur die Prämie."}]/*Q-END*/;
+  var N = QUESTIONS.length;
+  QUESTIONS.forEach(function (q, i) { q.id = i; });
+
+  var TOPICS = [
+    { key: 'einf',    label: 'Einführung',                 folien: 'Folien 3–11' },
+    { key: 'recht',   label: 'Rechtsgrundlagen',           folien: 'Folien 12–29' },
+    { key: 'zeugnis', label: 'Arbeitszeugnis',             folien: 'Folien 30–51' },
+    { key: 'entgelt', label: 'Entgelt & Arbeitsbewertung', folien: 'Folien 52–62' },
+    { key: 'lohn',    label: 'Lohnformen & Prämienlohn',   folien: 'Folien 63–67' }
+  ];
+  var TOPIC_BY = {};
+  TOPICS.forEach(function (t) { TOPIC_BY[t.key] = t; });
+  var EXAM_SIZE = 35;
+  var KEY = 'pm-probeklausur-folien-1-67-v1';
+  var LETTERS = ['a', 'b', 'c', 'd'];
+
+  /* ===== Hilfsfunktionen ===== */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(n, d) { return n.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function shuffleArr(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function allIds() { return QUESTIONS.map(function (q) { return q.id; }); }
+  function idsOfTopic(k) { return QUESTIONS.filter(function (q) { return q.topic === k; }).map(function (q) { return q.id; }); }
+  function reduceMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function gradeFor(p) {
+    var t = [[95, '1,0'], [90, '1,3'], [85, '1,7'], [80, '2,0'], [75, '2,3'], [70, '2,7'], [65, '3,0'], [60, '3,3'], [55, '3,7'], [50, '4,0']];
+    for (var i = 0; i < t.length; i++) if (p >= t[i][0]) return t[i][1];
+    return '5,0';
+  }
+
+  /* ===== Zustand ===== */
+  function pickExam() {
+    var groups = TOPICS.map(function (t) { return idsOfTopic(t.key); });
+    var raw = groups.map(function (g) { return g.length * EXAM_SIZE / N; });
+    var base = raw.map(Math.floor);
+    var rest = EXAM_SIZE - base.reduce(function (a, b) { return a + b; }, 0);
+    raw.map(function (v, i) { return [v - Math.floor(v), i]; }).sort(function (a, b) { return b[0] - a[0]; })
+      .slice(0, rest).forEach(function (x) { base[x[1]]++; });
+    var out = [];
+    groups.forEach(function (g, i) { out = out.concat(shuffleArr(g.slice()).slice(0, base[i])); });
+    return out.sort(function (a, b) { return a - b; });
+  }
+  function defaults() {
+    return { v: 1, answers: {}, scope: 'all', examIds: pickExam(), shuffle: true, seed: Math.floor(Math.random() * 2147483647),
+      graded: false, gradedIds: [], view: { topic: 'all', wrongOnly: false } };
+  }
+  function validId(x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x && x >= 0 && x < N; }
+  function load() {
+    var d = defaults();
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return d;
+      var s = JSON.parse(raw);
+      if (!s || s.v !== 1) return d;
+      if (s.answers && typeof s.answers === 'object') {
+        Object.keys(s.answers).forEach(function (k) {
+          var id = Number(k), a = s.answers[k];
+          if (validId(id) && Array.isArray(a)) {
+            var seen = {}, clean = [];
+            a.forEach(function (x) { if (typeof x === 'number' && x >= 0 && x < 4 && Math.floor(x) === x && !seen[x]) { seen[x] = 1; clean.push(x); } });
+            if (clean.length) d.answers[id] = clean.sort();
+          }
+        });
+      }
+      if (s.scope === 'all' || s.scope === 'exam' || TOPIC_BY[s.scope]) d.scope = s.scope;
+      if (Array.isArray(s.examIds)) {
+        var e = [], seenE = {};
+        s.examIds.forEach(function (x) { if (validId(x) && !seenE[x]) { seenE[x] = 1; e.push(x); } });
+        if (e.length === EXAM_SIZE) d.examIds = e.sort(function (a, b) { return a - b; });
+      }
+      if (typeof s.shuffle === 'boolean') d.shuffle = s.shuffle;
+      if (typeof s.seed === 'number' && isFinite(s.seed)) d.seed = Math.floor(s.seed) >>> 0;
+      if (s.graded === true && Array.isArray(s.gradedIds)) {
+        var g = [], seenG = {};
+        s.gradedIds.forEach(function (x) { if (validId(x) && !seenG[x]) { seenG[x] = 1; g.push(x); } });
+        if (g.length) { d.graded = true; d.gradedIds = g.sort(function (a, b) { return a - b; }); }
+      }
+      if (d.graded && s.view && typeof s.view === 'object') {
+        if (s.view.topic === 'all' || TOPIC_BY[s.view.topic]) d.view.topic = s.view.topic;
+        d.view.wrongOnly = s.view.wrongOnly === true;
+      }
+    } catch (err) { return defaults(); }
+    return d;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (err) { /* Speicher nicht verfügbar */ } }
+
+  var state = load();
+
+  function baseIds(scope) {
+    if (scope === 'all') return allIds();
+    if (scope === 'exam') return state.examIds.slice();
+    return idsOfTopic(scope);
+  }
+  function fullIds() { return state.graded ? state.gradedIds : baseIds(state.scope); }
+  function currentIds() {
+    var ids = fullIds();
+    if (state.graded) {
+      if (state.view.topic !== 'all') ids = ids.filter(function (id) { return QUESTIONS[id].topic === state.view.topic; });
+      if (state.view.wrongOnly) ids = ids.filter(function (id) { var s = scoreOf(id); return s.num < s.k; });
+    }
+    return ids;
+  }
+  function orderFor(id) {
+    if (!state.shuffle) return [0, 1, 2, 3];
+    var r = mulberry32((state.seed >>> 0) + id * 7919), a = [0, 1, 2, 3];
+    for (var i = 3; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function scoreOf(id) {
+    var q = QUESTIONS[id], sel = state.answers[id] || [], hits = 0, misses = 0;
+    sel.forEach(function (o) { if (q.correct.indexOf(o) >= 0) hits++; else misses++; });
+    var k = q.correct.length, num = Math.max(0, hits - misses);
+    var st = !sel.length ? 'none' : (num === k ? 'ok' : (num > 0 ? 'partial' : 'bad'));
+    return { k: k, hits: hits, misses: misses, num: num, score: num / k, st: st, sel: sel };
+  }
+  function answeredCount(ids) { return ids.filter(function (id) { return (state.answers[id] || []).length > 0; }).length; }
+  function scopeLabel() {
+    if (state.scope === 'all') return 'Alle Fragen';
+    if (state.scope === 'exam') return 'Probeklausur';
+    return TOPIC_BY[state.scope].label;
+  }
+  function numberOf(id) { return fullIds().indexOf(id) + 1; }
+
+  /* ===== Dialog ===== */
+  var modal = $('#modal'), mOk = $('#mOk'), mCancel = $('#mCancel'), lastFocus = null, modalCb = null;
+  function openModal(o) {
+    lastFocus = document.activeElement;
+    $('#mTitle').textContent = o.title; $('#mText').textContent = o.text;
+    mOk.textContent = o.ok; mCancel.textContent = o.cancel; modalCb = o.onOk;
+    modal.hidden = false; mCancel.focus();
+  }
+  function closeModal(run) {
+    if (modal.hidden) return;
+    modal.hidden = true;
+    var cb = run ? modalCb : null; modalCb = null;
+    if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
+    if (cb) cb();
+  }
+  mOk.addEventListener('click', function () { closeModal(true); });
+  mCancel.addEventListener('click', function () { closeModal(false); });
+  modal.addEventListener('mousedown', function (e) { if (e.target === modal) closeModal(false); });
+  document.addEventListener('keydown', function (e) {
+    if (modal.hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeModal(false); }
+    else if (e.key === 'Tab') {
+      var f = [mCancel, mOk], i = f.indexOf(document.activeElement);
+      e.preventDefault();
+      if (e.shiftKey) f[(i <= 0 ? f.length : i) - 1].focus(); else f[(i + 1) % f.length].focus();
+    }
+  });
+
+  /* ===== Darstellung ===== */
+  var centerScope = false;
+  var navOpen = window.matchMedia ? window.matchMedia('(min-width: 901px)').matches : true;
+  var side = $('#side'), listEl = $('#fragen'), resultEl = $('#result'), abtns = $('#abtns');
+
+  function renderSide() {
+    var act = document.activeElement, key = act && side.contains(act) ? act.getAttribute('data-key') : null;
+    var oldSc = side.querySelector('.scopes'), prevLeft = oldSc ? oldSc.scrollLeft : 0;
+    var g = state.graded, h = '';
+    h += '<section class="sec"><h2>' + (g ? 'Ansicht' : 'Umfang') + '</h2><div class="scopes">';
+    function item(k, title, meta, count, pressed) {
+      return '<button type="button" class="scope" data-act="scope" data-key="' + k + '" aria-pressed="' + pressed + '">' +
+        '<span class="t">' + esc(title) + '</span><span class="m">' + esc(meta) + '</span><span class="c">' + esc(count) + '</span></button>';
+    }
+    var ids, a;
+    if (!g) {
+      ids = allIds(); a = answeredCount(ids);
+      h += item('all', 'Alle Fragen', N + ' Fragen, Folien 1–67', a + '/' + ids.length, state.scope === 'all');
+      ids = state.examIds; a = answeredCount(ids);
+      h += item('exam', 'Probeklausur', EXAM_SIZE + ' zufällige Fragen', a + '/' + ids.length, state.scope === 'exam');
+      TOPICS.forEach(function (t) {
+        ids = idsOfTopic(t.key); a = answeredCount(ids);
+        h += item(t.key, t.label, t.folien, a + '/' + ids.length, state.scope === t.key);
+      });
+      h += '</div>';
+      if (state.scope === 'exam') h += '<div class="mini"><button type="button" class="btn small" data-act="newexam" data-key="newexam">Neue Zufallsauswahl</button></div>';
+    } else {
+      var gi = state.gradedIds, tot = gi.reduce(function (s, id) { return s + scoreOf(id).score; }, 0);
+      h += item('all', 'Alle gewerteten Fragen', scopeLabel(), fmt(tot / gi.length * 100, 0) + ' %', state.view.topic === 'all');
+      TOPICS.forEach(function (t) {
+        var ti = gi.filter(function (id) { return QUESTIONS[id].topic === t.key; });
+        if (!ti.length) return;
+        var p = ti.reduce(function (s, id) { return s + scoreOf(id).score; }, 0) / ti.length * 100;
+        h += item(t.key, t.label, t.folien + ', ' + ti.length + ' Fragen', fmt(p, 0) + ' %', state.view.topic === t.key);
+      });
+      h += '</div>';
+    }
+    h += '</section>';
+
+    var full = fullIds(), curSet = {};
+    currentIds().forEach(function (id) { curSet[id] = 1; });
+    h += '<section class="sec navsec"><details id="navDet"' + (navOpen ? ' open' : '') + '><summary>Fragenübersicht</summary><div class="nav" role="group" aria-label="Zu Frage springen">';
+    full.forEach(function (id, i) {
+      var st = state.graded ? scoreOf(id).st : ((state.answers[id] || []).length ? 'a' : '');
+      var cls = 'nb' + (st ? ' ' + st : '') + (curSet[id] ? '' : ' dim');
+      var title = 'Frage ' + (i + 1) + (state.graded ? ({ ok: ': richtig', partial: ': teilweise richtig', bad: ': falsch', none: ': unbeantwortet' }[st]) : (st ? ': beantwortet' : ': offen'));
+      h += '<button type="button" class="' + cls + '" data-act="jump" data-id="' + id + '" data-key="nav' + id + '" title="' + title + '" aria-label="' + title + '"' + (curSet[id] ? '' : ' disabled') + '>' + (i + 1) + '</button>';
+    });
+    h += '</div><div class="legend">' + (state.graded
+      ? '<span><i class="ok"></i>richtig</span><span><i class="partial"></i>teilweise</span><span><i class="bad"></i>falsch</span><span><i class="none"></i>offen</span>'
+      : '<span><i class="a"></i>beantwortet</span><span><i></i>offen</span>') + '</div></details></section>';
+
+    h += '<section class="sec"><label class="sw"><input type="checkbox" id="swShuffle"' + (state.shuffle ? ' checked' : '') + '><span>Antworten mischen</span></label></section>';
+    side.innerHTML = h;
+    var newSc = side.querySelector('.scopes');
+    if (newSc) {
+      newSc.scrollLeft = prevLeft;
+      if (centerScope) {
+        var pr = newSc.querySelector('[aria-pressed="true"]');
+        if (pr && newSc.scrollWidth > newSc.clientWidth) newSc.scrollLeft = pr.offsetLeft - (newSc.clientWidth - pr.offsetWidth) / 2;
+        centerScope = false;
+      }
+    }
+    if (key) { var el = side.querySelector('[data-key="' + key + '"]'); if (el && !el.disabled) el.focus(); }
+  }
+
+  function cardHTML(id) {
+    var q = QUESTIONS[id], t = TOPIC_BY[q.topic], ord = orderFor(id), g = state.graded;
+    var sc = scoreOf(id), sel = sc.sel;
+    var cls = 'card' + (g ? ' s-' + sc.st : (sel.length ? ' answered' : ''));
+    var h = '<article class="' + cls + '" id="q-' + id + '" data-id="' + id + '" role="group" aria-labelledby="qt-' + id + '">';
+    var stat = g ? { ok: 'Richtig', partial: 'Teilweise richtig', bad: 'Falsch', none: 'Nicht beantwortet' }[sc.st] : (sel.length ? 'Beantwortet' : 'Noch nicht beantwortet');
+    h += '<div class="qinfo"><div class="qlab">Frage <span class="num">' + numberOf(id) + '</span></div>' +
+      '<div class="qstat">' + stat + '</div>' +
+      (g ? '<div class="qpts">Punkte: ' + fmt(sc.score, 2) + ' von 1,00</div>' : '') +
+      '<div class="qtopic">' + esc(t.label) + ', ' + esc(q.src) + '</div></div>';
+    h += '<div class="qmain"><p class="qtext" id="qt-' + id + '"><span class="sr">Frage ' + numberOf(id) + ' von ' + fullIds().length + ': </span>' + esc(q.q) + '</p>';
+    h += '<p class="hint">Wählen Sie eine oder mehrere Antworten aus.</p><div class="opts">';
+    ord.forEach(function (oi, di) {
+      var on = sel.indexOf(oi) >= 0, isC = q.correct.indexOf(oi) >= 0, c = 'opt', tag = '', srt = '';
+      if (g) {
+        c += ' locked';
+        if (on && isC) { c += ' is-ok'; tag = 'richtig'; srt = 'gewählt, richtig'; }
+        else if (on && !isC) { c += ' is-bad'; tag = 'falsch gewählt'; srt = 'gewählt, falsch'; }
+        else if (!on && isC) { c += ' is-miss'; tag = 'fehlt'; srt = 'nicht gewählt, wäre richtig gewesen'; }
+      }
+      h += '<label class="' + c + '"><input type="checkbox" data-q="' + id + '" data-o="' + oi + '"' + (on ? ' checked' : '') + (g ? ' disabled' : '') + '>' +
+        '<span class="ltr" aria-hidden="true">' + LETTERS[di] + '.</span><span class="otext">' + esc(q.options[oi]) + '</span>' +
+        (tag ? '<span class="tag" aria-hidden="true">' + tag + '</span><span class="sr"> (' + srt + ')</span>' : '') + '</label>';
+    });
+    h += '</div>';
+    if (g) {
+      h += '<div class="fb"><b>Erklärung:</b> ' + esc(q.exp) + '<span class="src">Quelle: ' + esc(q.src) + '</span></div>';
+    }
+    return h + '</div></article>';
+  }
+
+  function renderList() {
+    var ids = currentIds();
+    if (!ids.length) {
+      listEl.innerHTML = '<div class="empty">' + (state.graded && state.view.wrongOnly
+        ? 'In dieser Ansicht gibt es keine Fragen mit Punktverlust.' : 'Keine Fragen in dieser Ansicht.') + '</div>';
+      return;
+    }
+    listEl.innerHTML = ids.map(cardHTML).join('');
+  }
+
+  function computeResult() {
+    var ids = state.gradedIds, tot = 0, ok = 0, partial = 0, bad = 0, per = {};
+    ids.forEach(function (id) {
+      var s = scoreOf(id); tot += s.score;
+      if (s.st === 'ok') ok++; else if (s.st === 'partial') partial++; else bad++;
+      var k = QUESTIONS[id].topic; per[k] = per[k] || { n: 0, p: 0 }; per[k].n++; per[k].p += s.score;
+    });
+    var pct = Math.round(tot / ids.length * 1000) / 10;
+    return { tot: tot, max: ids.length, pct: pct, ok: ok, partial: partial, bad: bad, per: per };
+  }
+  function renderResult() {
+    if (!state.graded) { resultEl.hidden = true; resultEl.innerHTML = ''; return; }
+    var r = computeResult(), pass = r.pct >= 50, grade = gradeFor(r.pct);
+    var h = '<div class="rhead">Ergebnis: ' + esc(scopeLabel()) + ' (' + r.max + ' Fragen)</div><div class="rbody">';
+    h += '<div class="res-main"><h2 id="resTitle">Note ' + grade + ' <span class="st ' + (pass ? 'pass' : 'fail') + '">' + (pass ? 'bestanden' : 'nicht bestanden') + '</span></h2>' +
+      '<p class="pts">' + fmt(r.pct, 1) + ' % erreicht, ' + fmt(r.tot, 2) + ' von ' + r.max + ' Punkten</p>' +
+      '<div class="tiles"><div class="tile-s ok"><b>' + r.ok + '</b><span>vollständig richtig</span></div>' +
+      '<div class="tile-s partial"><b>' + r.partial + '</b><span>teilweise richtig</span></div>' +
+      '<div class="tile-s bad"><b>' + r.bad + '</b><span>falsch oder offen</span></div></div></div>';
+    h += '<div class="res-topics"><h3>Ergebnis nach Themenblock</h3>';
+    TOPICS.forEach(function (t) {
+      var p = r.per[t.key]; if (!p) return;
+      var pc = p.p / p.n * 100;
+      h += '<div class="rt"><span>' + esc(t.label) + '</span><span class="bar" aria-hidden="true"><i style="width:' + pc + '%"></i></span><span class="v">' + fmt(p.p, 2) + ' von ' + p.n + ' (' + fmt(pc, 0) + ' %)</span></div>';
+    });
+    h += '</div><div class="res-note">Der Notenschlüssel ist nur eine Orientierung (ab 50 % bestanden) und kein offizieller Maßstab der Hochschule. Die Erklärungen zu jeder Frage stehen unten.' +
+      '<details><summary>Formel auf Folie 67</summary><code>Lohn/Monat = Ist-Zeit · Std.-Lohn + ((Soll-Zeit / Ist-Zeit) / 2) · Std.-Lohn</code>' +
+      'Der erste Summand ist der Grundlohn, der zweite die Prämie.</details></div></div>';
+    resultEl.innerHTML = h; resultEl.hidden = false;
+  }
+
+  function renderBar() {
+    var ids = fullIds(), a = answeredCount(ids), n = ids.length, g = state.graded;
+    if (!g) {
+      $('#progTx').innerHTML = '<b>' + a + '</b> von ' + n + ' Fragen beantwortet (' + esc(scopeLabel()) + ')';
+      $('#progBar').style.width = (n ? a / n * 100 : 0) + '%';
+      abtns.innerHTML = '<button type="button" class="btn" data-act="reset">Zurücksetzen</button><button type="button" class="btn primary" data-act="grade">Klausur auswerten</button>';
+    } else {
+      var r = computeResult(), shown = currentIds().length;
+      $('#progTx').innerHTML = 'Ausgewertet: <b>' + fmt(r.pct, 1) + ' %</b>, Note ' + gradeFor(r.pct) + (shown !== n ? ' (' + shown + ' von ' + n + ' Fragen sichtbar)' : '');
+      $('#progBar').style.width = r.pct + '%';
+      abtns.innerHTML = '<button type="button" class="btn" data-act="wrong" aria-pressed="' + state.view.wrongOnly + '">Nur Fehler</button><button type="button" class="btn primary" data-act="reset">Neue Klausur</button>';
+    }
+  }
+
+  function renderAll() { renderSide(); renderResult(); renderList(); renderBar(); }
+  function renderChrome() { renderSide(); renderBar(); }
+
+  /* ===== Aktionen ===== */
+  function scrollToEl(el) { if (el && el.scrollIntoView) el.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }); }
+
+  function doGrade() {
+    var ids = fullIds().slice().sort(function (a, b) { return a - b; });
+    state.graded = true; state.gradedIds = ids;
+    state.view = { topic: 'all', wrongOnly: false };
+    save(); renderAll();
+    scrollToEl(resultEl); resultEl.setAttribute('tabindex', '-1'); resultEl.focus({ preventScroll: true });
+  }
+  function doReset() {
+    state.answers = {}; state.graded = false; state.gradedIds = []; state.view = { topic: 'all', wrongOnly: false };
+    state.seed = Math.floor(Math.random() * 2147483647); state.examIds = pickExam();
+    save(); renderAll(); window.scrollTo(0, 0);
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'scope') {
+      var k = b.getAttribute('data-key');
+      centerScope = true;
+      if (state.graded) { state.view.topic = k === 'all' ? 'all' : k; }
+      else { state.scope = k; }
+      save(); renderAll(); window.scrollTo(0, 0);
+    } else if (act === 'newexam') {
+      state.examIds = pickExam(); save(); renderAll();
+    } else if (act === 'jump') {
+      scrollToEl(document.getElementById('q-' + b.getAttribute('data-id')));
+    } else if (act === 'wrong') {
+      state.view.wrongOnly = !state.view.wrongOnly; save(); renderAll(); scrollToEl(resultEl);
+    } else if (act === 'grade') {
+      var ids = fullIds(), open = ids.length - answeredCount(ids);
+      if (open > 0) {
+        openModal({ title: 'Noch nicht alles beantwortet', text: 'Es ' + (open === 1 ? 'ist noch 1 Frage' : 'sind noch ' + open + ' Fragen') + ' unbeantwortet. Unbeantwortete Fragen zählen 0 Punkte. Trotzdem auswerten?',
+          ok: 'Trotzdem auswerten', cancel: 'Weiter bearbeiten', onOk: doGrade });
+      } else doGrade();
+    } else if (act === 'reset') {
+      var has = state.graded || Object.keys(state.answers).length > 0;
+      if (!has) { doReset(); return; }
+      openModal({ title: state.graded ? 'Neue Klausur starten?' : 'Alle Antworten löschen?',
+        text: state.graded ? 'Das Ergebnis und alle Antworten werden gelöscht. Die Probeklausur erhält eine neue Zufallsauswahl.' : 'Alle bisher gegebenen Antworten werden gelöscht. Das lässt sich nicht rückgängig machen.',
+        ok: state.graded ? 'Neu starten' : 'Löschen', cancel: 'Abbrechen', onOk: doReset });
+    }
+  });
+
+  listEl.addEventListener('change', function (e) {
+    var inp = e.target.closest ? e.target.closest('input[data-q]') : null;
+    if (!inp || state.graded) return;
+    var id = Number(inp.getAttribute('data-q')), o = Number(inp.getAttribute('data-o'));
+    var set = (state.answers[id] || []).filter(function (x) { return x !== o; });
+    if (inp.checked) set.push(o);
+    set.sort();
+    if (set.length) state.answers[id] = set; else delete state.answers[id];
+    var card = inp.closest('.card');
+    if (card) {
+      card.classList.toggle('answered', set.length > 0);
+      var st = card.querySelector('.qstat'); if (st) st.textContent = set.length ? 'Beantwortet' : 'Noch nicht beantwortet';
+    }
+    save(); renderChrome();
+  });
+
+  side.addEventListener('toggle', function (e) { if (e.target && e.target.id === 'navDet') navOpen = e.target.open; }, true);
+  side.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'swShuffle') { state.shuffle = e.target.checked; save(); renderList(); }
+  });
+  $('#btnPrint').addEventListener('click', function () { window.print(); });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
