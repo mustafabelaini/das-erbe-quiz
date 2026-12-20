@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gattino 3D</title>
+<meta name="claude:search" content="Gioco 3D interattivo con un gatto virtuale in abiti natalizi e cappello da Babbo Natale in una stanza addobbata: daglielo da mangiare, gioca con il gomitolo, coccolalo, mettilo a dormire o fallo ballare a ritmo di musica sintetizzata, con musica natalizia di sottofondo. Si controlla con mouse o touch; trascinando si ruota la visuale.">
+<style>
+  :root{--ink:#3b2f2a;--ui:rgba(255,255,255,.86)}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6e7d8;color:var(--ink);user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+  #hud{position:fixed;top:12px;left:12px;background:var(--ui);padding:12px 14px;border-radius:16px;box-shadow:0 6px 22px rgba(0,0,0,.12);width:210px;backdrop-filter:blur(6px)}
+  #hud h1{font-size:17px;margin:0}
+  #mood{font-size:13px;opacity:.75;margin:2px 0 10px}
+  .lbl{font-size:12px;display:flex;justify-content:space-between;margin-top:6px}
+  .bar{height:9px;border-radius:6px;background:#eadfd5;overflow:hidden}
+  .bar>i{display:block;height:100%;width:50%;border-radius:6px;transition:width .35s}
+  #bSat{background:#f08a4b}#bAff{background:#f2739a}#bEne{background:#5aa9e6}
+  #hint{font-size:11.5px;opacity:.65;margin-top:10px;line-height:1.35}
+  #bubble{position:fixed;top:14px;left:50%;transform:translate(-50%,-8px);background:#fff;padding:10px 16px;border-radius:18px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.12);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
+  #bubble.on{opacity:1;transform:translate(-50%,0)}
+  #actions{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw}
+  button{background:var(--ui);border:0;border-radius:999px;padding:11px 16px;font-size:15px;color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;font-family:inherit}
+  button:hover{background:#fff}
+  button:active{transform:scale(.96)}
+  button.on{background:#ffd9e6}
+  .float{position:fixed;pointer-events:none;font-size:28px;transform:translate(-50%,-50%);animation:up 1.2s ease-out forwards;z-index:5}
+  @keyframes up{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-70px}}
+  @media (max-width:600px){#hud{width:170px;padding:10px}#hint{display:none}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>🐱 Micio</h1>
+  <div id="mood">Curioso 🐾</div>
+  <div class="lbl"><span>Sazietà</span></div><div class="bar"><i id="bSat"></i></div>
+  <div class="lbl"><span>Affetto</span></div><div class="bar"><i id="bAff"></i></div>
+  <div class="lbl"><span>Energia</span></div><div class="bar"><i id="bEne"></i></div>
+  <div id="hint">Clicca il pavimento per farlo camminare, il micio per coccolarlo, il gomitolo per giocare. Trascina per ruotare la visuale, rotella per lo zoom.</div>
+</div>
+<div id="bubble"></div>
+<div id="actions">
+  <button id="bFood">🍗 Cibo</button>
+  <button id="bPlay">🧶 Gioca</button>
+  <button id="bDance">💃 Balla</button>
+  <button id="bMusic" class="on">🎵 Musica</button>
+  <button id="bSleep">😴 Nanna</button>
+  <button id="bPet">🤍 Coccola</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const rnd = (a,b) => a + Math.random()*(b-a);
+const lerpAng = (a,b,f) => { const d = ((b-a) % (2*Math.PI) + 3*Math.PI) % (2*Math.PI) - Math.PI; return a + d*f; };
+
+// ---------- Renderer & scene ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf6e7d8);
+scene.fog = new THREE.Fog(0xf6e7d8, 16, 32);
+const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1,100);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xfff8f0, 0xc9a27e, 0.8));
+const sun = new THREE.DirectionalLight(0xfff4e6, 1.1);
+sun.position.set(4, 9, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0006;
+Object.assign(sun.shadow.camera, {left:-8, right:8, top:8, bottom:-8, near:1, far:30});
+sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0xffe2c4, 0.35);
+rim.position.set(-5, 4, -4);
+scene.add(rim);
+
+const M = (c, r=0.75) => new THREE.MeshStandardMaterial({color:c, roughness:r});
+function add(parent, geo, mat, x=0, y=0, z=0){
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+// ---------- Procedural fur textures ----------
+function furTex(base, tabby){
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = base;
+  g.fillRect(0, 0, 256, 256);
+  if (tabby){
+    for (let i = 0; i < 8; i++){
+      g.strokeStyle = 'rgba(42,32,26,0.4)';
+      g.lineWidth = 8 + Math.random()*6;
+      const y0 = i*34 + rnd(-6, 6);
+      g.beginPath();
+      for (let x = 0; x <= 256; x += 8) g.lineTo(x, y0 + Math.sin(x*0.05 + i*1.3)*7);
+      g.stroke();
+    }
+  }
+  for (let i = 0; i < 3500; i++){
+    const x = Math.random()*256, y = Math.random()*256;
+    g.strokeStyle = Math.random() < 0.5 ? 'rgba(255,240,220,0.18)' : 'rgba(70,30,10,0.18)';
+    g.lineWidth = 0.5 + Math.random()*0.9;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-2,2), y + rnd(3,8)); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  return t;
+}
+const orangeTex = furTex('#8d7d6c', true);
+const creamTex = furTex('#f7ecdd', false);
+const FUR = new THREE.MeshStandardMaterial({color:0xffffff, map:orangeTex, bumpMap:orangeTex, bumpScale:0.8, roughness:0.95});
+const CREAM = new THREE.MeshStandardMaterial({color:0xffffff, map:creamTex, bumpMap:creamTex, bumpScale:0.5, roughness:0.95});
+const DARKFUR = new THREE.MeshStandardMaterial({color:0x3a2c22, map:orangeTex, roughness:0.95});
+const PINK_M = M(0xe88e9c, 0.5);
+const INNER_EAR = M(0xf2a7b2, 0.6);
+const BLACK = M(0x1d1614, 0.3);
+const KNIT_TEX = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#b3202a'; g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 6){
+    g.strokeStyle = y % 12 ? 'rgba(60,0,0,0.35)' : 'rgba(255,160,160,0.18)';
+    g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+  }
+  for (let i = 0; i < 22; i++){
+    const x = rnd(10, 246), y = rnd(10, 246), s = 5;
+    g.strokeStyle = '#fff8f0'; g.lineWidth = 1.6;
+    for (let a = 0; a < 3; a++){
+      const an = a*Math.PI/3;
+      g.beginPath(); g.moveTo(x + Math.cos(an)*s, y + Math.sin(an)*s); g.lineTo(x - Math.cos(an)*s, y - Math.sin(an)*s); g.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1);
+  return t;
+})();
+const KNIT = new THREE.MeshStandardMaterial({color:0xffffff, map:KNIT_TEX, bumpMap:KNIT_TEX, bumpScale:0.5, roughness:0.9});
+const HAT_RED = M(0xc4212b, 0.8);
+const GOLD = new THREE.MeshStandardMaterial({color:0xd4a017, metalness:0.8, roughness:0.25});
+const PINE = M(0x2f7a3e, 0.8);
+// Piccole irregolarità della superficie: pelo meno liscio, senza fessure ai bordi
+function fluff(geo, amt){
+  const p = geo.attributes.position, n = geo.attributes.normal;
+  for (let i = 0; i < p.count; i++){
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = Math.sin(x*21.3 + y*7.1) * Math.cos(z*17.7 - y*5.3) * amt;
+    p.setXYZ(i, x + n.getX(i)*k, y + n.getY(i)*k, z + n.getZ(i)*k);
+  }
+  p.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// ---------- Room ----------
+const floor = add(scene, new THREE.PlaneGeometry(12,12), M(0xe8c9a8, 0.9));
+floor.rotation.x = -Math.PI/2; floor.castShadow = false;
+const wallMat = M(0xf3dcc4, 0.95);
+add(scene, new THREE.PlaneGeometry(12,6), wallMat, 0, 3, -6);
+const leftWall = add(scene, new THREE.PlaneGeometry(12,6), wallMat, -6, 3, 0);
+leftWall.rotation.y = Math.PI/2;
+add(scene, new THREE.PlaneGeometry(2.4,2), M(0xbfe6ff, 0.2), 2.5, 3, -5.97);
+add(scene, new THREE.BoxGeometry(2.6,0.12,0.12), M(0xffffff), 2.5, 3, -5.94);
+add(scene, new THREE.BoxGeometry(0.12,2.2,0.12), M(0xffffff), 2.5, 3, -5.94);
+const rug = add(scene, new THREE.CircleGeometry(3,48), M(0xd98c86), 0, 0.01, 0);
+rug.rotation.x = -Math.PI/2; rug.castShadow = false;
+
+const BOWL = new THREE.Vector3(-3.3, 0, 2.7);
+const CUSH = new THREE.Vector3(3.3, 0, -2.5);
+function bowl(p, col){
+  const g = new THREE.Group(); g.position.copy(p); scene.add(g);
+  add(g, new THREE.CylinderGeometry(0.42,0.3,0.2,32), M(col,0.4), 0, 0.1, 0);
+  add(g, new THREE.CylinderGeometry(0.36,0.36,0.02,32), M(0x8a6a50), 0, 0.2, 0);
+}
+bowl(BOWL, 0xe86f6f);
+add(scene, new THREE.CylinderGeometry(0.34,0.34,0.02,32), M(0xc9824a), BOWL.x, 0.21, BOWL.z);
+bowl(new THREE.Vector3(-3.9,0,-1.2), 0x6fb3e8);
+add(scene, new THREE.CylinderGeometry(0.95,1.0,0.22,40), M(0x7fb3a6), CUSH.x, 0.11, CUSH.z);
+
+const ball = add(scene, new THREE.SphereGeometry(0.3,32,24), M(0xff7aa8,0.5), -1.5, 0.3, 1.2);
+const ballStripe = add(ball, new THREE.TorusGeometry(0.2,0.03,8,32), M(0xfff0f5), 0, 0, 0);
+ballStripe.rotation.set(0.6, 0.2, 0);
+
+// ---------- Kitten (more anatomical) ----------
+const kitty = new THREE.Group();
+scene.add(kitty);
+kitty.scale.set(0.9, 1.12, 1.0);
+
+// Torso: chest, belly, haunches
+const body = add(kitty, fluff(new THREE.SphereGeometry(0.5,40,30), 0.02), FUR, 0, 0.62, 0);
+body.scale.set(0.8, 0.66, 1.25);
+add(kitty, new THREE.SphereGeometry(0.3,32,24), FUR, 0, 0.68, 0.36).scale.set(0.86, 0.86, 0.9);
+add(kitty, new THREE.SphereGeometry(0.27,32,24), FUR, 0, 0.6, -0.36).scale.set(0.95, 0.95, 1.05);
+add(kitty, new THREE.SphereGeometry(0.24,24,18), CREAM, 0, 0.5, 0.2).scale.set(0.95, 0.75, 1.1);
+[-0.2, -0.02, 0.16].forEach((z, i) => {
+  add(kitty, new THREE.BoxGeometry(0.1, 0.12 - i*0.01, 0.12), DARKFUR, 0, 0.92, z);
+});
+// Neck
+const neck = add(kitty, new THREE.CylinderGeometry(0.2,0.25,0.4,24), FUR, 0, 0.92, 0.42);
+neck.rotation.x = -0.5;
+
+// Legs with thigh, foreleg and cream paw
+const LEGPH = [0, Math.PI, Math.PI, 0];
+const legs = [];
+[[-0.22,0.34,'f'],[0.22,0.34,'f'],[-0.24,-0.3,'h'],[0.24,-0.3,'h']].forEach(([x,z,kind]) => {
+  const p = new THREE.Group();
+  p.position.set(x, kind === 'h' ? 0.6 : 0.55, z);
+  kitty.add(p);
+  if (kind === 'h'){
+    add(p, new THREE.SphereGeometry(0.17,24,18), FUR, 0, -0.05, 0).scale.set(1, 1.1, 1);
+  }
+  add(p, new THREE.CylinderGeometry(kind === 'h' ? 0.085 : 0.075, 0.065, 0.5, 16), FUR, 0, -0.27, 0);
+  add(p, new THREE.SphereGeometry(0.095,18,14), CREAM, 0, -0.52, 0.03).scale.set(1, 0.7, 1.35);
+  legs.push(p);
+});
+
+// Head
+const headInner = new THREE.Group();
+headInner.position.set(0, 1.0, 0.5);
+kitty.add(headInner);
+add(headInner, fluff(new THREE.SphereGeometry(0.34,40,30), 0.015), FUR).scale.set(1.05, 0.9, 0.98);
+add(headInner, new THREE.SphereGeometry(0.12,20,16), FUR, -0.2, -0.08, 0.16);
+add(headInner, new THREE.SphereGeometry(0.12,20,16), FUR, 0.2, -0.08, 0.16);
+add(headInner, new THREE.SphereGeometry(0.1,20,16), CREAM, -0.07, -0.12, 0.3).scale.set(1, 0.8, 0.9);
+add(headInner, new THREE.SphereGeometry(0.1,20,16), CREAM, 0.07, -0.12, 0.3).scale.set(1, 0.8, 0.9);
+add(headInner, new THREE.SphereGeometry(0.07,16,12), CREAM, 0, -0.2, 0.27);
+add(headInner, new THREE.SphereGeometry(0.045,16,12), PINK_M, 0, -0.06, 0.37).scale.set(1.25, 0.8, 0.6);
+[[0,0.3,0.33],[-0.1,0.26,0.32],[0.1,0.26,0.32]].forEach(([x,y,z]) =>
+  add(headInner, new THREE.BoxGeometry(0.035,0.11,0.04), DARKFUR, x, y, z));
+
+// Ears (triangular cones)
+[-1,1].forEach(s => {
+  const e = add(headInner, new THREE.ConeGeometry(0.16,0.3,3), FUR, s*0.2, 0.3, -0.02);
+  e.rotation.set(0.1, 0.3, -s*0.28);
+  const ie = add(headInner, new THREE.ConeGeometry(0.09,0.18,3), INNER_EAR, s*0.2, 0.28, 0.05);
+  ie.rotation.set(0.1, 0.3, -s*0.28);
+});
+
+// Eyes: sclera, amber iris, vertical slit pupil, highlight
+const eyes = [];
+function makeEye(x, y, z){
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  headInner.add(g);
+  add(g, new THREE.SphereGeometry(0.075,24,18), M(0xfbfbf8, 0.2));
+  const iris = new THREE.Mesh(new THREE.CircleGeometry(0.048,32), M(0x8fc04a, 0.25));
+  iris.position.z = 0.07; g.add(iris);
+  const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.02,24), BLACK);
+  pupil.scale.set(0.55, 2.1, 1); pupil.position.z = 0.0715; g.add(pupil);
+  const hl = new THREE.Mesh(new THREE.CircleGeometry(0.01,12), M(0xffffff, 0.2));
+  hl.position.set(0.018, 0.022, 0.0725); g.add(hl);
+  g.userData.base = 0.72;
+  g.scale.set(1.15, 0.72, 1);
+  eyes.push(g);
+  return g;
+}
+makeEye(-0.13, 0.05, 0.3);
+makeEye(0.13, 0.05, 0.3);
+
+// Whiskers
+[-1,1].forEach(s => {
+  for (let k = 0; k < 3; k++){
+    const w = add(headInner, new THREE.BoxGeometry(0.55,0.006,0.006), M(0xf5f0e8, 0.5), s*0.45, -0.1 + k*0.06, 0.3);
+    w.rotation.z = s*(k-1)*0.12;
+    w.castShadow = false;
+  }
+});
+
+// Maglione natalizio: calotta che avvolge il busto e segue i movimenti
+const sweater = new THREE.Mesh(new THREE.SphereGeometry(0.5,40,30,0,Math.PI*2,0,Math.PI*0.66), KNIT);
+sweater.scale.set(1.07, 1.1, 1.06);
+sweater.castShadow = true; sweater.receiveShadow = true;
+body.add(sweater);
+// Collo del maglione con campanellino dorato
+const collar = add(kitty, new THREE.TorusGeometry(0.23,0.075,16,40), KNIT, 0, 0.9, 0.42);
+collar.rotation.set(Math.PI/2 - 0.5, 0, 0);
+add(kitty, new THREE.SphereGeometry(0.055,16,12), GOLD, 0, 0.74, 0.63);
+// Cappello da Babbo Natale, inclinato, con orlo e pompon di pelo
+const hat = new THREE.Group();
+hat.position.set(0, 0.2, -0.02);
+hat.rotation.set(-0.1, 0, 0.35);
+headInner.add(hat);
+add(hat, new THREE.TorusGeometry(0.3,0.075,16,40), CREAM).rotation.x = Math.PI/2;
+add(hat, new THREE.ConeGeometry(0.27,0.7,32), HAT_RED, 0, 0.35, 0);
+add(hat, new THREE.SphereGeometry(0.09,16,12), CREAM, 0, 0.72, 0);
+
+// Tail: tapering segments, darker tip
+const tailRoot = new THREE.Group();
+tailRoot.position.set(0, 0.7, -0.6);
+tailRoot.rotation.x = -0.9;
+kitty.add(tailRoot);
+const tailSegs = [];
+let tp = tailRoot;
+for (let i = 0; i < 8; i++){
+  const seg = new THREE.Group();
+  seg.position.y = i ? 0.22 : 0;
+  tp.add(seg);
+  const r0 = 0.085 - i*0.0075, r1 = 0.09 - i*0.0075;
+  add(seg, new THREE.CylinderGeometry(Math.max(0.03,r0), Math.max(0.03,r1), 0.24, 14), i > 5 ? DARKFUR : FUR, 0, 0.12, 0);
+  tailSegs.push(seg);
+  tp = seg;
+}
+
+// ---------- Ambiente natalizio ----------
+const tree = new THREE.Group();
+tree.position.set(-4.3, 0, -4.2);
+scene.add(tree);
+add(tree, new THREE.CylinderGeometry(0.22,0.28,0.45,16), M(0x7a4a2a), 0, 0.22, 0);
+[[0.95,0.95,0.9],[0.75,0.85,1.45],[0.5,0.75,1.95]].forEach(([r,h,y]) => add(tree, new THREE.ConeGeometry(r,h,24), PINE, 0, y, 0));
+add(tree, new THREE.OctahedronGeometry(0.14), GOLD, 0, 2.5, 0);
+const ORN = [0xff4d4d, 0xffd24d, 0x4da6ff, 0xffffff, 0xff8fd1];
+for (let i = 0; i < 16; i++){
+  const y = rnd(0.6, 2.2), r = 0.9*Math.max(0.05, (2.4 - y)/2.0), a = Math.random()*Math.PI*2;
+  add(tree, new THREE.SphereGeometry(0.06,12,10), M(ORN[i % ORN.length], 0.25), Math.cos(a)*r, y, Math.sin(a)*r);
+}
+for (let i = 0; i < 10; i++){
+  const y = rnd(0.8, 2.1), r = 0.85*Math.max(0.05, (2.4 - y)/2.0), a = Math.random()*Math.PI*2;
+  const c = ORN[i % 3];
+  add(tree, new THREE.SphereGeometry(0.035,10,8), new THREE.MeshStandardMaterial({color:c, emissive:c, emissiveIntensity:0.9}), Math.cos(a)*r, y, Math.sin(a)*r);
+}
+const treeLight = new THREE.PointLight(0xffc27a, 1.1, 7);
+treeLight.position.set(-3.4, 1.6, -3.4);
+scene.add(treeLight);
+// Regali
+add(scene, new THREE.BoxGeometry(0.6,0.45,0.55), M(0xd62c3a,0.5), 3.8, 0.22, 1.7);
+add(scene, new THREE.BoxGeometry(0.64,0.06,0.12), M(0xf2d16b,0.4), 3.8, 0.47, 1.7);
+add(scene, new THREE.BoxGeometry(0.12,0.46,0.58), M(0xf2d16b,0.4), 3.8, 0.22, 1.7);
+add(scene, new THREE.BoxGeometry(0.4,0.3,0.4), M(0x2f8f5a,0.5), 4.3, 0.15, 2.3).rotation.y = 0.4;
+// Neve che cade
+const SNOW_N = 350, snowGeo = new THREE.BufferGeometry(), snowArr = new Float32Array(SNOW_N*3);
+for (let i = 0; i < SNOW_N; i++){ snowArr[i*3] = rnd(-7,7); snowArr[i*3+1] = rnd(0,7); snowArr[i*3+2] = rnd(-5.5,5.5); }
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowArr, 3));
+scene.add(new THREE.Points(snowGeo, new THREE.PointsMaterial({color:0xffffff, size:0.08, transparent:true, opacity:0.9, depthWrite:false})));
+
+// ---------- State ----------
+const S = {sat:70, aff:60, ene:80};
+const WALK = 1.6;
+const WORLD_LIMIT = 4.8;
+let mode = 'free';           // free | play | eat | sleep | dance
+let goal = null, onArrive = null;
+let eatT = 0, zzzT = 0, purrT = 0, blinkT = 2, closeT = 0;
+let walkPh = 0, legAmp = 0, pounceT = 1;
+let catches = 0, catchCd = 0, ballTw = null, msgCd = 4;
+
+// ---------- Music & dance ----------
+const BPM = 118, BEAT = 60/BPM;
+let ac = null, danceStart = 0, danceBaseY = 0, nextBeat = 0, beatIdx = 0, sched = null;
+const BASS = [110, 110, 130.8, 98];
+function playBeat(t){
+  const kick = ac.createOscillator(), kg = ac.createGain();
+  kick.frequency.setValueAtTime(150, t);
+  kick.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+  kg.gain.setValueAtTime(0.9, t);
+  kg.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+  kick.connect(kg).connect(ac.destination);
+  kick.start(t); kick.stop(t + 0.26);
+
+  const bass = ac.createOscillator(), bg = ac.createGain(), lp = ac.createBiquadFilter();
+  bass.type = 'triangle';
+  bass.frequency.value = BASS[beatIdx % 4];
+  lp.type = 'lowpass'; lp.frequency.value = 600;
+  bg.gain.setValueAtTime(0.22, t);
+  bg.gain.exponentialRampToValueAtTime(0.001, t + BEAT*0.9);
+  bass.connect(lp).connect(bg).connect(ac.destination);
+  bass.start(t); bass.stop(t + BEAT);
+
+  const len = Math.floor(ac.sampleRate*0.05);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random()*2 - 1;
+  const hat = ac.createBufferSource(); hat.buffer = buf;
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
+  const hg = ac.createGain();
+  hg.gain.setValueAtTime(0.22, t + BEAT/2);
+  hg.gain.exponentialRampToValueAtTime(0.001, t + BEAT/2 + 0.05);
+  hat.connect(hp).connect(hg).connect(ac.destination);
+  hat.start(t + BEAT/2); hat.stop(t + BEAT/2 + 0.06);
+  beatIdx++;
+}
+// Musica natalizia di sottofondo: campanelli e una melodia semplice; la batteria si aggiunge nel ballo
+const JINGLE = ['E','E','E','_','E','E','E','_','E','G','C','D','E','_','_','_'];
+const NOTE = {E:329.63, G:392.00, C:261.63, D:293.66, _:0};
+let musicIdx = 0;
+function playNote(t, f, dur, vol, type){
+  if (!f) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function playFestive(t, idx){
+  playNote(t, 2600 + Math.random()*900, 0.1, 0.035, 'sine');
+  playNote(t + BEAT/2, 2600 + Math.random()*900, 0.1, 0.035, 'sine');
+  playNote(t, NOTE[JINGLE[idx % JINGLE.length]], BEAT*0.9, 0.09, 'triangle');
+}
+function scheduleBeats(){
+  if (!ac) return;
+  while (nextBeat < ac.currentTime + 0.12){
+    playFestive(nextBeat, musicIdx);
+    if (mode === 'dance') playBeat(nextBeat);
+    nextBeat += BEAT; musicIdx++;
+  }
+}
+function startMusic(){
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    nextBeat = ac.currentTime + 0.05;
+    clearInterval(sched);
+    sched = setInterval(scheduleBeats, 25);
+    $('bMusic').classList.add('on');
+  } catch (e) { /* senza audio */ }
+}
+function toggleMusic(){
+  if (sched){ clearInterval(sched); sched = null; $('bMusic').classList.remove('on'); }
+  else startMusic();
+}
+function startDance(){
+  if (mode === 'sleep') wake();
+  mode = 'dance';
+  goal = null;
+  danceStart = performance.now();
+  danceBaseY = kitty.rotation.y;
+  $('bDance').classList.add('on');
+  say('Musica! 🎵💃');
+  try {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    nextBeat = ac.currentTime + 0.05;
+    beatIdx = 0;
+    clearInterval(sched);
+    sched = setInterval(scheduleBeats, 25);
+  } catch (e) { /* senza audio il micio balla lo stesso */ }
+}
+function stopDance(){
+  if (mode !== 'dance') return;
+  mode = 'free';
+  kitty.rotation.y = danceBaseY;
+  kitty.rotation.z = 0;
+  $('bDance').classList.remove('on');
+}
+function toggleDance(){ if (mode === 'dance') { stopDance(); say('Pausa, è finita la musica'); } else startDance(); }
+
+// ---------- Helpers ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function headWorld(){
+  return headInner.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.5, 0));
+}
+function floatEmoji(txt, pos){
+  const v = pos.clone().project(camera);
+  const d = document.createElement('div');
+  d.className = 'float';
+  d.textContent = txt;
+  d.style.left = ((v.x+1)/2*innerWidth) + 'px';
+  d.style.top = ((1-v.y)/2*innerHeight) + 'px';
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 1300);
+}
+function say(s){
+  const b = $('bubble');
+  b.textContent = s;
+  b.classList.add('on');
+  clearTimeout(say.t);
+  say.t = setTimeout(() => b.classList.remove('on'), 2400);
+}
+function goTo(p, cb){
+  if (mode === 'eat') return;
+  if (mode === 'dance') stopDance();
+  if (mode === 'sleep' || mode === 'play') mode = 'free';
+  goal = new THREE.Vector3(clamp(p.x,-WORLD_LIMIT,WORLD_LIMIT), 0, clamp(p.z,-WORLD_LIMIT,WORLD_LIMIT));
+  onArrive = cb || null;
+}
+function startSleep(){ mode = 'sleep'; goal = null; zzzT = 0; say('Zzz… 😴'); }
+function wake(){ if (mode === 'dance') stopDance(); mode = 'free'; goal = null; }
+
+function feed(){
+  if (mode === 'eat') return;
+  say('Arrivo! 🍗');
+  goTo(BOWL, () => { mode = 'eat'; eatT = 3; });
+}
+function toggleSleep(){
+  if (mode === 'sleep'){ wake(); say('Sveglio! 🥱'); }
+  else { if (mode === 'dance') stopDance(); say('Vado a fare un pisolino…'); goTo(CUSH, startSleep); }
+}
+function throwBall(near){
+  const a = ball.position.clone();
+  let b;
+  if (near){
+    const ang = Math.random()*Math.PI*2, r = rnd(1.6, 2.8);
+    b = new THREE.Vector3(clamp(kitty.position.x+Math.cos(ang)*r, -WORLD_LIMIT, WORLD_LIMIT), 0.3,
+                          clamp(kitty.position.z+Math.sin(ang)*r, -WORLD_LIMIT, WORLD_LIMIT));
+  } else {
+    b = new THREE.Vector3(rnd(-4,4), 0.3, rnd(-3.5,3.5));
+  }
+  ballTw = {a, b, t:0, d: near ? 0.5 : 0.7};
+}
+function playBall(){
+  if (mode === 'dance') stopDance();
+  if (mode === 'sleep') wake();
+  mode = 'play';
+  catches = 0; catchCd = 0;
+  say('Ecco il gomitolo! 🧶');
+  throwBall(false);
+}
+function pet(){
+  const dancing = mode === 'dance';
+  if (mode === 'sleep') wake();
+  if (mode === 'play') mode = 'free';
+  if (!dancing) goal = null;
+  S.aff = clamp(S.aff + 8, 0, 100);
+  purrT = 2.2;
+  const msgs = dancing ? ['Sì, balla! 💃', 'Brava! 😻', 'Ancora così!'] : ['Prrrrr… 💕', 'Miao! 😻', 'Mmm, ancora!', 'Che coccole!'];
+  say(msgs[Math.floor(Math.random()*msgs.length)]);
+  for (let i = 0; i < 3; i++) setTimeout(() => floatEmoji('❤️', headWorld()), i*180);
+}
+
+// ---------- Update ----------
+function update(dt, t){
+  // Chase the ball
+  if (mode === 'play'){
+    goal = new THREE.Vector3(ball.position.x, 0, ball.position.z);
+    catchCd -= dt;
+    const dB = Math.hypot(kitty.position.x - ball.position.x, kitty.position.z - ball.position.z);
+    if (!ballTw && dB < 1.05 && catchCd <= 0){
+      catches++; catchCd = 1.3; pounceT = 0;
+      S.aff = clamp(S.aff + 6, 0, 100);
+      S.ene = clamp(S.ene - 6, 0, 100);
+      floatEmoji('🧶', headWorld());
+      if (catches >= 3){ mode = 'free'; goal = null; say('Uff, sono stanco di giocare!'); }
+      else { say('Preso! Ancora!'); throwBall(true); }
+    }
+  }
+
+  // Movement (not while sleeping, eating or dancing)
+  let moving = false;
+  if (goal && mode !== 'eat' && mode !== 'sleep' && mode !== 'dance'){
+    const dx = goal.x - kitty.position.x, dz = goal.z - kitty.position.z;
+    const dist = Math.hypot(dx, dz);
+    const stop = mode === 'play' ? 0.9 : 0.08;
+    if (dist > stop){
+      const s = Math.min(dist - stop, WALK*dt);
+      kitty.position.x += dx/dist*s;
+      kitty.position.z += dz/dist*s;
+      kitty.rotation.y = lerpAng(kitty.rotation.y, Math.atan2(dx, dz), Math.min(1, dt*8));
+      moving = true;
+    } else if (mode !== 'play'){
+      goal = null;
+      const cb = onArrive; onArrive = null;
+      if (cb) cb();
+    }
+  }
+  kitty.position.x = clamp(kitty.position.x, -WORLD_LIMIT, WORLD_LIMIT);
+  kitty.position.z = clamp(kitty.position.z, -WORLD_LIMIT, WORLD_LIMIT);
+
+  // Needs
+  const dancing = mode === 'dance';
+  S.sat = clamp(S.sat - dt*(mode === 'sleep' ? 0.2 : 0.6), 0, 100);
+  S.aff = clamp(S.aff - dt*(dancing ? -1.2 : 0.2), 0, 100);
+  S.ene = clamp(S.ene + dt*(mode === 'sleep' ? 6 : dancing ? -2.5 : (moving ? -1.2 : 0.3)), 0, 100);
+  if (dancing && S.ene < 8){ stopDance(); say('Basta, sono senza fiato! 😮‍💨'); }
+  if (mode === 'sleep' && S.ene >= 98){ wake(); say('Riposato! Mi sveglio 😺'); }
+  if (mode === 'free' && !goal && S.ene < 12){ say('Sbadiglio… pisolino!'); goTo(CUSH, startSleep); }
+
+  // Idle behaviour
+  msgCd -= dt;
+  if (msgCd <= 0){
+    msgCd = 6 + Math.random()*4;
+    if (mode === 'free'){
+      if (S.sat < 25) say('Ho fame, la ciotola è vuota…');
+      else if (S.aff < 25) say('Mi sento un po\' solo…');
+    }
+  }
+  if (mode === 'free' && !goal && Math.random() < dt*0.15){
+    goTo(new THREE.Vector3(rnd(-4,4), 0, rnd(-3.5,3.5)));
+  }
+
+  // Eating
+  if (mode === 'eat'){
+    eatT -= dt;
+    if (eatT <= 0){ mode = 'free'; S.sat = clamp(S.sat + 40, 0, 100); say('Gnam gnam! 😋'); }
+  }
+
+  // Ball physics
+  if (ballTw){
+    ballTw.t += dt;
+    const f = Math.min(1, ballTw.t/ballTw.d);
+    ball.position.lerpVectors(ballTw.a, ballTw.b, f);
+    ball.position.y = 0.3 + Math.sin(f*Math.PI)*0.5;
+    if (f >= 1) ballTw = null;
+  }
+  ball.rotation.x += dt * (ballTw ? 8 : 0);
+
+  // Pounce
+  if (pounceT < 0.4){
+    pounceT += dt;
+    kitty.position.y = Math.sin(pounceT/0.4*Math.PI) * 0.3;
+  } else if (!dancing) kitty.position.y = 0;
+
+  // ----- Animation -----
+  const sleeping = mode === 'sleep';
+  walkPh += dt * (moving ? 10 : 0);
+  legAmp += ((moving ? 0.5 : 0) - legAmp) * Math.min(1, dt*10);
+  legs.forEach((l, i) => { l.rotation.x = sleeping ? 1.0 : Math.sin(walkPh + LEGPH[i]) * legAmp; });
+
+  const br = Math.sin(t * (sleeping ? 2 : 3));
+  body.scale.set(0.8, 0.66*(1 + 0.025*br), 1.25);
+  body.position.y = 0.62 + (moving ? Math.abs(Math.sin(walkPh))*0.03 : 0);
+
+  let headX = 0;
+  if (mode === 'eat') headX = 0.9 + Math.sin(t*14)*0.12;
+  else if (sleeping) headX = 0.35;
+  headInner.rotation.x += (headX - headInner.rotation.x) * Math.min(1, dt*6);
+  headInner.rotation.z = purrT > 0 ? Math.sin(t*22)*0.07 : 0;
+  purrT = Math.max(0, purrT - dt);
+
+  tailRoot.rotation.x = -0.9;
+  tailRoot.rotation.z = Math.sin(t*(moving ? 9 : 3)) * 0.25;
+  tailSegs.forEach((s, i) => { s.rotation.x = 0.1 + Math.sin(t*4 - i*0.6) * 0.07 * (i+1)/8; });
+
+  blinkT -= dt;
+  if (blinkT < 0){ closeT = 0.13; blinkT = 2 + Math.random()*3; }
+  closeT -= dt;
+  const closed = sleeping || closeT > 0;
+  eyes.forEach(e => {
+    const target = e.userData.base * (closed ? 0.12 : 1);
+    e.scale.y += (target - e.scale.y) * Math.min(1, dt*25);
+  });
+
+  if (sleeping){
+    zzzT -= dt;
+    if (zzzT <= 0){ zzzT = 2.2; floatEmoji('💤', headWorld()); }
+  }
+
+  // Dance overrides: bounce on the beat, sway, paw-raising, head bob, swinging tail, spin every 8 beats
+  if (dancing){
+    const b = (performance.now() - danceStart)/1000/BEAT;
+    const s1 = Math.sin(Math.PI*b);
+    body.position.y = 0.62 + Math.abs(s1)*0.09;
+    const spin = (Math.floor(b) % 8 === 7) ? (b % 1) * Math.PI * 2 : 0;
+    kitty.rotation.y = danceBaseY + Math.sin(Math.PI*b/2)*0.45 + spin;
+    kitty.rotation.z = s1*0.04;
+    legs[0].rotation.x = -1.3*Math.max(0, s1);
+    legs[1].rotation.x = -1.3*Math.max(0, -s1);
+    legs[2].rotation.x = 0.12*s1;
+    legs[3].rotation.x = -0.12*s1;
+    headInner.rotation.x += (-0.08 - headInner.rotation.x) * Math.min(1, dt*6);
+    headInner.rotation.z = s1*0.18;
+    tailRoot.rotation.x = -1.2;
+    tailRoot.rotation.z = Math.sin(Math.PI*b*2)*0.6;
+    kitty.position.y = Math.abs(s1)*0.05;
+  }
+}
+
+function updateSnow(dt, t){
+  for (let i = 0; i < SNOW_N; i++){
+    const y = snowArr[i*3+1] - dt*0.45;
+    snowArr[i*3+1] = y < 0 ? 7 : y;
+    snowArr[i*3] += Math.sin(t*0.8 + i) * dt * 0.12;
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+}
+
+function hud(){
+  $('bSat').style.width = S.sat + '%';
+  $('bAff').style.width = S.aff + '%';
+  $('bEne').style.width = S.ene + '%';
+  $('mood').textContent =
+    mode === 'sleep' ? 'Sta dormendo 😴' :
+    mode === 'eat'   ? 'Sta mangiando 😋' :
+    mode === 'play'  ? 'Sta giocando 🧶' :
+    mode === 'dance' ? 'Sta ballando 💃' :
+    S.sat < 25       ? 'Affamato 🍗' :
+    S.aff > 75       ? 'Felicissimo 😻' :
+    S.ene < 20       ? 'Stanco 🥱' : 'Curioso 🐾';
+}
+
+// ---------- Input ----------
+function pick(e){
+  ndc.set(e.clientX/innerWidth*2 - 1, -(e.clientY/innerHeight)*2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects([kitty, ball, floor], true);
+  return hits[0] || null;
+}
+function isKitty(o){ while (o){ if (o === kitty) return true; o = o.parent; } return false; }
+function onClick(e){
+  const h = pick(e);
+  if (!h) return;
+  const o = h.object;
+  if (isKitty(o)) pet();
+  else if (o === ball) playBall();
+  else if (o === floor) goTo(h.point);
+}
+
+const orb = {th:0.35, ph:1.0, r:9};
+function camUpdate(){
+  const {th, ph, r} = orb;
+  camera.position.set(Math.sin(ph)*Math.sin(th)*r, Math.cos(ph)*r + 0.6, Math.sin(ph)*Math.cos(th)*r);
+  camera.lookAt(0, 0.7, 0);
+}
+camUpdate();
+
+const cv = renderer.domElement;
+let pd = null, drag = false, lx = 0, ly = 0;
+cv.addEventListener('pointerdown', e => {
+  if (!sched) startMusic();
+  pd = {x:e.clientX, y:e.clientY}; drag = false; lx = e.clientX; ly = e.clientY;
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (!pd) return;
+  if (!drag && Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 6) drag = true;
+  if (drag){
+    orb.th -= (e.clientX - lx) * 0.006;
+    orb.ph = clamp(orb.ph - (e.clientY - ly) * 0.004, 0.25, 1.45);
+    camUpdate();
+  }
+  lx = e.clientX; ly = e.clientY;
+});
+cv.addEventListener('pointerup', e => { if (pd && !drag) onClick(e); pd = null; });
+cv.addEventListener('pointercancel', () => { pd = null; });
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  orb.r = clamp(orb.r + e.deltaY*0.006, 4, 14);
+  camUpdate();
+}, {passive:false});
+
+$('bFood').onclick = feed;
+$('bPlay').onclick = playBall;
+$('bDance').onclick = toggleDance;
+$('bMusic').onclick = toggleMusic;
+$('bSleep').onclick = toggleSleep;
+$('bPet').onclick = pet;
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- Loop ----------
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - last)/1000);
+  last = now;
+  update(dt, now/1000);
+  updateSnow(dt, now/1000);
+  hud();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+setTimeout(() => say('Buon Natale! Vuoi vedere come so ballare? 🎄💃'), 600);
+</script>
+</body>
+</html>
