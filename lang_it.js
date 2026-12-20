@@ -334,4 +334,6 @@ window.I18N_IT = {
   "Lest den Hinweis. Gleich antwortet {0}.": "Leggete l'indizio. Tra poco risponde {0}.",
   "Nur wer dran ist, darf antworten.": "Può rispondere solo chi è di turno.",
   "Du wählst als Nächstes.": "Scegli tu la prossima casella.",
+  "Weihnachtsdesign ausschalten": "Disattiva il design natalizio",
+  "Weihnachtsdesign einschalten": "Attiva il design natalizio",
 };

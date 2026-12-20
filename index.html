@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <!-- Browser-Leiste oben in Studioblau -->
 <meta name="theme-color" content="#0b2170" />
+<script>
+  /* Weihnachtsdesign: 1.12.–6.1. automatisch, ?xmas=0/1 oder der Schalter unten überstimmen das */
+  (function () {
+    try {
+      var d = new Date(), m = d.getMonth(), season = m === 11 || (m === 0 && d.getDate() <= 6);
+      var q = new URLSearchParams(location.search).get("xmas"), st = localStorage.getItem("erbe_xmas");
+      var v = (q === "0" || q === "1") ? q : ((st === "0" || st === "1") ? st : (season ? "1" : "0"));
+      if (v === "1") document.documentElement.classList.add("xmas");
+    } catch (e) {}
+  })();
+</script>
 <meta name="color-scheme" content="dark" />
 <title>Der Dümmste fliegt</title>
 <style>
@@ -781,13 +792,122 @@
     .floating-emoji { animation-duration: 0.01s; }
     .timer-bar { transition: none; }
   }
+
+  /* ---------- Weihnachtsdesign (html.xmas) ---------- */
+  .xmas-lights, .xmas-snow, .xmas-hat { display: none; }
+  html.xmas {
+    --studio: #0c3a2b;
+    --deck: #14523d;
+    --deck-deep: #082a1f;
+    --rule: #2f8a67;
+    --ink: #fffaf0;
+    --dim: #c3e3d0;
+    --buzz: #ffc83d;
+    --plate: #fff6e0;
+    --plate-ink: #0a2f22;
+    --ok: #4fdc92;
+    --no: #ff5468;
+    --hot: #d92f45;
+    background-color: #0c3a2b;
+  }
+  html.xmas body {
+    background:
+      radial-gradient(ellipse 90% 60% at 50% -10%, rgba(255, 200, 61, 0.10), rgba(255, 200, 61, 0) 70%),
+      var(--studio);
+  }
+  html.xmas .app-shell { padding-top: 34px; }
+  html.xmas .lang-switch button.active { color: var(--plate-ink); }
+  html.xmas input::placeholder { color: #86b9a1; }
+  html.xmas .mode-card.selected .mode-desc { color: #35604d; }
+  html.xmas .mini-player.turn { background: #1d6a4c; }
+  html.xmas button.jd-cell:hover, html.xmas .jd-wbtn:hover:not(:disabled) { background: #0d4130; }
+  html.xmas .fd-row.on .fd-p { background: #fbf0d6; }
+  html.xmas .fr-cell.on { border-bottom-color: #e6d8b0; }
+  html.xmas .fr-key { border-bottom-color: #e0cfa0; }
+  html.xmas .av-flash { background: rgba(2, 22, 14, 0.58); }
+  html.xmas .av-instruction span, html.xmas .fd-bank small { color: #ff8793; }
+  html.xmas .mini-out, html.xmas .av-chip-stat.neg, html.xmas .av-feedback-bad, html.xmas .fr-key.miss:disabled { color: #ffb3bc; }
+
+  /* Lichterkette: scrollt mit der Seite weg, damit sie nichts verdeckt */
+  html.xmas .xmas-lights { display: block; position: absolute; top: 0; left: 0; right: 0; height: 34px; overflow: hidden; pointer-events: none; z-index: 55; }
+  .xmas-lights .wire { position: absolute; left: 0; right: 0; top: 0; height: 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='20'%3E%3Cpath d='M0 1.5Q32 19 64 1.5' fill='none' stroke='%23020f09' stroke-width='2'/%3E%3C/svg%3E") repeat-x 16px 0; }
+  .xmas-lights .bulbs { position: absolute; inset: 0; }
+  .bulb {
+    position: absolute; top: 11px; width: 10px; height: 14px;
+    border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+    background: radial-gradient(circle at 36% 30%, rgba(255, 255, 255, 0.9) 0 9%, var(--c) 42%, var(--c2) 100%);
+    box-shadow: 0 0 9px 2px var(--g);
+    animation: bulbTwinkle 3.4s ease-in-out infinite;
+  }
+  .bulb::before { content: ""; position: absolute; left: 2px; top: -4px; width: 6px; height: 5px; border-radius: 1px; background: #0b1d15; }
+  .bulb.c0 { --c: #ff4a5c; --c2: #b3122a; --g: rgba(255, 74, 92, 0.55); }
+  .bulb.c1 { --c: #ffd24d; --c2: #c98a00; --g: rgba(255, 210, 77, 0.55); }
+  .bulb.c2 { --c: #5ff0a0; --c2: #168a52; --g: rgba(95, 240, 160, 0.5); }
+  .bulb.c3 { --c: #a5dcff; --c2: #3b84c4; --g: rgba(165, 220, 255, 0.5); }
+  @keyframes bulbTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  /* Mütze auf dem Logo */
+  .logo-wrap { position: relative; display: inline-block; }
+  html.xmas .xmas-hat { display: block; position: absolute; z-index: 2; left: -12px; top: -30px; width: 47px; height: 41px; pointer-events: none; transform: rotate(-9deg); transform-origin: 40% 95%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+
+  /* Schnee: drei Ebenen, nur transform (günstig für das Handy) */
+  html.xmas .xmas-snow { display: block; position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 50; opacity: 0.85; animation: snowSway 9s ease-in-out infinite alternate; }
+  .xmas-snow i { position: absolute; left: -20px; right: -20px; bottom: 0; will-change: transform; }
+  .xmas-snow .s1 { top: -240px; background-size: 240px 240px; animation: snowFall1 17s linear infinite;
+    background-image:
+      radial-gradient(circle at 36px 216px, rgba(255,255,255,0.7) 0, rgba(255,255,255,0.7) 1.4px, rgba(255,255,255,0) 2.4px),
+      radial-gradient(circle at 95px 161px, rgba(255,255,255,0.7) 0, rgba(255,255,255,0.7) 1.1px, rgba(255,255,255,0) 2.1px),
+      radial-gradient(circle at 90px 12px, rgba(255,255,255,0.7) 0, rgba(255,255,255,0.7) 1.2px, rgba(255,255,255,0) 2.2px),
+      radial-gradient(circle at 195px 94px, rgba(255,255,255,0.7) 0, rgba(255,255,255,0.7) 0.9px, rgba(255,255,255,0) 1.9px),
+      radial-gradient(circle at 36px 89px, rgba(255,255,255,0.7) 0, rgba(255,255,255,0.7) 1.5px, rgba(255,255,255,0) 2.5px),
+      radial-gradient(circle at 193px 29px, rgba(255,255,255,0.7) 0, rgba(255,255,255,0.7) 1.6px, rgba(255,255,255,0) 2.6px),
+      radial-gradient(circle at 193px 201px, rgba(255,255,255,0.7) 0, rgba(255,255,255,0.7) 1.3px, rgba(255,255,255,0) 2.3px); }
+  .xmas-snow .s2 { top: -360px; background-size: 360px 360px; animation: snowFall2 14s linear infinite;
+    background-image:
+      radial-gradient(circle at 287px 26px, rgba(255,255,255,0.8) 0, rgba(255,255,255,0.8) 1.6px, rgba(255,255,255,0) 2.6px),
+      radial-gradient(circle at 72px 197px, rgba(255,255,255,0.8) 0, rgba(255,255,255,0.8) 1.7px, rgba(255,255,255,0) 2.7px),
+      radial-gradient(circle at 62px 66px, rgba(255,255,255,0.8) 0, rgba(255,255,255,0.8) 1.5px, rgba(255,255,255,0) 2.5px),
+      radial-gradient(circle at 307px 179px, rgba(255,255,255,0.8) 0, rgba(255,255,255,0.8) 1.6px, rgba(255,255,255,0) 2.6px),
+      radial-gradient(circle at 96px 283px, rgba(255,255,255,0.8) 0, rgba(255,255,255,0.8) 1.5px, rgba(255,255,255,0) 2.5px),
+      radial-gradient(circle at 278px 320px, rgba(255,255,255,0.8) 0, rgba(255,255,255,0.8) 2.0px, rgba(255,255,255,0) 3.0px); }
+  .xmas-snow .s3 { top: -520px; background-size: 520px 520px; animation: snowFall3 11s linear infinite; filter: blur(0.5px);
+    background-image:
+      radial-gradient(circle at 386px 234px, rgba(255,255,255,0.42) 0, rgba(255,255,255,0.42) 2.9px, rgba(255,255,255,0) 3.9px),
+      radial-gradient(circle at 87px 117px, rgba(255,255,255,0.42) 0, rgba(255,255,255,0.42) 2.2px, rgba(255,255,255,0) 3.2px),
+      radial-gradient(circle at 333px 413px, rgba(255,255,255,0.42) 0, rgba(255,255,255,0.42) 3.0px, rgba(255,255,255,0) 4.0px),
+      radial-gradient(circle at 87px 229px, rgba(255,255,255,0.42) 0, rgba(255,255,255,0.42) 2.6px, rgba(255,255,255,0) 3.6px),
+      radial-gradient(circle at 322px 72px, rgba(255,255,255,0.42) 0, rgba(255,255,255,0.42) 2.6px, rgba(255,255,255,0) 3.6px); }
+  @keyframes snowFall1 { to { transform: translate3d(0, 240px, 0); } }
+  @keyframes snowFall2 { to { transform: translate3d(0, 360px, 0); } }
+  @keyframes snowFall3 { to { transform: translate3d(0, 520px, 0); } }
+  @keyframes snowSway { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+
+  /* Schalter unten */
+  .foot { display: block; text-align: center; margin-top: 4px; }
+  .foot-btn { background: transparent; border: 0; color: var(--dim); font-size: 14px; padding: 10px 14px; text-decoration: underline; text-underline-offset: 3px; }
+  .foot-btn:hover { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) {
+    html.xmas .xmas-snow { display: none; }
+    .bulb { animation: none; }
+  }
 </style>
 </head>
 <body>
 
+<div class="xmas-lights" id="xmasLights" aria-hidden="true"><div class="wire"></div><div class="bulbs"></div></div>
+<div class="xmas-snow" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div>
+
 <div class="app-shell">
   <header class="topbar">
-    <div class="logo">Der Dümmste fliegt</div>
+    <div class="logo-wrap">
+      <svg class="xmas-hat" viewBox="0 0 64 56" aria-hidden="true">
+        <path d="M7 45C8 27 22 10 41 8C51 7 58 13 61 22C54 17 46 19 41 25C36 31 35 38 36 45Z" fill="#d92f45"/>
+        <path d="M41 8C51 7 58 13 61 22C58 20 55 19 52 19C50 13 46 9 41 8Z" fill="#b3122a" opacity="0.55"/>
+        <rect x="3" y="41" width="46" height="12" rx="6" fill="#fff6e0"/>
+        <circle cx="59" cy="21" r="6.5" fill="#fff6e0"/>
+      </svg>
+      <div class="logo">Der Dümmste fliegt</div>
+    </div>
     <div class="top-actions">
       <div class="lang-switch" id="langSwitch" role="group" aria-label="Sprache">
         <button type="button" id="langDe" onclick="userSetLang('de')" lang="de" aria-label="Deutsch">DE</button>
@@ -1181,6 +1301,8 @@
       </div>
     </div>
   </section>
+
+  <footer class="foot"><button type="button" class="foot-btn" id="xmasBtn" onclick="xmasToggle()"></button></footer>
 </div>
 
 <!-- Avanti: große Einblendung -->
@@ -1276,9 +1398,46 @@ function setLang(l, save) {
   renderSoundBtn();
   ttsRenderButton();
   ttsRenderPanel();
+  xmasRenderBtn();
   renderHomeModes();
   if (netOnline !== null) updateNetIndicator(netOnline);
   if (gameState) renderAll();
+}
+
+/* ---------- Weihnachtsdesign ---------- */
+const XMAS_KEY = "erbe_xmas";
+const XMAS_STEP = 64;      // Abstand der Lampen, passt zur Breite der Drahtkachel im CSS
+function xmasOn() { return document.documentElement.classList.contains("xmas"); }
+function xmasBuildLights() {
+  const box = document.getElementById("xmasLights");
+  const bulbs = box && box.querySelector(".bulbs");
+  if (!bulbs) return;
+  const n = Math.ceil((document.documentElement.clientWidth || 400) / XMAS_STEP) + 1;
+  if (bulbs.__n === n) return;
+  bulbs.__n = n;
+  let h = "";
+  for (let i = 0; i < n; i++) {
+    h += `<i class="bulb c${i % 4}" style="left:${i * XMAS_STEP + XMAS_STEP / 2 + 16 - 5}px;animation-delay:${(-((i * 7) % 11) * 0.37).toFixed(2)}s;animation-duration:${(2.8 + (i * 5) % 7 * 0.25).toFixed(2)}s"></i>`;
+  }
+  bulbs.innerHTML = h;
+}
+function xmasApply(on) {
+  document.documentElement.classList.toggle("xmas", !!on);
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", on ? "#0c3a2b" : "#0b2170");
+  if (on) xmasBuildLights();
+  xmasRenderBtn();
+}
+function xmasToggle() {
+  const on = !xmasOn();
+  try { localStorage.setItem(XMAS_KEY, on ? "1" : "0"); } catch (e) {}
+  xmasApply(on);
+}
+function xmasRenderBtn() {
+  const b = document.getElementById("xmasBtn");
+  if (!b) return;
+  b.textContent = "🎄 " + (xmasOn() ? tx("Weihnachtsdesign ausschalten") : tx("Weihnachtsdesign einschalten"));
+  b.setAttribute("aria-pressed", xmasOn() ? "true" : "false");
 }
 
 // Feste Texte im HTML: Originaltext merken, damit man zurückschalten kann
@@ -5830,6 +5989,8 @@ function renderInvite() {
   }
 
   setLang(startLang, false);   // Texte, Fragen und Länder in der gewählten Sprache
+  xmasApply(xmasOn());
+  window.addEventListener("resize", () => { if (xmasOn()) xmasBuildLights(); });
   renderHomeModes();
   renderSoundBtn();
   ttsRenderButton();
