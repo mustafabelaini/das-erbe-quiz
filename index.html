@@ -599,6 +599,32 @@
   .tts-select { margin-top: 6px; padding-right: 34px; background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%); background-position: calc(100% - 18px) 52%, calc(100% - 12px) 52%; background-size: 6px 6px; background-repeat: no-repeat; }
   .tts-hint { font-size: 14px; color: var(--dim); margin-top: 10px; line-height: 1.4; }
 
+
+  /* ---------- Die Geheimphrase ---------- */
+  .mode-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .fr-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; text-align: left; }
+  .fr-cat { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1.1; color: var(--buzz); }
+  .fr-cat small { display: block; font-family: var(--body); font-weight: 600; font-size: 13px; color: var(--dim); margin-bottom: 2px; }
+  .fr-lives { display: flex; gap: 5px; }
+  .fr-lives span { width: 20px; height: 12px; background: var(--hot); transform: skewX(-16deg); }
+  .fr-lives span.lost { background: rgba(255, 255, 255, 0.14); }
+  .fr-board { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 22px; margin: 22px auto 20px; max-width: 760px; --cw: clamp(15px, calc((100vw - 84px) / var(--maxw) - 3px), 46px); }
+  .fr-word { display: inline-flex; flex-wrap: nowrap; gap: 3px; align-items: flex-end; }
+  .fr-cell { display: flex; align-items: center; justify-content: center; width: var(--cw); height: calc(var(--cw) * 1.4); background: rgba(244, 246, 255, 0.14); border-bottom: 3px solid rgba(244, 246, 255, 0.4); font-family: var(--display); font-weight: 800; font-size: calc(var(--cw) * 0.95); line-height: 1; color: var(--plate-ink); }
+  .fr-cell.on { background: var(--plate); border-bottom-color: #c9d1f2; }
+  .fr-cell.new { background: var(--buzz); border-bottom-color: #d9a900; }
+  .fr-cell.rev { color: var(--no); }
+  .fr-punct { align-self: flex-end; font-family: var(--display); font-weight: 800; font-size: calc(var(--cw) * 0.95); line-height: 1.1; color: var(--ink); }
+  .fr-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(37px, 1fr)); gap: 6px; max-width: 540px; margin: 0 auto; }
+  .fr-key { height: 44px; padding: 0; font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--plate-ink); background: var(--plate); border: 0; border-bottom: 3px solid #b8c2ee; border-radius: 3px; cursor: pointer; }
+  .fr-key:hover:not(:disabled) { background: #fff; }
+  .fr-key:active:not(:disabled) { background: var(--buzz); }
+  .fr-key:disabled { cursor: default; background: rgba(244, 246, 255, 0.1); border-bottom-color: transparent; color: rgba(244, 246, 255, 0.45); }
+  .fr-key.hit:disabled { background: var(--ok); color: #05301a; border-bottom-color: #14914f; }
+  .fr-key.miss:disabled { background: rgba(255, 65, 87, 0.25); color: #ff8a98; }
+  #frSolveBox { margin-top: 16px; }
+  .fr-sol { font-size: 12.5px; color: var(--dim); font-weight: 500; margin-top: 1px; letter-spacing: 0.02em; }
+
   /* ---------- Avanti un altro! ---------- */
   .av-queue { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
   .av-queue::-webkit-scrollbar { display: none; }
@@ -963,6 +989,45 @@
         <button class="react" onclick="sendReaction('👋')" aria-label="Avanti">👋</button>
       </div>
     </div>
+
+    <!-- Die Geheimphrase: Buchstabe für Buchstabe aufdecken -->
+    <div id="stageFrase" class="panel stage mt-2 hidden">
+      <div class="stage-head">
+        <div>
+          <span class="tag hot">Die Geheimphrase</span>
+          <h2 id="frTitle">-</h2>
+        </div>
+        <div class="pill" id="frPill"></div>
+      </div>
+
+      <div class="av-queue mt-3" id="frOrder"></div>
+
+      <div class="av-final-clock" id="frClockWrap">
+        <div class="clock-time" id="frClock">90</div>
+        <div id="frClockLabel" class="clock-label"></div>
+      </div>
+
+      <div class="question-stage">
+        <div id="frTop"></div>
+        <div id="frBoard"></div>
+        <div id="frKeys" class="fr-keys"></div>
+        <div id="frSolveBox" class="guess-box hidden">
+          <div class="guess-row">
+            <input type="text" id="frSolveInput" placeholder="Ganze Phrase eingeben" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="80" onkeydown="if(event.key==='Enter'){frSubmitSolve();}" />
+            <button class="btn btn-gold btn-sm" onclick="frSubmitSolve()">Lösen</button>
+          </div>
+        </div>
+        <div id="frStatus"></div>
+        <div id="frEnd"></div>
+      </div>
+
+      <div class="emoji-bar">
+        <button class="react" onclick="sendReaction('👏')" aria-label="Applaus">👏</button>
+        <button class="react" onclick="sendReaction('😂')" aria-label="Lachen">😂</button>
+        <button class="react" onclick="sendReaction('😱')" aria-label="Spannend">😱</button>
+        <button class="react" onclick="sendReaction('🤔')" aria-label="Nachdenken">🤔</button>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -976,6 +1041,7 @@
 
 <script src="fragen.js"></script>
 <script src="fragen_it.js"></script>
+<script src="frasi.js"></script>
 <script src="lang_it.js"></script>
 <script>
 /* ============================================================================
@@ -1952,6 +2018,7 @@ function createInitialState(code, hostPlayer, spectatorOnly) {
     semi: null,
     finale: null,
     av: null,
+    fr: null,
     updatedAt: Date.now()
   };
 }
@@ -2172,6 +2239,10 @@ function startGame() {
     avStart();
     return;
   }
+  if (gameState.mode === "FRASE") {
+    frStart();
+    return;
+  }
   gameState.players.forEach(p => {
     p.score = 10000;
     p.strikes = 0;
@@ -2221,6 +2292,7 @@ function processHostAction(action) {
     return;
   }
   if (avHandleAction(action)) return;
+  if (frHandleAction(action)) return;
   if (action.type === "R1_ANSWER" && gameState.phase === "ROUND1") {
     if (action.playerId !== gameState.turnPlayerId || gameState.currentQuestion.revealed !== null) return;
     handleRound1Answer(action.choiceIdx);
@@ -2506,6 +2578,7 @@ function resetToLobby() {
   gameState.semi = null;
   gameState.finale = null;
   gameState.av = null;
+  gameState.fr = null;
   gameState.players.forEach(p => {
     p.score = 10000;
     p.strikes = 0;
@@ -2767,6 +2840,11 @@ const GAME_MODES = {
     name: "Avanti un altro!",
     get desc() { return tx("21 falsche Antworten in 90 Sekunden. Jeder spielt allein, bei Gleichstand gibt’s ein Death Match."); },
     min: 2
+  },
+  FRASE: {
+    get name() { return tx("Die Geheimphrase"); },
+    get desc() { return tx("Eine versteckte Phrase, die du Buchstabe für Buchstabe aufdeckst. Jeder spielt allein, wer sie am besten knackt, gewinnt."); },
+    min: 2
   }
 };
 
@@ -2790,6 +2868,15 @@ const MODE_RULES = {
       tx("Jeder bekommt seine eigenen 21 Fragen. Wer aus Versehen die richtige Antwort tippt, fällt zurück auf 0 und fängt wieder bei Frage 1 an – mit genau denselben Fragen."),
       tx("Wer 21 schafft, gewinnt. Schaffen es mehrere, kommt das Death Match: Alle bekommen gleichzeitig dieselbe Frage – wer die richtige Antwort tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper, der Letzte gewinnt."),
       tx("Schafft es niemand, gewinnt, wer am weitesten gekommen ist – bei Gleichstand ebenfalls per Death Match.")
+    ];
+  },
+  get FRASE() {
+    return [
+      tx("Die Reihenfolge wird ausgelost. Dann spielt jeder einzeln, die anderen schauen zu."),
+      tx("Jeder bekommt eine eigene versteckte Phrase (ein Sprichwort, ein Filmtitel, ein Gericht …) und sieht nur die Kategorie und die leeren Felder."),
+      tx("Man tippt Buchstaben: Kommt der Buchstabe vor, wird er überall aufgedeckt. Jeder falsche Buchstabe kostet eines von 6 Leben."),
+      tx("Wer die Phrase schon erkennt, tippt sie ganz ein. Ein falscher Versuch kostet auch ein Leben."),
+      tx("Jeder hat 90 Sekunden. Wer seine Phrase löst, liegt vorn – dann zählen die übrigen Leben, danach die Zeit. Wer nicht löst, wird nach den aufgedeckten Buchstaben gereiht. Gleichstand heißt: Sieg zu zweit.")
     ];
   }
 };
@@ -3393,6 +3480,461 @@ function renderAvanti() {
 }
 
 /* ============================================================================
+   9f. DIE GEHEIMPHRASE – eine versteckte Phrase Buchstabe für Buchstabe aufdecken
+   (Spiellogik nur beim Host; die Lösung verlässt den Host erst am Ende des Zugs)
+============================================================================ */
+const FR_LIVES = 6;        // so viele falsche Buchstaben sind erlaubt
+const FR_TIME = 90;        // Sekunden pro Spieler
+const FR_IDLE = 40;        // ohne Eingabe endet der Zug (Handy weg / Verbindung weg)
+const FR_KEYS = { de: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", it: "ABCDEFGHILMNOPQRSTUVZ" };
+const FR_FREQ = { de: "ENISRATDHULCGMOBWFKZPVJYXQ", it: "EAIONLRTSCDPUMVGHFBZQ" };
+const FR_BASE = { "Ä": "A", "Ö": "O", "Ü": "U", "À": "A", "È": "E", "É": "E", "Ì": "I", "Ò": "O", "Ù": "U" };
+const FR_ARTICLES = new Set(["DER", "DIE", "DAS", "EIN", "EINE", "IL", "LO", "LA", "L", "I", "GLI", "LE", "UN", "UNA", "UNO"]);
+
+let frPhrases = {};   // Spieler-ID -> { cat, text } (nur beim Host)
+
+function frBase(c) { return FR_BASE[c] || c; }
+function frIsLetter(c) { return /^[A-ZÄÖÜÀÈÉÌÒÙ]$/.test(c); }
+function frLetterCount(t) { let n = 0; for (const c of t) if (frIsLetter(c)) n++; return n; }
+
+// Welche Phrasen gelten: Italienisch nur, wenn es genug italienische gibt
+function frPoolLang() {
+  const F = (typeof window !== "undefined" && window.FRASI) || {};
+  return LANG === "it" && F.it && F.it.length >= 20 ? "it" : "de";
+}
+function frPool() {
+  const F = (typeof window !== "undefined" && window.FRASI) || {};
+  const l = frPoolLang();
+  return F[l] && F[l].length ? F[l] : [["", "DER KLEINE PRINZ"]];
+}
+
+// Jeder Spieler bekommt eine andere Phrase – alle ungefähr gleich lang, damit es fair bleibt
+function frDrawPhrases(n) {
+  const list = frPool();
+  const target = 14 + Math.floor(Math.random() * 9);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let e = null;
+    for (const w of [3, 6, 10]) {
+      e = drawUnseen("f", list, x => x[1], x => Math.abs(frLetterCount(x[1]) - target) <= w);
+      if (e) break;
+    }
+    out.push(e || drawUnseen("f", list, x => x[1]) || list[0]);
+  }
+  return out;
+}
+
+// "_" steht für einen noch verdeckten Buchstaben; Leerzeichen und Satzzeichen sind sichtbar
+function frBoard(text, found) {
+  return [...text].map(c => (frIsLetter(c) && !found.has(frBase(c))) ? "_" : c).join("");
+}
+
+// Vergleich ohne Akzente, Satzzeichen, Groß-/Kleinschreibung und ohne führenden Artikel
+function frNorm(s) {
+  const up = String(s || "").toUpperCase().replace(/ß/g, "SS").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  let words = up.split(/[^A-Z0-9]+/).filter(Boolean);
+  if (words.length >= 2 && FR_ARTICLES.has(words[0]) && words.slice(1).join("").length >= 4) words = words.slice(1);
+  return words.join("");
+}
+
+function frStart() {
+  const players = gameState.players;
+  players.forEach(p => { p.score = 0; p.strikes = 0; p.alive = true; });
+  const order = avShuffle(players.map(p => p.id));
+  const picks = frDrawPhrases(order.length);
+  frPhrases = {};
+  const results = {};
+  order.forEach((id, i) => {
+    frPhrases[id] = { cat: picks[i][0], text: picks[i][1] };
+    results[id] = { status: "WAIT", solved: false, lives: 0, shown: 0, total: frLetterCount(picks[i][1]), time: null };
+  });
+  gameState.phase = "FR_PLAY";
+  gameState.fr = { order, turnIdx: 0, kb: frPoolLang(), results, run: null, wait: null, ranking: null, winners: [], how: "", reveal: null };
+  emitSfx("fanfare");
+  frStartTurn();
+}
+
+function frStartTurn() {
+  const fr = gameState.fr;
+  const id = fr.order[fr.turnIdx];
+  const ph = frPhrases[id];
+  fr.results[id].status = "PLAY";
+  fr.run = {
+    playerId: id,
+    status: "INTRO",
+    introLeft: 4,
+    elapsed: 0,
+    idle: 0,
+    cat: ph.cat,
+    board: frBoard(ph.text, new Set()),
+    total: fr.results[id].total,
+    shown: 0,
+    used: [],
+    wrong: [],
+    lives: FR_LIVES,
+    botCd: 2.5,
+    last: null,
+    outcome: "",
+    solution: null
+  };
+  avFlash(tx`${avName(id)} ist dran`, tx`Spieler ${fr.turnIdx + 1} von ${fr.order.length}. Finde die Phrase, ${FR_LIVES} Fehler sind erlaubt.`, "info");
+  broadcastState();
+}
+
+function frReveal(run, text) {
+  const found = new Set(run.used.filter(l => [...text].some(c => frIsLetter(c) && frBase(c) === l)));
+  run.board = frBoard(text, found);
+  run.shown = [...run.board].filter(c => frIsLetter(c)).length;
+}
+
+function frGuess(letter) {
+  const fr = gameState.fr;
+  const run = fr.run;
+  if (!run || run.status !== "RUN") return;
+  letter = String(letter || "").toUpperCase();
+  if (!FR_KEYS[fr.kb].includes(letter) || run.used.includes(letter)) return;
+  const text = frPhrases[run.playerId].text;
+  run.idle = 0;
+  run.used.push(letter);
+  const hit = [...text].some(c => frIsLetter(c) && frBase(c) === letter);
+  if (hit) {
+    frReveal(run, text);
+    run.last = { ok: true, letter };
+    if (run.shown >= run.total) return frEndTurn(true, "");
+    emitSfx("correct");
+  } else {
+    run.wrong.push(letter);
+    run.lives -= 1;
+    run.last = { ok: false, letter };
+    emitSfx("wrong");
+    if (run.lives <= 0) return frEndTurn(false, "LIVES");
+  }
+  broadcastState();
+}
+
+function frSolve(guess) {
+  const run = gameState.fr.run;
+  if (!run || run.status !== "RUN") return;
+  const g = frNorm(String(guess || "").slice(0, 80));
+  if (!g) return;
+  const text = frPhrases[run.playerId].text;
+  run.idle = 0;
+  if (g === frNorm(text)) {
+    run.board = text;
+    run.shown = run.total;
+    run.last = { ok: true, solve: true };
+    return frEndTurn(true, "");
+  }
+  run.lives -= 1;
+  run.last = { ok: false, solve: true };
+  emitSfx("wrong");
+  if (run.lives <= 0) return frEndTurn(false, "LIVES");
+  broadcastState();
+}
+
+function frEndTurn(win, reason) {
+  const fr = gameState.fr;
+  const run = fr.run;
+  const text = frPhrases[run.playerId].text;
+  const r = fr.results[run.playerId];
+  const p = avPlayer(run.playerId);
+  r.status = "DONE";
+  r.solved = win;
+  r.lives = run.lives;
+  r.shown = win ? run.total : run.shown;
+  r.time = run.elapsed;
+  if (p) p.score = r.shown;
+  run.status = "DONE";
+  run.outcome = win ? "WIN" : reason;
+  run.solution = text;
+  if (win) {
+    emitSfx("fanfare");
+    avFlash(tx("Gelöst!"), tx`${avName(run.playerId)} knackt die Phrase in ${fmtSecs(run.elapsed)}.`, "good");
+  } else {
+    emitSfx("halve");
+    avFlash(reason === "TIME" ? tx("Zeit um!") : (reason === "IDLE" ? tx("Keine Eingabe mehr") : tx("Keine Leben mehr")),
+      tx`${avName(run.playerId)} hat ${run.shown} von ${run.total} Buchstaben aufgedeckt.`, "alarm");
+  }
+  fr.wait = { left: 5, then: "NEXT_TURN" };
+  broadcastState();
+}
+
+// Rangfolge: gelöst vor ungelöst; gelöst: mehr Leben, dann schneller; ungelöst: mehr Buchstaben aufgedeckt
+function frScoreKey(r) {
+  return [r.solved ? 1 : 0, r.solved ? r.lives : 0, r.total ? r.shown / r.total : 0, r.solved ? -r.time : 0];
+}
+function frCompare(a, b) {
+  const ka = frScoreKey(gameState.fr.results[a]);
+  const kb = frScoreKey(gameState.fr.results[b]);
+  for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i];
+  return 0;
+}
+
+function frFinish() {
+  const fr = gameState.fr;
+  gameState.phase = "FR_END";
+  fr.run = null;
+  const sorted = fr.order.slice().sort(frCompare);
+  const ranking = [];
+  sorted.forEach((id, i) => {
+    const place = i > 0 && frCompare(sorted[i - 1], id) === 0 ? ranking[i - 1].place : i + 1;
+    ranking.push({ id, place });
+  });
+  fr.ranking = ranking;
+  fr.winners = ranking.filter(x => x.place === 1).map(x => x.id);
+  fr.how = fr.results[fr.winners[0]].solved ? "SOLVED" : "FAR";
+  fr.reveal = {};
+  fr.order.forEach(id => { fr.reveal[id] = frPhrases[id] ? frPhrases[id].text : ""; });
+  emitSfx("fanfare");
+  if (fr.winners.length === 1) avFlash(tx`${avName(fr.winners[0])} gewinnt!`, tx("Wir haben einen Sieger."), "good");
+  else avFlash(tx("Unentschieden!"), tx`${fr.winners.map(avName).join(", ")} teilen sich den Sieg.`, "good");
+  broadcastState();
+}
+
+function frBotMove(run) {
+  const fr = gameState.fr;
+  const text = frPhrases[run.playerId].text;
+  run.botCd = +(2 + Math.random() * 2.5).toFixed(1);
+  if (run.total && run.shown / run.total >= 0.6 && Math.random() < 0.28) {
+    // der Bot „erkennt“ die Phrase – meistens richtig
+    return frSolve(Math.random() < 0.8 ? text : [...text].reverse().join(""));
+  }
+  const left = [...FR_FREQ[fr.kb]].filter(l => !run.used.includes(l));
+  if (!left.length) return frSolve(text);
+  const pick = Math.random() < 0.75 ? left[0] : left[Math.floor(Math.random() * Math.min(6, left.length))];
+  frGuess(pick);
+}
+
+function frTick() {
+  const fr = gameState.fr;
+  if (gameState.phase === "FR_END") return;
+  if (fr.wait) {
+    fr.wait.left = +(fr.wait.left - 0.5).toFixed(1);
+    if (fr.wait.left <= 0) {
+      fr.wait = null;
+      fr.turnIdx += 1;
+      if (fr.turnIdx < fr.order.length) return frStartTurn();
+      return frFinish();
+    }
+    broadcastState();
+    return;
+  }
+  const run = fr.run;
+  if (!run) return;
+  if (run.status !== "DONE" && !frPhrases[run.playerId]) {
+    // Der Host hat die Seite neu geladen und die geheime Phrase verloren: Zug mit neuer Phrase von vorn
+    const e = frDrawPhrases(1)[0];
+    frPhrases[run.playerId] = { cat: e[0], text: e[1] };
+    fr.results[run.playerId].total = frLetterCount(e[1]);
+    return frStartTurn();
+  }
+  if (run.status === "INTRO") {
+    run.introLeft = +(run.introLeft - 0.5).toFixed(1);
+    if (run.introLeft <= 0) run.status = "RUN";
+    broadcastState();
+    return;
+  }
+  if (run.status !== "RUN") return;
+  run.elapsed = +(run.elapsed + 0.5).toFixed(1);
+  run.idle = +(run.idle + 0.5).toFixed(1);
+  if (run.elapsed >= FR_TIME) return frEndTurn(false, "TIME");
+  const p = avPlayer(run.playerId);
+  if (p && p.isBot) {
+    run.botCd = +(run.botCd - 0.5).toFixed(1);
+    if (run.botCd <= 0) return frBotMove(run);
+  } else if (run.idle >= FR_IDLE) {
+    return frEndTurn(false, "IDLE");
+  }
+  broadcastState();
+}
+
+/* ---------- Aktionen der Spieler (vom Host geprüft) ---------- */
+function frHandleAction(action) {
+  const t = action.type || "";
+  if (!t.startsWith("FR_")) return false;
+  const fr = gameState.fr;
+  if (!fr || gameState.phase !== "FR_PLAY" || !fr.run) return true;
+  if (action.playerId !== fr.run.playerId || fr.run.status !== "RUN") return true;
+  if (t === "FR_LETTER") frGuess(action.letter);
+  else if (t === "FR_SOLVE") frSolve(action.text);
+  return true;
+}
+
+/* ============================================================================
+   9g. DIE GEHEIMPHRASE – ANZEIGE (alle Geräte)
+============================================================================ */
+function frStatText(id) {
+  const fr = gameState.fr;
+  const r = fr.results[id];
+  if (gameState.phase === "FR_END") {
+    const e = fr.ranking.find(x => x.id === id);
+    return e && e.place === 1 ? tx("Sieger") : tx`Platz ${e ? e.place : "?"}`;
+  }
+  if (r.status === "PLAY") {
+    const run = fr.run;
+    return run && run.status === "RUN" ? tx`spielt, noch ${run.lives} Leben` : tx("ist dran");
+  }
+  if (r.status === "WAIT") return tx`als ${fr.order.indexOf(id) + 1}. dran`;
+  return r.solved ? tx`gelöst in ${fmtSecs(r.time)}` : tx`${r.shown} von ${r.total} Buchstaben`;
+}
+
+function frBoardHtml(board, solution, lastLetter) {
+  const b = [...board];
+  const s = solution ? [...solution] : null;
+  let cur = [], words = [];
+  b.forEach((c, i) => {
+    if (c === " ") { words.push(cur); cur = []; } else cur.push([c, s ? s[i] : c]);
+  });
+  words.push(cur);
+  const maxw = Math.max(8, ...words.map(w => w.length));
+  const html = words.map(w => `<span class="fr-word">${w.map(([c, real]) => {
+    if (c === "_") return s ? `<span class="fr-cell on rev">${escapeHtml(real)}</span>` : `<span class="fr-cell"></span>`;
+    if (!frIsLetter(c)) return `<span class="fr-punct">${escapeHtml(c)}</span>`;
+    return `<span class="fr-cell on${lastLetter && frBase(c) === lastLetter ? " new" : ""}">${escapeHtml(c)}</span>`;
+  }).join("")}</span>`).join("");
+  return `<div class="fr-board" style="--maxw:${maxw}">${html}</div>`;
+}
+
+let frSentKey = null;
+let frSentAt = 0;
+function frLetterLocked(l) { return frSentKey === "L" + l && Date.now() - frSentAt < 1500; }
+function frSendLetter(l) {
+  if (frLetterLocked(l)) return;
+  frSentKey = "L" + l; frSentAt = Date.now();
+  sendAction({ type: "FR_LETTER", playerId: MY_ID, letter: l });
+  if (!isHost && gameState) renderAll();
+}
+function frSubmitSolve() {
+  const inp = document.getElementById("frSolveInput");
+  const val = inp.value.trim();
+  if (!val || (frSentKey === "S" && Date.now() - frSentAt < 1500)) return;
+  frSentKey = "S"; frSentAt = Date.now();
+  sendAction({ type: "FR_SOLVE", playerId: MY_ID, text: val });
+  inp.value = "";
+}
+
+function frKeysHtml(fr, run, enabled) {
+  return [...FR_KEYS[fr.kb]].map(L => {
+    const used = run.used.includes(L);
+    const cls = "fr-key" + (used ? (run.wrong.includes(L) ? " miss" : " hit") : "");
+    const dis = !enabled || used || frLetterLocked(L);
+    return `<button class="${cls}" ${dis ? "disabled" : `onclick="frSendLetter('${L}')"`}>${L}</button>`;
+  }).join("");
+}
+
+function renderFrase() {
+  document.getElementById("stageFrase").classList.remove("hidden");
+  const fr = gameState.fr;
+  if (!fr) return;
+  const phase = gameState.phase;
+  const run = fr.run;
+  const clockWrap = document.getElementById("frClockWrap");
+  const clock = document.getElementById("frClock");
+  const label = document.getElementById("frClockLabel");
+
+  if (phase === "FR_PLAY" && run) {
+    const p = avPlayer(run.playerId);
+    document.getElementById("frTitle").textContent = `${p ? `${p.avatar} ${p.name}` : "-"}${run.playerId === MY_ID ? tx(" (Du)") : ""}`;
+    document.getElementById("frPill").textContent = tx`Spieler ${fr.turnIdx + 1} von ${fr.order.length}`;
+  } else {
+    document.getElementById("frTitle").textContent = tx("Ergebnis");
+    document.getElementById("frPill").textContent = tx`${fr.order.length} Spieler`;
+  }
+
+  setHtml(document.getElementById("frOrder"), fr.order.map(id => {
+    const p = avPlayer(id);
+    if (!p) return "";
+    const r = fr.results[id];
+    let cls = "";
+    if ((run && run.playerId === id) || (phase === "FR_END" && fr.winners.includes(id))) cls = "front";
+    else if (r.status === "DONE") cls = r.solved ? "done" : "out";
+    return `<div class="av-chip ${cls}">
+      <span class="av-chip-flag">${p.avatar}</span>
+      <span class="av-chip-name">${escapeHtml(p.name)}${id === MY_ID ? tx(" (Du)") : ""}</span>
+      <span class="av-chip-stat">${escapeHtml(frStatText(id))}</span>
+    </div>`;
+  }).join(""));
+
+  const top = document.getElementById("frTop");
+  const boardEl = document.getElementById("frBoard");
+  const keysEl = document.getElementById("frKeys");
+  const solveBox = document.getElementById("frSolveBox");
+  const endEl = document.getElementById("frEnd");
+  let status = "";
+  let end = "";
+
+  if (phase === "FR_PLAY" && run) {
+    const isMe = run.playerId === MY_ID;
+    const name = escapeHtml(avName(run.playerId));
+    const running = run.status === "RUN";
+    clockWrap.style.display = run.status === "DONE" ? "none" : "";
+    if (run.status === "INTRO") {
+      clock.textContent = `${Math.max(1, Math.ceil(run.introLeft))}`;
+      label.textContent = isMe ? tx("Mach dich bereit …") : tx`Gleich spielt ${avName(run.playerId)} …`;
+    } else {
+      clock.textContent = `${Math.max(0, Math.ceil(FR_TIME - run.elapsed))}`;
+      label.textContent = tx("Sekunden");
+    }
+    const lives = Array.from({ length: FR_LIVES }, (_, i) => `<span class="${i < run.lives ? "" : "lost"}"></span>`).join("");
+    setHtml(top, `<div class="fr-top">
+      <div class="fr-cat"><small>${tx("Kategorie")}</small>${escapeHtml(run.cat)}</div>
+      <div class="fr-lives" title="${escapeHtml(tx("Leben"))}">${lives}</div>
+    </div>`);
+    setHtml(boardEl, frBoardHtml(run.board, run.status === "DONE" ? run.solution : null, run.last && run.last.ok && !run.last.solve ? run.last.letter : null));
+    keysEl.classList.remove("hidden");
+    setHtml(keysEl, frKeysHtml(fr, run, isMe && running));
+    solveBox.classList.toggle("hidden", !(isMe && running));
+
+    if (run.status === "INTRO") {
+      status = `<div class="av-card-title">${isMe ? tx("Du bist dran!") : tx`${name} ist dran`}</div>
+        <div class="av-card-desc wide">${tx`Tippe Buchstaben, um die versteckte Phrase aufzudecken. Jeder falsche Buchstabe kostet ein Leben, du hast ${FR_LIVES}. Wer die Phrase schon erkennt, tippt sie unten ein – ein falscher Versuch kostet auch ein Leben. Du hast ${FR_TIME} Sekunden.`}</div>`;
+    } else if (running) {
+      if (run.last && run.last.solve) status = `<div class="av-feedback-bad">${tx("Das war nicht die Phrase.")}</div>`;
+      else if (run.last && run.last.ok) status = `<div class="av-feedback-good">${tx`„${escapeHtml(run.last.letter)}“ ist dabei!`}</div>`;
+      else if (run.last) status = `<div class="av-feedback-bad">${tx`Kein „${escapeHtml(run.last.letter)}“ in der Phrase.`}</div>`;
+      if (!isMe) status += `<div class="av-meta">${tx`${name} ist am Zug. Du schaust zu.`}</div>`;
+    } else {
+      const won = run.outcome === "WIN";
+      const why = won ? tx`Zeit: <strong>${fmtSecs(run.elapsed)}</strong>, ${run.lives} von ${FR_LIVES} Leben übrig.`
+        : (run.outcome === "TIME" ? tx`Die ${FR_TIME} Sekunden sind um.` : (run.outcome === "IDLE" ? tx("Keine Eingabe mehr, der Zug ist vorbei.") : tx("Alle Leben sind weg.")));
+      status = `<div class="av-card ${won ? "good" : "bad"}">
+        <div class="av-card-title">${won ? tx`${name} hat die Phrase gelöst!` : tx`${name} knackt die Phrase nicht`}</div>
+        <div class="av-card-desc">${why}</div>
+      </div>` + (fr.turnIdx + 1 < fr.order.length
+        ? `<div class="av-meta">${tx`Gleich ist ${escapeHtml(avName(fr.order[fr.turnIdx + 1]))} dran …`}</div>`
+        : `<div class="av-meta">${tx("Alle haben gespielt. Gleich kommt die Auswertung …")}</div>`);
+    }
+  } else if (phase === "FR_END") {
+    clockWrap.style.display = "none";
+    top.innerHTML = ""; top.__html = "";
+    boardEl.innerHTML = ""; boardEl.__html = "";
+    keysEl.classList.add("hidden");
+    solveBox.classList.add("hidden");
+    const names = fr.winners.map(id => { const p = avPlayer(id); return p ? `${p.avatar} ${escapeHtml(p.name)}` : "?"; });
+    const w = fr.results[fr.winners[0]];
+    const how = fr.how === "SOLVED"
+      ? tx`Phrase gelöst – ${fmtSecs(w.time)}, ${w.lives} von ${FR_LIVES} Leben übrig.`
+      : tx("Niemand hat seine Phrase geknackt. Am weitesten kam, wer die meisten Buchstaben aufgedeckt hat.");
+    const rows = fr.ranking.map(({ id, place }) => {
+      const p = avPlayer(id);
+      const rr = fr.results[id];
+      const note = rr.solved ? tx`gelöst in ${fmtSecs(rr.time)}, ${rr.lives} Leben übrig` : tx`nicht gelöst, ${rr.shown} von ${rr.total} Buchstaben`;
+      return `<tr class="${place === 1 ? "win" : ""}"><td>${place}</td>
+        <td>${p ? p.avatar : ""} ${escapeHtml(p ? p.name : "?")}${id === MY_ID ? tx(" (Du)") : ""}<div class="fr-sol">${escapeHtml(fr.reveal[id] || "")}</div></td><td>${note}</td></tr>`;
+    }).join("");
+    end = `<div class="av-win">${fr.winners.length === 1 ? `${names[0]}${tx(" gewinnt!")}` : tx`${names.join(", ")} teilen sich den Sieg!`}</div>
+      <div class="mt-2 text-muted">${how}</div>
+      <table class="av-rank">${rows}</table>` +
+      (isHost
+        ? `<button class="btn btn-gold mt-3" onclick="resetToLobby()">${tx("Neue Runde")}</button>`
+        : `<div class="mt-3 text-muted">${tx("Der Gastgeber kann eine neue Runde starten.")}</div>`);
+  }
+
+  setHtml(document.getElementById("frStatus"), status);
+  setHtml(endEl, end);
+}
+
+/* ============================================================================
    10. HOST CLOCK & BOT AI LOOP
 ============================================================================ */
 function startHostLoop() {
@@ -3401,6 +3943,7 @@ function startHostLoop() {
     if (!isHost || !gameState) return;
 
     if (gameState.phase.startsWith("AV_") && gameState.av) { avTick(); return; }
+    if (gameState.phase.startsWith("FR_") && gameState.fr) { frTick(); return; }
 
     if (gameState.phase === "ROUND1" && gameState.currentQuestion && gameState.currentQuestion.revealed === null) {
       gameState.timerLeft = Math.max(0, +(gameState.timerLeft - 0.5).toFixed(1));
@@ -3564,7 +4107,7 @@ function renderLobby() {
 function renderScoreboardStrip() {
   const strip = document.getElementById("scoreboardStrip");
   // Bei Avanti zeigt die Spielerleiste im Spielfeld schon alles
-  const isAv = gameState.phase.startsWith("AV_");
+  const isAv = gameState.phase.startsWith("AV_") || gameState.phase.startsWith("FR_");
   strip.classList.toggle("hidden", isAv);
   if (isAv) return;
   setHtml(strip, gameState.players.map(p => {
@@ -3585,7 +4128,7 @@ function renderScoreboardStrip() {
 }
 
 function renderGameStages() {
-  const stages = ["stageRound1", "stageDuelPick", "stageDuelPlay", "stageSemifinal", "stageFinale", "stageAvanti"];
+  const stages = ["stageRound1", "stageDuelPick", "stageDuelPlay", "stageSemifinal", "stageFinale", "stageAvanti", "stageFrase"];
   stages.forEach(id => document.getElementById(id).classList.add("hidden"));
 
   const p = gameState.phase;
@@ -3595,6 +4138,7 @@ function renderGameStages() {
   else if (p === "SEMIFINAL") renderSemifinal();
   else if (p.startsWith("FINALE")) renderFinale();
   else if (p.startsWith("AV_")) renderAvanti();
+  else if (p.startsWith("FR_")) renderFrase();
 }
 
 function renderRound1() {
