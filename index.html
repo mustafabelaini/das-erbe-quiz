@@ -638,6 +638,38 @@
   .fd-duel { margin: 8px auto; max-width: 560px; padding: 8px 12px; background: rgba(0, 0, 0, 0.22); border-left: 4px solid var(--buzz); text-align: left; font-size: 15.5px; }
   .fd-duel.b { border-left-color: var(--hot); }
   .fd-duel span { color: var(--dim); font-size: 13.5px; }
+  /* Themenbrett */
+  .jd-board { display: grid; gap: 5px; max-width: 720px; margin: 0 auto; }
+  .jd-row { display: grid; grid-template-columns: minmax(80px, 1.55fr) repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .jd-cat { display: flex; align-items: center; padding: 6px 8px; background: var(--plate); color: var(--plate-ink); font-family: var(--display); font-weight: 800; font-size: 16px; line-height: 1.05; text-align: left; overflow-wrap: anywhere; hyphens: auto; }
+  .jd-cell { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0; background: var(--deck-deep); border: 1px solid var(--rule); border-radius: 0; color: var(--buzz); font-family: var(--display); font-weight: 800; font-size: 23px; }
+  button.jd-cell { cursor: pointer; }
+  button.jd-cell:hover { background: #0d2680; }
+  button.jd-cell:active { background: var(--buzz); color: var(--plate-ink); }
+  button.jd-cell:focus-visible { outline: 3px solid var(--plate); outline-offset: -3px; }
+  .jd-cell.done { background: rgba(0, 0, 0, 0.18); border-color: transparent; }
+  .jd-clue { max-width: 620px; margin: 0 auto; padding: 16px 16px 20px; background: var(--deck-deep); border: 1px solid var(--rule); border-top: 5px solid var(--buzz); text-align: center; }
+  .jd-clue.dd { border-top-color: var(--hot); }
+  .jd-clue-meta { font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--buzz); }
+  .jd-clue.dd .jd-clue-meta { color: #ff7ab8; }
+  .jd-clue-text { margin-top: 8px; font-family: var(--display); font-weight: 700; font-size: clamp(25px, 6.4vw, 35px); line-height: 1.16; }
+  .jd-answer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1.1; color: var(--buzz); }
+  .jd-buzzbox { max-width: 460px; margin: 16px auto 0; }
+  .jd-buzz { width: 100%; padding: 22px 18px 20px; font-size: 34px; }
+  .jd-wagers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 460px; margin: 14px auto 0; }
+  .jd-wbtn { min-height: 56px; padding: 0; background: var(--deck-deep); border: 1px solid var(--rule); border-radius: 0; color: var(--buzz); font-family: var(--display); font-weight: 800; font-size: 25px; cursor: pointer; }
+  .jd-wbtn:hover:not(:disabled) { background: #0d2680; }
+  .jd-wbtn:active:not(:disabled) { background: var(--buzz); color: var(--plate-ink); }
+  .jd-wbtn:focus-visible { outline: 3px solid var(--plate); outline-offset: -3px; }
+  .jd-wbtn:disabled { cursor: default; opacity: 0.4; }
+  .jd-wbtn.sel:disabled { opacity: 1; background: var(--buzz); color: var(--plate-ink); border-color: var(--buzz); }
+  #jdStatus { margin-top: 14px; }
+  #jdStatus:empty { margin-top: 0; }
+  .jd-players { flex-wrap: wrap; overflow: visible; justify-content: center; }
+  .jd-players .av-chip { flex: 1 1 64px; min-width: 60px; max-width: 150px; padding: 5px 5px 6px; font-size: 13px; }
+  .jd-players .av-chip-flag { font-size: 20px; }
+  .av-chip-stat.neg { color: #ff8a98; }
+  .mode-grid .mode-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   #fdInputBox { margin-top: 14px; }
   #fdInput { font-size: 18px; }
 
@@ -1107,6 +1139,52 @@
         <button class="react" onclick="sendReaction('🤔')" aria-label="Nachdenken">🤔</button>
       </div>
     </div>
+    <!-- Themenbrett: Felder wählen, buzzern, Antwort tippen -->
+    <div id="stageJeopardy" class="panel stage mt-2 hidden">
+      <div class="stage-head">
+        <div>
+          <span class="tag hot">Themenbrett</span>
+          <h2 id="jdTitle">-</h2>
+        </div>
+        <div class="pill" id="jdPill"></div>
+      </div>
+
+      <div class="av-queue jd-players mt-3" id="jdPlayers"></div>
+
+      <div class="av-final-clock" id="jdClockWrap">
+        <div class="clock-time" id="jdClock"></div>
+        <div id="jdClockLabel" class="clock-label"></div>
+      </div>
+
+      <div class="question-stage">
+        <div id="jdBoard" class="jd-board"></div>
+        <div id="jdClue"></div>
+        <div id="jdBuzzBox" class="jd-buzzbox hidden">
+          <button type="button" class="btn btn-gold jd-buzz" onclick="jdBuzz()">Buzzer</button>
+        </div>
+        <div id="jdWagerBox" class="jd-wagers hidden">
+          <button type="button" class="jd-wbtn" data-w="0" onclick="jdWagerClick(0)">0</button>
+          <button type="button" class="jd-wbtn" data-w="200" onclick="jdWagerClick(200)">200</button>
+          <button type="button" class="jd-wbtn" data-w="500" onclick="jdWagerClick(500)">500</button>
+          <button type="button" class="jd-wbtn" data-w="1000" onclick="jdWagerClick(1000)">1000</button>
+        </div>
+        <div id="jdInputBox" class="guess-box hidden">
+          <div class="guess-row">
+            <input type="text" id="jdInput" placeholder="Deine Antwort" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" maxlength="60" onkeydown="if(event.key==='Enter'){jdSubmit();}" />
+            <button class="btn btn-gold btn-sm" onclick="jdSubmit()">Senden</button>
+          </div>
+        </div>
+        <div id="jdStatus"></div>
+        <div id="jdEnd"></div>
+      </div>
+
+      <div class="emoji-bar">
+        <button class="react" onclick="sendReaction('👏')" aria-label="Applaus">👏</button>
+        <button class="react" onclick="sendReaction('😂')" aria-label="Lachen">😂</button>
+        <button class="react" onclick="sendReaction('😱')" aria-label="Spannend">😱</button>
+        <button class="react" onclick="sendReaction('🤔')" aria-label="Nachdenken">🤔</button>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -1122,6 +1200,7 @@
 <script src="fragen_it.js"></script>
 <script src="frasi.js"></script>
 <script src="umfrage.js"></script>
+<script src="jeopardy.js"></script>
 <script src="lang_it.js"></script>
 <script>
 /* ============================================================================
@@ -1551,6 +1630,10 @@ function ttsCurrent() {
   }
   if (p === "FD_PLAY" && g.fd && g.fd.q && g.fd.stage !== "INTRO") {
     return { key: `fd|${g.code}|${g.fd.round}|${g.fd.q.text}`, text: g.fd.q.text };
+  }
+  if (p === "JD_PLAY" && g.jd) {
+    if (g.jd.cur && ["CLUE", "BUZZ", "ANS", "SHOW"].includes(g.jd.stage)) return { key: `jd|${g.code}|${g.jd.cur.idx}`, text: g.jd.cur.text };
+    if (g.jd.stage === "FANSWER" && g.jd.final) return { key: `jdf|${g.code}`, text: g.jd.final.text };
   }
   if (p === "AV_DM" && g.av && g.av.dm && g.av.dm.q && !g.av.dm.reveal) {
     const dm = g.av.dm;
@@ -2103,6 +2186,7 @@ function createInitialState(code, hostPlayer, spectatorOnly) {
     av: null,
     fr: null,
     fd: null,
+    jd: null,
     updatedAt: Date.now()
   };
 }
@@ -2331,6 +2415,10 @@ function startGame() {
     fdStart();
     return;
   }
+  if (gameState.mode === "JEOPARDY") {
+    jdStart();
+    return;
+  }
   gameState.players.forEach(p => {
     p.score = 10000;
     p.strikes = 0;
@@ -2382,6 +2470,7 @@ function processHostAction(action) {
   if (avHandleAction(action)) return;
   if (frHandleAction(action)) return;
   if (fdHandleAction(action)) return;
+  if (jdHandleAction(action)) return;
   if (action.type === "R1_ANSWER" && gameState.phase === "ROUND1") {
     if (action.playerId !== gameState.turnPlayerId || gameState.currentQuestion.revealed !== null) return;
     handleRound1Answer(action.choiceIdx);
@@ -2669,6 +2758,7 @@ function resetToLobby() {
   gameState.av = null;
   gameState.fr = null;
   gameState.fd = null;
+  gameState.jd = null;
   gameState.players.forEach(p => {
     p.score = 10000;
     p.strikes = 0;
@@ -2940,6 +3030,11 @@ const GAME_MODES = {
     get name() { return tx("Familien-Umfrage"); },
     get desc() { return tx("100 Leute wurden befragt. Zwei Familien raten die beliebtesten Antworten – wer klaut, gewinnt."); },
     min: 2
+  },
+  JEOPARDY: {
+    get name() { return tx("Themenbrett"); },
+    get desc() { return tx("Wähle Kategorie und Betrag, buzzere als Erster und tippe die Antwort. Richtig bringt Punkte, falsch kostet sie."); },
+    min: 2
   }
 };
 
@@ -2981,6 +3076,15 @@ const MODE_RULES = {
       tx("Zuerst gibt es ein Duell: Je ein Spieler jeder Familie tippt gleichzeitig eine Antwort. Wer die höher platzierte nennt, spielt für seine Familie weiter."),
       tx("Dann tippen die Spieler der Familie reihum je eine Antwort (20 Sekunden). Jede gefundene Antwort füllt die Bank. Nach 3 falschen Antworten darf die andere Familie klauen: Mit einer einzigen richtigen Antwort gehört ihr die ganze Bank."),
       tx("Die Bank zählt in Runde 3 doppelt und in Runde 4 dreifach. Nach 4 Runden gewinnt die Familie mit den meisten Punkten. Bei Gleichstand entscheidet eine Stichfrage.")
+    ];
+  },
+  get JEOPARDY() {
+    return [
+      tx("Auf dem Brett stehen 5 Kategorien mit je 5 Hinweisen von 100 bis 500 Punkten. Je mehr Punkte, desto schwerer der Hinweis."),
+      tx("Wer an der Reihe ist, wählt ein Feld. Der Hinweis erscheint, und nach kurzer Lesezeit geht der Buzzer auf."),
+      tx("Wer zuerst buzzert, tippt die Antwort (15 Sekunden). Richtig bringt die Punkte und das Recht, das nächste Feld zu wählen. Falsch zieht die Punkte ab, und die anderen dürfen buzzern."),
+      tx("Ein verstecktes Doppel-Feld zählt doppelt – nur wer es wählt, darf antworten."),
+      tx("Zum Schluss kommt die Finalfrage: Alle setzen heimlich 0, 200, 500 oder 1000 Punkte und tippen gleichzeitig. Richtig bringt den Einsatz, falsch zieht ihn ab. Wer am Ende die meisten Punkte hat, gewinnt.")
     ];
   }
 };
@@ -4547,6 +4651,594 @@ function renderFamilie() {
 }
 
 /* ============================================================================
+   9j. THEMENBRETT (Jeopardy-Stil) – Feld wählen, buzzern, Antwort tippen
+   (Antworten und Alias-Listen bleiben beim Host; die Anzeige kennt nur den aktuellen Hinweis)
+============================================================================ */
+const JD_COLS = 5;                       // Kategorien auf dem Brett
+const JD_VALUES = [100, 200, 300, 400, 500];
+const JD_PICK_TIME = 25;                 // Sekunden, ein Feld zu wählen
+const JD_BUZZ_TIME = 10;                 // Buzzer ist offen
+const JD_REBUZZ_TIME = 8;                // nach einer falschen Antwort
+const JD_ANS_TIME = 15;                  // Antwort tippen
+const JD_WAGER_TIME = 15;
+const JD_FINAL_TIME = 30;
+const JD_WAGERS = [0, 200, 500, 1000];
+const JD_KNOW = [0.82, 0.68, 0.52, 0.4, 0.28];   // Bots: Chance, den Hinweis zu wissen
+
+let jdData = null;            // nur Host: { cats:[{n, c:[{v,q,a,keys}]}], dd:{c,r} }
+let jdFinalQ = null;          // nur Host: { cat, q, a, keys }
+let jdSubs = {};              // nur Host: Finalantworten
+let jdWag = {};               // nur Host: Einsätze
+let jdSeq = 0;
+let jdBot = {};               // nur Host: Zeitplan der Bots
+let jdBotAns = null;
+let jdSkill = {};
+let jdWrongPool = [];         // nur Host: falsche Bot-Antworten (aus Kategorien, die nicht auf dem Brett liegen)
+let jdLang = "de";
+
+function jdNorm(s) { return fdTok(s).join(" "); }
+// Wie fdTok, aber ohne Stammformen: Grundlage für die Tippfehler-Prüfung
+function jdRaw(s) {
+  let w = String(s || "").toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  if (w.length > 1 && FD_ART[fdQLang].has(w[0])) w = w.slice(1);
+  return w.join(" ");
+}
+// Editierabstand mit Buchstabendreher (Rhien ↔ Rhein = 1)
+function jdLev(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  const d = [];
+  for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+function jdKeys(a, al) {
+  return [a].concat(al || []).map(s => { const t = fdTok(s); return { t, k: t.join(" "), r: jdRaw(s) }; }).filter(k => k.k);
+}
+
+/* Antwort prüfen: tolerant bei Tippfehlern, Artikeln, Mehrzahl – aber nur eine einzige Antwort zählt */
+function jdMatch(text, keys) {
+  const g = fdTok(text);
+  if (!g.length) return false;
+  const gk = g.join(" ");
+  const gr = jdRaw(text);
+  for (const key of keys) {
+    if (key.k === gk) return true;
+    if (/^\d+$/.test(key.k)) { if (g.length <= 3 && g.includes(key.k) && g.filter(x => /^\d+$/.test(x)).length === 1) return true; continue; }
+    const extra = key.t.length === 1 ? 0 : (key.t.length === 2 ? 1 : 2);
+    if (key.k.length >= 3 && g.length <= key.t.length + extra && fdHasSeq(g, key.t)) return true;
+    if (g.length === 1 && g[0].length >= 5 && key.t.length >= 2 && g[0] === key.t.reduce((x, y) => y.length > x.length ? y : x, "")) return true;
+    if (/\d/.test(key.r) || /\d/.test(gr)) continue;
+    const m = Math.min(gr.length, key.r.length);
+    const lim = m >= 10 ? 2 : (m >= 5 ? 1 : 0);
+    if (lim && jdLev(gr, key.r) <= lim) return true;
+  }
+  return false;
+}
+
+function jdPrepCat(c) {
+  return { n: c.n, c: c.c.map(([v, q, a, al]) => ({ v, q, a, keys: jdKeys(a, al) })) };
+}
+
+// Baut das Brett: 5 Kategorien, ein verstecktes Doppel-Feld, eine Finalfrage. Gibt false zurück, wenn die Daten fehlen.
+function jdBuild() {
+  const J = (typeof window !== "undefined" && window.JEOPARDY) || {};
+  jdLang = LANG === "it" && J.it && J.it.cats.length >= 10 ? "it" : "de";
+  fdQLang = jdLang;
+  const pool = J[jdLang];
+  if (!pool || pool.cats.length < JD_COLS || !pool.fin.length) return false;
+  const cats = [];
+  for (let i = 0; i < JD_COLS; i++) cats.push(jdPrepCat(drawUnseen("j", pool.cats, x => x.n)));
+  const boardAns = new Set();
+  cats.forEach(c => c.c.forEach(x => boardAns.add(x.keys[0].k)));
+  const onBoard = new Set(cats.map(c => c.n));
+  jdWrongPool = [];
+  pool.cats.forEach(c => { if (!onBoard.has(c.n)) c.c.forEach(x => jdWrongPool.push(x[2])); });
+  const okFin = f => !boardAns.has(jdNorm(f.a));
+  const f = drawUnseen("jf", pool.fin, x => x.q, okFin) || avShuffle(pool.fin.filter(okFin))[0] || pool.fin[0];
+  jdFinalQ = { cat: f.cat, q: f.q, a: f.a, keys: jdKeys(f.a, f.al) };
+  jdData = { cats, dd: { c: Math.floor(Math.random() * JD_COLS), r: 1 + Math.floor(Math.random() * (JD_VALUES.length - 1)) } };
+  return true;
+}
+
+/* ---------- Spielstart ---------- */
+function jdStart() {
+  if (!jdBuild()) { alert(tx("Die Hinweise konnten nicht geladen werden.")); return; }
+  const players = gameState.players;
+  players.forEach(p => { p.score = 0; p.strikes = 0; p.alive = true; });
+  jdSubs = {}; jdWag = {}; jdBot = {}; jdBotAns = null;
+  gameState.phase = "JD_PLAY";
+  gameState.jd = {
+    cats: jdData.cats.map(c => c.n),
+    board: jdData.cats.map(() => JD_VALUES.map(v => ({ v, done: false }))),
+    rest: JD_COLS * JD_VALUES.length,
+    picker: avShuffle(players.map(p => p.id))[0],
+    stage: "INTRO", left: 6, seq: 0,
+    cur: null, buzzer: null, tried: [], last: null, show: null,
+    final: null, winners: [], ranking: null
+  };
+  emitSfx("fanfare");
+  avFlash(tx("Das Themenbrett steht!"), tx("Richtig bringt Punkte, falsch kostet sie."), "info");
+  broadcastState();
+}
+
+function jdRandomCell() {
+  const jd = gameState.jd;
+  const open = [];
+  jd.board.forEach((col, c) => col.forEach((cell, r) => { if (!cell.done) open.push([c, r]); }));
+  return open.length ? open[Math.floor(Math.random() * open.length)] : null;
+}
+
+function jdToPick() {
+  const jd = gameState.jd;
+  if (jd.rest <= 0) return jdFinalStart();
+  if (!avPlayer(jd.picker)) jd.picker = gameState.players[0].id;
+  jd.stage = "PICK"; jd.left = JD_PICK_TIME; jd.cur = null; jd.show = null; jd.last = null; jd.buzzer = null; jd.tried = [];
+  jdBot = { pick: 1.5 + Math.random() * 2.5 };
+  broadcastState();
+}
+
+function jdOpenClue(c, r) {
+  const jd = gameState.jd;
+  const cell = jd.board[c] && jd.board[c][r];
+  if (!cell || cell.done) return;
+  cell.done = true; jd.rest -= 1;
+  const clue = jdData.cats[c].c[r];
+  const dd = jdData.dd.c === c && jdData.dd.r === r;
+  jd.cur = { c, r, v: clue.v * (dd ? 2 : 1), cat: jdData.cats[c].n, text: clue.q, dd, idx: ++jdSeq };
+  jd.tried = []; jd.buzzer = null; jd.last = null; jd.show = null;
+  jd.stage = "CLUE"; jd.left = Math.round(Math.min(9, 2.5 + clue.q.length / 20) * 2) / 2;
+  if (dd) { emitSfx("fanfare"); avFlash(tx("Doppel-Feld!"), tx("Nur wer das Feld gewählt hat, antwortet – für das Doppelte."), "good"); }
+  broadcastState();
+}
+
+function jdAfterRead() {
+  const jd = gameState.jd;
+  if (jd.cur.dd) return jdStartAnswer(jd.picker);
+  jd.stage = "BUZZ"; jd.left = JD_BUZZ_TIME; jd.buzzer = null;
+  jdPlanBots();
+  broadcastState();
+}
+
+function jdPlanBots() {
+  const jd = gameState.jd;
+  jdBot = {};
+  gameState.players.forEach(p => {
+    if (!p.isBot || jd.tried.includes(p.id)) return;
+    const sk = (jdSkill[p.id] = jdSkill[p.id] || 0.8 + Math.random() * 0.35);
+    const know = Math.random() < Math.min(0.95, JD_KNOW[jd.cur.r] * sk);
+    let at = null;
+    if (know) at = 1.5 + Math.random() * 5.5;
+    else if (Math.random() < 0.22) at = 2 + Math.random() * 6;
+    jdBot[p.id] = { at, know };
+  });
+}
+
+function jdStartAnswer(pid) {
+  const jd = gameState.jd;
+  const b = jdBot[pid];
+  const know = b ? b.know : Math.random() < Math.min(0.95, JD_KNOW[jd.cur.r] * (jdSkill[pid] || 1));
+  jd.stage = "ANS"; jd.left = JD_ANS_TIME; jd.buzzer = pid; jd.seq = ++jdSeq;
+  jdBotAns = { t: 1.5 + Math.random() * 3, know };
+  broadcastState();
+}
+
+function jdBuzzIn(pid) {
+  const jd = gameState.jd;
+  if (jd.stage !== "BUZZ" || jd.buzzer || jd.tried.includes(pid) || !avPlayer(pid)) return;
+  emitSfx("alarm");
+  jdStartAnswer(pid);
+}
+
+function jdWrongText() {
+  const jd = gameState.jd;
+  const t = jdWrongPool[Math.floor(Math.random() * jdWrongPool.length)] || "Xyzzy";
+  return jdMatch(t, jdData.cats[jd.cur.c].c[jd.cur.r].keys) ? "Xyzzy" : t;
+}
+
+function jdJudge(pid, text, timeout) {
+  const jd = gameState.jd;
+  const cur = jd.cur;
+  const clue = jdData.cats[cur.c].c[cur.r];
+  const p = avPlayer(pid);
+  const ok = !timeout && jdMatch(text, clue.keys);
+  if (p) p.score += ok ? cur.v : -cur.v;
+  jd.last = { kind: ok ? "right" : (timeout ? "time" : "wrong"), pid, text: timeout ? "" : text, delta: ok ? cur.v : -cur.v };
+  if (ok) {
+    jd.picker = pid;
+    emitSfx("correct");
+    return jdShow("right");
+  }
+  emitSfx("wrong");
+  jd.tried.push(pid);
+  const rest = gameState.players.filter(x => !jd.tried.includes(x.id));
+  if (!cur.dd && rest.length) {
+    jd.stage = "BUZZ"; jd.left = JD_REBUZZ_TIME; jd.buzzer = null;
+    jdPlanBots();
+    return broadcastState();
+  }
+  jdShow("none");
+}
+
+function jdShow(kind) {
+  const jd = gameState.jd;
+  const clue = jdData.cats[jd.cur.c].c[jd.cur.r];
+  jd.stage = "SHOW"; jd.left = kind === "right" ? 4 : 5.5; jd.buzzer = null;
+  jd.show = { kind, answer: clue.a };
+  if (kind === "none" && !jd.last) emitSfx("wrong");
+  broadcastState();
+}
+
+/* ---------- Finale: alle setzen heimlich Punkte und antworten gleichzeitig ---------- */
+function jdFinalStart() {
+  const jd = gameState.jd;
+  jd.stage = "FWAGER"; jd.left = JD_WAGER_TIME; jd.cur = null; jd.show = null; jd.last = null; jd.buzzer = null; jd.tried = [];
+  jd.final = { cat: jdFinalQ.cat, text: "", wagered: {}, answered: {}, result: null };
+  jdWag = {}; jdSubs = {}; jdBot = { w: {}, f: {} };
+  gameState.players.forEach(p => {
+    if (!p.isBot) return;
+    jdBot.w[p.id] = 1 + Math.random() * 6;
+    jdBot.f[p.id] = { t: 5 + Math.random() * 18, know: Math.random() < 0.55 };
+  });
+  emitSfx("fanfare");
+  avFlash(tx("Finalfrage!"), tx`Kategorie: ${jdFinalQ.cat}`, "info");
+  broadcastState();
+}
+
+function jdWager(pid, w) {
+  const jd = gameState.jd;
+  if (jd.stage !== "FWAGER" || jd.final.wagered[pid] || !JD_WAGERS.includes(w) || !avPlayer(pid)) return;
+  jdWag[pid] = w; jd.final.wagered[pid] = true;
+  if (gameState.players.every(p => jd.final.wagered[p.id])) return jdFinalAsk();
+  broadcastState();
+}
+
+function jdFinalAsk() {
+  const jd = gameState.jd;
+  gameState.players.forEach(p => { if (!jd.final.wagered[p.id]) { jdWag[p.id] = 0; jd.final.wagered[p.id] = true; } });
+  jd.stage = "FANSWER"; jd.left = JD_FINAL_TIME; jd.final.text = jdFinalQ.q; jd.seq = ++jdSeq;
+  broadcastState();
+}
+
+function jdFinalSubmit(pid, text) {
+  const jd = gameState.jd;
+  if (jd.stage !== "FANSWER" || jd.final.answered[pid] || !avPlayer(pid)) return;
+  jdSubs[pid] = String(text || "").slice(0, 60);
+  jd.final.answered[pid] = true;
+  if (gameState.players.every(p => jd.final.answered[p.id])) return jdFinish();
+  broadcastState();
+}
+
+function jdFinish() {
+  const jd = gameState.jd;
+  const results = {};
+  gameState.players.forEach(p => {
+    const w = jdWag[p.id] || 0;
+    const text = jdSubs[p.id] || "";
+    const ok = !!text && jdMatch(text, jdFinalQ.keys);
+    p.score += ok ? w : -w;
+    results[p.id] = { w, text, ok };
+  });
+  jd.final.result = { answer: jdFinalQ.a, by: results };
+  const sorted = gameState.players.slice().sort((a, b) => b.score - a.score);
+  const top = sorted[0].score;
+  jd.winners = sorted.filter(p => p.score === top).map(p => p.id);
+  let place = 0, prev = null;
+  jd.ranking = sorted.map((p, i) => { if (p.score !== prev) { place = i + 1; prev = p.score; } return { id: p.id, place }; });
+  gameState.phase = "JD_END";
+  jd.stage = "END"; jd.left = 0; jd.buzzer = null;
+  emitSfx("fanfare");
+  const names = jd.winners.map(id => avName(id));
+  if (names.length === 1) avFlash(tx`${names[0]} gewinnt!`, tx`${jdScoreText(top)} Punkte`, "good");
+  else avFlash(tx("Unentschieden!"), tx`${jdScoreText(top)} Punkte`, "good");
+  broadcastState();
+}
+
+/* ---------- Takt (alle 0,5 Sekunden) ---------- */
+function jdTick() {
+  const jd = gameState.jd;
+  if (gameState.phase === "JD_END") return;
+  jd.left = +(jd.left - 0.5).toFixed(1);
+  const st = jd.stage;
+  if (st === "INTRO") {
+    if (jd.left <= 0) return jdToPick();
+  } else if (st === "PICK") {
+    const p = avPlayer(jd.picker);
+    if (p && p.isBot) jdBot.pick = (jdBot.pick || 0) - 0.5;
+    if ((p && p.isBot && jdBot.pick <= 0) || jd.left <= 0) {
+      const cell = jdRandomCell();
+      if (cell) return jdOpenClue(cell[0], cell[1]);
+    }
+  } else if (st === "CLUE") {
+    if (jd.left <= 0) return jdAfterRead();
+  } else if (st === "BUZZ") {
+    for (const id of Object.keys(jdBot)) {
+      const b = jdBot[id];
+      if (b.at === null) continue;
+      b.at -= 0.5;
+      if (b.at <= 0) { b.at = null; return jdBuzzIn(id); }
+    }
+    if (jd.left <= 0) return jdShow("none");
+  } else if (st === "ANS") {
+    const p = avPlayer(jd.buzzer);
+    if (p && p.isBot && jdBotAns) {
+      jdBotAns.t -= 0.5;
+      if (jdBotAns.t <= 0) {
+        const clue = jdData.cats[jd.cur.c].c[jd.cur.r];
+        return jdJudge(jd.buzzer, jdBotAns.know ? clue.a : jdWrongText(), false);
+      }
+    }
+    if (!p || jd.left <= 0) return jdJudge(jd.buzzer, "", true);
+  } else if (st === "SHOW") {
+    if (jd.left <= 0) return jdToPick();
+  } else if (st === "FWAGER") {
+    for (const id of Object.keys(jdBot.w || {})) {
+      jdBot.w[id] -= 0.5;
+      if (jdBot.w[id] <= 0 && !jd.final.wagered[id]) {
+        const r = Math.random();
+        return jdWager(id, r < 0.2 ? 0 : (r < 0.5 ? 200 : (r < 0.8 ? 500 : 1000)));
+      }
+    }
+    if (jd.left <= 0) return jdFinalAsk();
+  } else if (st === "FANSWER") {
+    for (const id of Object.keys(jdBot.f || {})) {
+      const b = jdBot.f[id];
+      b.t -= 0.5;
+      if (b.t <= 0 && !jd.final.answered[id]) return jdFinalSubmit(id, b.know ? jdFinalQ.a : "Xyzzy");
+    }
+    if (jd.left <= 0) return jdFinish();
+  }
+  broadcastState();
+}
+
+/* ---------- Eingaben der Spieler (vom Host geprüft) ---------- */
+function jdHandleAction(action) {
+  const t = action.type || "";
+  if (!t.startsWith("JD_")) return false;
+  const jd = gameState.jd;
+  if (!jd || gameState.phase !== "JD_PLAY") return true;
+  const pid = action.playerId;
+  if (!avPlayer(pid)) return true;
+  if (t === "JD_PICK") {
+    if (jd.stage === "PICK" && pid === jd.picker && Number.isInteger(action.c) && Number.isInteger(action.r)) jdOpenClue(action.c, action.r);
+  } else if (t === "JD_BUZZ") {
+    jdBuzzIn(pid);
+  } else if (t === "JD_ANSWER") {
+    const text = String(action.text || "").trim().slice(0, 60);
+    if (text && jd.stage === "ANS" && pid === jd.buzzer && action.seq === jd.seq) jdJudge(pid, text, false);
+  } else if (t === "JD_WAGER") {
+    jdWager(pid, action.w);
+  } else if (t === "JD_FANSWER") {
+    const text = String(action.text || "").trim().slice(0, 60);
+    if (text) jdFinalSubmit(pid, text);
+  }
+  return true;
+}
+
+/* ============================================================================
+   9k. THEMENBRETT – ANZEIGE (alle Geräte)
+============================================================================ */
+function jdScoreText(n) {
+  return (n < 0 ? "−" : "") + Math.abs(n).toLocaleString(LANG === "it" ? "it-IT" : "de-DE");
+}
+
+let jdSentAt = 0;
+let jdBuzzKey = "";
+let jdTypeKey = "";
+let jdMyWager = null;
+let jdWagerKey = "";
+
+function jdCanType() {
+  const jd = gameState && gameState.jd;
+  if (!jd || gameState.phase !== "JD_PLAY" || !avPlayer(MY_ID)) return false;
+  if (jd.stage === "ANS") return jd.buzzer === MY_ID;
+  if (jd.stage === "FANSWER") return !jd.final.answered[MY_ID];
+  return false;
+}
+
+function jdSubmit() {
+  const inp = document.getElementById("jdInput");
+  const val = inp.value.trim();
+  const jd = gameState && gameState.jd;
+  if (!val || !jd || !jdCanType() || Date.now() - jdSentAt < 800) return;
+  jdSentAt = Date.now();
+  sendAction({ type: jd.stage === "FANSWER" ? "JD_FANSWER" : "JD_ANSWER", playerId: MY_ID, text: val, seq: jd.seq });
+  inp.value = "";
+}
+
+function jdPick(c, r) {
+  const jd = gameState && gameState.jd;
+  if (!jd || jd.stage !== "PICK" || jd.picker !== MY_ID) return;
+  sendAction({ type: "JD_PICK", playerId: MY_ID, c, r });
+}
+
+function jdBuzz() {
+  const jd = gameState && gameState.jd;
+  if (!jd || jd.stage !== "BUZZ" || !jd.cur) return;
+  const key = `${jd.cur.idx}|${jd.tried.length}`;
+  if (jdBuzzKey === key) return;
+  jdBuzzKey = key;
+  sendAction({ type: "JD_BUZZ", playerId: MY_ID });
+  renderJeopardy();
+}
+
+function jdWagerClick(w) {
+  const jd = gameState && gameState.jd;
+  if (!jd || jd.stage !== "FWAGER" || jd.final.wagered[MY_ID] || !avPlayer(MY_ID)) return;
+  jdMyWager = w;
+  sendAction({ type: "JD_WAGER", playerId: MY_ID, w });
+  renderJeopardy();
+}
+
+function jdBoardHtml(jd, canPick) {
+  return jd.cats.map((name, c) => {
+    const cells = jd.board[c].map((cell, r) => {
+      if (cell.done) return `<div class="jd-cell done"></div>`;
+      return canPick ? `<button type="button" class="jd-cell" onclick="jdPick(${c},${r})">${cell.v}</button>` : `<div class="jd-cell">${cell.v}</div>`;
+    }).join("");
+    return `<div class="jd-row"><div class="jd-cat">${escapeHtml(name)}</div>${cells}</div>`;
+  }).join("");
+}
+
+function jdClueHtml(jd) {
+  const c = jd.cur;
+  const ans = jd.stage === "SHOW" && jd.show ? `<div class="jd-answer">${tx`Antwort: ${escapeHtml(jd.show.answer)}`}</div>` : "";
+  return `<div class="jd-clue${c.dd ? " dd" : ""}"><div class="jd-clue-meta">${escapeHtml(c.cat)} · ${c.v}${c.dd ? " · " + escapeHtml(tx("Doppel-Feld")) : ""}</div>
+    <div class="jd-clue-text">${escapeHtml(c.text)}</div>${ans}</div>`;
+}
+
+function jdFeedbackHtml(jd) {
+  const l = jd.last;
+  if (!l) return "";
+  const nm = escapeHtml(avName(l.pid));
+  const v = Math.abs(l.delta);
+  if (l.kind === "wrong") return `<div class="av-feedback-bad">${tx`${nm}: „${escapeHtml(l.text)}“ ist falsch (−${v}).`}</div>`;
+  if (l.kind === "time") return `<div class="av-feedback-bad">${tx`${nm} war zu langsam (−${v}).`}</div>`;
+  return "";
+}
+
+function renderJeopardy() {
+  document.getElementById("stageJeopardy").classList.remove("hidden");
+  const jd = gameState.jd;
+  if (!jd) return;
+  const end = gameState.phase === "JD_END";
+  const st = jd.stage;
+  const cur = jd.cur;
+  const meP = avPlayer(MY_ID);
+  const nm = id => escapeHtml(avName(id));
+
+  // Kopf
+  let title;
+  if (end) title = tx("Ergebnis");
+  else if (st === "INTRO") title = tx("Das Brett");
+  else if (st === "PICK") title = tx("Feld wählen");
+  else if (st === "FWAGER" || st === "FANSWER") title = tx("Finalfrage");
+  else title = tx`${cur.cat} für ${cur.v}`;
+  document.getElementById("jdTitle").textContent = title;
+  const pillEl = document.getElementById("jdPill");
+  pillEl.style.display = end ? "none" : "";
+  pillEl.textContent = (st === "FWAGER" || st === "FANSWER" || (jd.rest <= 0 && st === "SHOW")) ? tx("Finale")
+    : (jd.rest === 1 ? tx("Noch 1 Feld") : tx`Noch ${jd.rest} Felder`);
+
+  // Spieler und Punkte
+  const active = st === "PICK" ? jd.picker : (st === "ANS" ? jd.buzzer : null);
+  setHtml(document.getElementById("jdPlayers"), gameState.players.map(p => {
+    const cls = p.id === active ? "front" : (end && jd.winners.includes(p.id) ? "done" : (st === "BUZZ" && jd.tried.includes(p.id) ? "out" : ""));
+    return `<div class="av-chip ${cls}">
+      <span class="av-chip-flag">${p.avatar}</span>
+      <span class="av-chip-name">${escapeHtml(p.name)}${p.id === MY_ID ? tx(" (Du)") : ""}</span>
+      <span class="av-chip-stat${p.score < 0 ? " neg" : ""}">${jdScoreText(p.score)}</span>
+    </div>`;
+  }).join(""));
+
+  // Uhr
+  const showClock = !end && ["PICK", "BUZZ", "ANS", "FWAGER", "FANSWER"].includes(st);
+  document.getElementById("jdClockWrap").style.display = showClock ? "" : "none";
+  document.getElementById("jdClock").textContent = `${Math.max(0, Math.ceil(jd.left))}`;
+  document.getElementById("jdClockLabel").textContent = tx("Sekunden");
+
+  // Brett oder Hinweis
+  const boardEl = document.getElementById("jdBoard");
+  const clueEl = document.getElementById("jdClue");
+  const showBoard = st === "INTRO" || st === "PICK";
+  boardEl.classList.toggle("hidden", !showBoard);
+  if (showBoard) setHtml(boardEl, jdBoardHtml(jd, st === "PICK" && jd.picker === MY_ID && !!meP));
+  let clue = "";
+  if (cur && ["CLUE", "BUZZ", "ANS", "SHOW"].includes(st)) clue = jdClueHtml(jd);
+  else if (st === "FWAGER") clue = `<div class="jd-clue dd"><div class="jd-clue-meta">${escapeHtml(tx("Finalfrage"))}</div><div class="jd-clue-text">${escapeHtml(jd.final.cat)}</div></div>`;
+  else if (st === "FANSWER") clue = `<div class="jd-clue dd"><div class="jd-clue-meta">${escapeHtml(jd.final.cat)}</div><div class="jd-clue-text">${escapeHtml(jd.final.text)}</div></div>`;
+  setHtml(clueEl, clue);
+
+  // Buzzer
+  const buzzKey = cur ? `${cur.idx}|${jd.tried.length}` : "";
+  const canBuzz = st === "BUZZ" && !!meP && !jd.buzzer && !jd.tried.includes(MY_ID) && jdBuzzKey !== buzzKey;
+  document.getElementById("jdBuzzBox").classList.toggle("hidden", !canBuzz);
+
+  // Einsatz
+  if (st !== "FWAGER" && st !== "FANSWER") jdMyWager = null;
+  const wagerBox = document.getElementById("jdWagerBox");
+  const canWager = st === "FWAGER" && !!meP && !jd.final.wagered[MY_ID];
+  wagerBox.classList.toggle("hidden", !(st === "FWAGER" && !!meP));
+  wagerBox.querySelectorAll("button").forEach(b => {
+    b.disabled = !canWager;
+    b.classList.toggle("sel", !!(jd.final && jd.final.wagered[MY_ID] && jdMyWager === +b.dataset.w));
+  });
+
+  // Eingabe
+  const canType = jdCanType();
+  document.getElementById("jdInputBox").classList.toggle("hidden", !canType);
+  const tkey = `${st}|${jd.seq}`;
+  if (canType && tkey !== jdTypeKey) {
+    document.getElementById("jdInput").value = "";
+    try { document.getElementById("jdInput").focus(); } catch (e) { /* egal */ }
+  }
+  jdTypeKey = canType ? tkey : "";
+
+  const statusEl = document.getElementById("jdStatus");
+  const endEl = document.getElementById("jdEnd");
+  let status = "";
+  let endHtml = "";
+  const total = gameState.players.length;
+
+  if (end) {
+    const r = jd.final.result;
+    const names = jd.winners.map(id => { const p = avPlayer(id); return p ? `${p.avatar} ${escapeHtml(p.name)}` : "?"; });
+    const rows = jd.ranking.map(({ id, place }) => {
+      const p = avPlayer(id);
+      const f = r.by[id];
+      const note = !f || !f.w ? tx("Finale ohne Einsatz") : (f.ok ? tx`Finale richtig, +${f.w}` : tx`Finale falsch, −${f.w}`);
+      return `<tr class="${jd.winners.includes(id) ? "win" : ""}"><td>${place}</td>
+        <td>${p ? p.avatar : ""} ${escapeHtml(p ? p.name : "?")}${id === MY_ID ? tx(" (Du)") : ""}<div class="fr-sol">${p ? jdScoreText(p.score) : ""}</div></td><td>${note}</td></tr>`;
+    }).join("");
+    endHtml = `<div class="av-win">${jd.winners.length === 1 ? `${names[0]}${tx(" gewinnt!")}` : tx`${names.join(", ")} teilen sich den Sieg!`}</div>
+      <div class="mt-2 text-muted">${tx`Antwort der Finalfrage: ${escapeHtml(r.answer)}`}</div>
+      <table class="av-rank">${rows}</table>` +
+      (isHost
+        ? `<button class="btn btn-gold mt-3" onclick="resetToLobby()">${tx("Neue Runde")}</button>`
+        : `<div class="mt-3 text-muted">${tx("Der Gastgeber kann eine neue Runde starten.")}</div>`);
+  } else if (st === "INTRO") {
+    status = `<div class="av-card-title">${jd.picker === MY_ID ? tx("Du wählst das erste Feld.") : tx`${nm(jd.picker)} wählt das erste Feld.`}</div>
+      <div class="av-card-desc wide">${tx("Wer zuerst buzzert, darf antworten. Richtig bringt die Punkte des Feldes, falsch zieht sie ab. Ein Feld versteckt ein Doppel-Feld.")}</div>`;
+  } else if (st === "PICK") {
+    status = `<div class="av-card-title">${jd.picker === MY_ID ? tx("Du wählst das nächste Feld.") : tx`${nm(jd.picker)} wählt das nächste Feld.`}</div>
+      <div class="av-card-desc wide">${jd.picker === MY_ID ? tx("Tippe auf einen Betrag. Je höher der Betrag, desto schwerer der Hinweis.") : tx("Du schaust zu.")}</div>`;
+  } else if (st === "CLUE") {
+    status = cur.dd
+      ? `<div class="av-card good"><div class="av-card-title">${tx("Doppel-Feld!")}</div><div class="av-card-desc">${jd.picker === MY_ID ? tx`Nur du antwortest – für ${cur.v} Punkte.` : tx`${nm(jd.picker)} allein antwortet – für ${cur.v} Punkte.`}</div></div>`
+      : `<div class="av-meta">${tx("Lest den Hinweis. Gleich geht der Buzzer auf.")}</div>`;
+  } else if (st === "BUZZ") {
+    status = jdFeedbackHtml(jd) + `<div class="av-card-title mt-2">${tx("Buzzer frei!")}</div>` +
+      `<div class="av-meta">${jd.tried.includes(MY_ID) ? tx("Du hattest deinen Versuch.") : (meP ? tx("Wer es weiß, drückt zuerst.") : tx("Du schaust zu."))}</div>`;
+  } else if (st === "ANS") {
+    status = jdFeedbackHtml(jd) + `<div class="av-card-title mt-2">${jd.buzzer === MY_ID ? tx("Du bist dran – tippe die Antwort!") : tx`${nm(jd.buzzer)} antwortet …`}</div>` +
+      (jd.buzzer === MY_ID ? `<div class="av-meta">${tx("Schreib nur die Antwort, keinen ganzen Satz.")}</div>` : `<div class="av-meta">${tx("Du schaust zu.")}</div>`);
+  } else if (st === "SHOW") {
+    const l = jd.last;
+    if (jd.show.kind === "right") {
+      status = `<div class="av-card good"><div class="av-card-title">${tx`${nm(l.pid)} liegt richtig: +${l.delta}`}</div><div class="av-card-desc">${tx`${nm(l.pid)} wählt als Nächstes.`}</div></div>`;
+    } else {
+      status = jdFeedbackHtml(jd) + `<div class="av-card bad"><div class="av-card-title">${tx("Niemand hatte die richtige Antwort.")}</div></div>`;
+    }
+  } else if (st === "FWAGER") {
+    const done = Object.keys(jd.final.wagered).length;
+    status = `<div class="av-card-desc wide">${tx("Wie viele Punkte setzt du? Richtig bringt den Einsatz, falsch zieht ihn ab.")}</div>` +
+      `<div class="av-meta">${jd.final.wagered[MY_ID] ? tx`Einsatz abgegeben. ${done} von ${total} sind bereit.` : tx`${done} von ${total} haben gesetzt.`}</div>`;
+  } else if (st === "FANSWER") {
+    const done = Object.keys(jd.final.answered).length;
+    status = `<div class="av-meta">${jd.final.answered[MY_ID] ? tx`Antwort abgeschickt. ${done} von ${total} sind fertig.` : (meP ? tx`Alle tippen gleichzeitig. ${done} von ${total} sind fertig.` : tx`${done} von ${total} sind fertig.`)}</div>`;
+  }
+  setHtml(statusEl, status);
+  setHtml(endEl, endHtml);
+}
+
+/* ============================================================================
    10. HOST CLOCK & BOT AI LOOP
 ============================================================================ */
 function startHostLoop() {
@@ -4557,6 +5249,7 @@ function startHostLoop() {
     if (gameState.phase.startsWith("AV_") && gameState.av) { avTick(); return; }
     if (gameState.phase.startsWith("FR_") && gameState.fr) { frTick(); return; }
     if (gameState.phase.startsWith("FD_") && gameState.fd) { fdTick(); return; }
+    if (gameState.phase.startsWith("JD_") && gameState.jd) { jdTick(); return; }
 
     if (gameState.phase === "ROUND1" && gameState.currentQuestion && gameState.currentQuestion.revealed === null) {
       gameState.timerLeft = Math.max(0, +(gameState.timerLeft - 0.5).toFixed(1));
@@ -4720,7 +5413,7 @@ function renderLobby() {
 function renderScoreboardStrip() {
   const strip = document.getElementById("scoreboardStrip");
   // Bei Avanti zeigt die Spielerleiste im Spielfeld schon alles
-  const isAv = gameState.phase.startsWith("AV_") || gameState.phase.startsWith("FR_") || gameState.phase.startsWith("FD_");
+  const isAv = gameState.phase.startsWith("AV_") || gameState.phase.startsWith("FR_") || gameState.phase.startsWith("FD_") || gameState.phase.startsWith("JD_");
   strip.classList.toggle("hidden", isAv);
   if (isAv) return;
   setHtml(strip, gameState.players.map(p => {
@@ -4741,7 +5434,7 @@ function renderScoreboardStrip() {
 }
 
 function renderGameStages() {
-  const stages = ["stageRound1", "stageDuelPick", "stageDuelPlay", "stageSemifinal", "stageFinale", "stageAvanti", "stageFrase", "stageFamilie"];
+  const stages = ["stageRound1", "stageDuelPick", "stageDuelPlay", "stageSemifinal", "stageFinale", "stageAvanti", "stageFrase", "stageFamilie", "stageJeopardy"];
   stages.forEach(id => document.getElementById(id).classList.add("hidden"));
 
   const p = gameState.phase;
@@ -4753,6 +5446,7 @@ function renderGameStages() {
   else if (p.startsWith("AV_")) renderAvanti();
   else if (p.startsWith("FR_")) renderFrase();
   else if (p.startsWith("FD_")) renderFamilie();
+  else if (p.startsWith("JD_")) renderJeopardy();
 }
 
 function renderRound1() {
