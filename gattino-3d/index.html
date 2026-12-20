@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gattino 3D</title>
-<meta name="claude:search" content="Gioco 3D interattivo con un gatto virtuale in abiti natalizi e cappello da Babbo Natale in una stanza addobbata: daglielo da mangiare, gioca con il gomitolo, coccolalo, mettilo a dormire o fallo ballare a ritmo di musica sintetizzata, con musica natalizia di sottofondo. Si controlla con mouse o touch; trascinando si ruota la visuale.">
+<meta name="claude:search" content="Gioco 3D interattivo con un gatto virtuale in abiti natalizi e cappello da Babbo Natale in una stanza addobbata: daglielo da mangiare, gioca con il gomitolo, coccolalo, mettilo a dormire o fallo ballare a ritmo di musica sintetizzata, con musica natalizia di sottofondo. Si controlla con mouse o touch; trascinando si ruota la visuale. Se viene coccolato troppo, si arrabbia e può graffiare.">
 <style>
   :root{--ink:#3b2f2a;--ui:rgba(255,255,255,.86)}
   html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6e7d8;color:var(--ink);user-select:none;-webkit-user-select:none}
@@ -26,6 +26,9 @@
   button.on{background:#ffd9e6}
   .float{position:fixed;pointer-events:none;font-size:28px;transform:translate(-50%,-50%);animation:up 1.2s ease-out forwards;z-index:5}
   @keyframes up{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-70px}}
+  .scratch{position:fixed;width:80px;height:80px;transform:translate(-50%,-50%) rotate(-25deg);pointer-events:none;z-index:6;animation:fadeout .6s forwards}
+  .scratch i{position:absolute;top:0;width:4px;height:100%;background:#c0392b;border-radius:3px;box-shadow:0 0 4px rgba(255,255,255,.7)}
+  @keyframes fadeout{from{opacity:1}to{opacity:0}}
   @media (max-width:600px){#hud{width:170px;padding:10px}#hint{display:none}}
 </style>
 </head>
@@ -36,7 +39,7 @@
   <div class="lbl"><span>Sazietà</span></div><div class="bar"><i id="bSat"></i></div>
   <div class="lbl"><span>Affetto</span></div><div class="bar"><i id="bAff"></i></div>
   <div class="lbl"><span>Energia</span></div><div class="bar"><i id="bEne"></i></div>
-  <div id="hint">Clicca il pavimento per farlo camminare, il micio per coccolarlo, il gomitolo per giocare. Trascina per ruotare la visuale, rotella per lo zoom.</div>
+  <div id="hint">Clicca il pavimento per farlo camminare, il micio per coccolarlo, il gomitolo per giocare. Trascina per ruotare la visuale, rotella per lo zoom. Non esagerare con le coccole: se si arrabbia, graffia!</div>
 </div>
 <div id="bubble"></div>
 <div id="actions">
@@ -351,6 +354,7 @@ let goal = null, onArrive = null;
 let eatT = 0, zzzT = 0, purrT = 0, blinkT = 2, closeT = 0;
 let walkPh = 0, legAmp = 0, pounceT = 1;
 let catches = 0, catchCd = 0, ballTw = null, msgCd = 4;
+let anger = 0, angryT = 0, swipeT = 0, swipeLeg = 0, clickTimes = [], lastClick = null;
 
 // ---------- Music & dance ----------
 const BPM = 118, BEAT = 60/BPM;
@@ -515,7 +519,34 @@ function playBall(){
   say('Ecco il gomitolo! 🧶');
   throwBall(false);
 }
+// Rabbia: troppe coccole in poco tempo o svegliato di colpo
+function poke(){
+  const now = performance.now();
+  clickTimes = clickTimes.filter(t => now - t < 2500);
+  clickTimes.push(now);
+  if (clickTimes.length > 4){ anger += 20; clickTimes = []; }
+}
+function scratchFx(x, y){
+  const w = document.createElement('div');
+  w.className = 'scratch';
+  w.style.left = x + 'px'; w.style.top = y + 'px';
+  [18, 40, 62].forEach(p => { const l = document.createElement('i'); l.style.left = p + '%'; w.appendChild(l); });
+  document.body.appendChild(w);
+  setTimeout(() => w.remove(), 600);
+}
+function scratch(){
+  const p = lastClick || {x: innerWidth/2, y: innerHeight/2};
+  swipeT = 0.4; swipeLeg = Math.random() < 0.5 ? 0 : 1;
+  S.aff = clamp(S.aff - 6, 0, 100);
+  anger = Math.max(0, anger - 10);
+  scratchFx(p.x, p.y);
+  floatEmoji('💢', headWorld());
+  say(['Soffio! Non toccarmi! 😾', 'Graffio! 🐾', 'Grrr!'][Math.floor(Math.random()*3)]);
+}
 function pet(){
+  if (angryT > 0){ scratch(); return; }
+  if (mode === 'sleep') anger += 25;
+  poke();
   const dancing = mode === 'dance';
   if (mode === 'sleep') wake();
   if (mode === 'play') mode = 'free';
@@ -546,7 +577,7 @@ function update(dt, t){
 
   // Movement (not while sleeping, eating or dancing)
   let moving = false;
-  if (goal && mode !== 'eat' && mode !== 'sleep' && mode !== 'dance'){
+  if (goal && mode !== 'eat' && mode !== 'sleep' && mode !== 'dance' && angryT <= 0){
     const dx = goal.x - kitty.position.x, dz = goal.z - kitty.position.z;
     const dist = Math.hypot(dx, dz);
     const stop = mode === 'play' ? 0.9 : 0.08;
@@ -573,6 +604,17 @@ function update(dt, t){
   if (dancing && S.ene < 8){ stopDance(); say('Basta, sono senza fiato! 😮‍💨'); }
   if (mode === 'sleep' && S.ene >= 98){ wake(); say('Riposato! Mi sveglio 😺'); }
   if (mode === 'free' && !goal && S.ene < 12){ say('Sbadiglio… pisolino!'); goTo(CUSH, startSleep); }
+
+  // Rabbia: fame prolungata, coccole troppo frequenti o svegliato di colpo
+  if (S.sat < 15) anger = Math.min(100, anger + dt*3);
+  anger = Math.max(0, anger - dt*4);
+  angryT = Math.max(0, angryT - dt);
+  if (anger >= 60 && angryT <= 0 && mode !== 'sleep'){
+    angryT = 3; anger = 40;
+    if (mode === 'dance') stopDance();
+    goal = null;
+    say('Ssssss! Lasciami in pace! 😾');
+  }
 
   // Idle behaviour
   msgCd -= dt;
@@ -622,6 +664,7 @@ function update(dt, t){
   let headX = 0;
   if (mode === 'eat') headX = 0.9 + Math.sin(t*14)*0.12;
   else if (sleeping) headX = 0.35;
+  else if (angryT > 0) headX = 0.25;
   headInner.rotation.x += (headX - headInner.rotation.x) * Math.min(1, dt*6);
   headInner.rotation.z = purrT > 0 ? Math.sin(t*22)*0.07 : 0;
   purrT = Math.max(0, purrT - dt);
@@ -635,7 +678,7 @@ function update(dt, t){
   closeT -= dt;
   const closed = sleeping || closeT > 0;
   eyes.forEach(e => {
-    const target = e.userData.base * (closed ? 0.12 : 1);
+    const target = e.userData.base * (closed ? 0.12 : angryT > 0 ? 0.55 : 1);
     e.scale.y += (target - e.scale.y) * Math.min(1, dt*25);
   });
 
@@ -643,6 +686,13 @@ function update(dt, t){
     zzzT -= dt;
     if (zzzT <= 0){ zzzT = 2.2; floatEmoji('💤', headWorld()); }
   }
+
+  // Zampata e coda gonfia quando è arrabbiato
+  if (swipeT > 0){
+    swipeT -= dt;
+    legs[swipeLeg].rotation.x = -1.6 * Math.sin((1 - swipeT/0.4) * Math.PI);
+  }
+  tailSegs.forEach(s => { const k = angryT > 0 ? 1.35 : 1; s.scale.x += (k - s.scale.x)*Math.min(1, dt*8); s.scale.z = s.scale.x; });
 
   // Dance overrides: bounce on the beat, sway, paw-raising, head bob, swinging tail, spin every 8 beats
   if (dancing){
@@ -682,6 +732,7 @@ function hud(){
     mode === 'eat'   ? 'Sta mangiando 😋' :
     mode === 'play'  ? 'Sta giocando 🧶' :
     mode === 'dance' ? 'Sta ballando 💃' :
+    angryT > 0       ? 'Arrabbiato 😾' :
     S.sat < 25       ? 'Affamato 🍗' :
     S.aff > 75       ? 'Felicissimo 😻' :
     S.ene < 20       ? 'Stanco 🥱' : 'Curioso 🐾';
@@ -696,6 +747,7 @@ function pick(e){
 }
 function isKitty(o){ while (o){ if (o === kitty) return true; o = o.parent; } return false; }
 function onClick(e){
+  lastClick = {x:e.clientX, y:e.clientY};
   const h = pick(e);
   if (!h) return;
   const o = h.object;
