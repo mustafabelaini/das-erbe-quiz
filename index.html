@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <!-- Browser-Leiste oben in Studioblau -->
 <meta name="theme-color" content="#0b2170" />
+<!-- Als App installierbar (Startbildschirm / „Installieren“) -->
+<link rel="manifest" id="manifestLink" href="manifest.webmanifest" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="Dümmste fliegt" />
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <script>
   /* Weihnachtsdesign: 1.12.–6.1. automatisch, ?xmas=0/1 oder der Schalter unten überstimmen das */
   (function () {
@@ -886,6 +894,10 @@
   .foot { display: block; text-align: center; margin-top: 4px; }
   .foot-btn { background: transparent; border: 0; color: var(--dim); font-size: 14px; padding: 10px 14px; text-decoration: underline; text-underline-offset: 3px; }
   .foot-btn:hover { color: var(--ink); }
+  .foot .foot-btn { display: block; margin: 0 auto; }
+  .foot [hidden] { display: none !important; }
+  .foot-now { color: var(--dim); font-size: 13px; margin: -4px auto 4px; }
+  .foot-hint { color: var(--dim); font-size: 14px; line-height: 1.4; max-width: 320px; margin: 0 auto 6px; padding: 0 12px; }
   @media (prefers-reduced-motion: reduce) {
     html.xmas .xmas-snow { display: none; }
     .bulb { animation: none; }
@@ -1302,7 +1314,13 @@
     </div>
   </section>
 
-  <footer class="foot"><button type="button" class="foot-btn" id="xmasBtn" onclick="xmasToggle()"></button></footer>
+  <footer class="foot">
+    <button type="button" class="foot-btn" id="pwaBtn" onclick="pwaInstall()" hidden></button>
+    <p class="foot-hint" id="pwaHint" hidden></p>
+    <button type="button" class="foot-btn" id="xmusicBtn" onclick="xmusicToggle()" hidden></button>
+    <p class="foot-now" id="xmusicNow" hidden></p>
+    <button type="button" class="foot-btn" id="xmasBtn" onclick="xmasToggle()"></button>
+  </footer>
 </div>
 
 <!-- Avanti: große Einblendung -->
@@ -1390,6 +1408,10 @@ function setLang(l, save) {
   if (save) { try { localStorage.setItem("erbe_lang", l); } catch (e) {} }
   document.documentElement.lang = l;
   document.title = tx("Der Dümmste fliegt");
+  const mLink = document.getElementById("manifestLink");
+  if (mLink) mLink.setAttribute("href", l === "it" ? "manifest-it.webmanifest" : "manifest.webmanifest");
+  const aTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (aTitle) aTitle.setAttribute("content", tx("Dümmste fliegt"));
   try { ttsVoiceName = localStorage.getItem(TTS_VOICE_KEY()) || ""; } catch (e) { ttsVoiceName = ""; }
   if (changed) { applyDataLang(); relabelFlags(); }
   applyStaticLang();
@@ -1399,6 +1421,8 @@ function setLang(l, save) {
   ttsRenderButton();
   ttsRenderPanel();
   xmasRenderBtn();
+  xmusicRenderBtn();
+  pwaRenderBtn();
   renderHomeModes();
   if (netOnline !== null) updateNetIndicator(netOnline);
   if (gameState) renderAll();
@@ -1427,6 +1451,7 @@ function xmasApply(on) {
   if (m) m.setAttribute("content", on ? "#0c3a2b" : "#0b2170");
   if (on) xmasBuildLights();
   xmasRenderBtn();
+  xmusicSync();
 }
 function xmasToggle() {
   const on = !xmasOn();
@@ -1439,6 +1464,232 @@ function xmasRenderBtn() {
   b.textContent = "🎄 " + (xmasOn() ? tx("Weihnachtsdesign ausschalten") : tx("Weihnachtsdesign einschalten"));
   b.setAttribute("aria-pressed", xmasOn() ? "true" : "false");
 }
+
+/* ===== Weihnachtsmusik =====
+   Gemeinfreie Weihnachtslieder, live als Spieluhr-Klang erzeugt (Web Audio, keine Audiodateien).
+   Quellen der Melodien: Stille Nacht (F. X. Gruber, 1818), Jingle Bells (J. Pierpont, 1857), Deck the Halls (walisisch, 16. Jh.),
+   We Wish You a Merry Christmas (traditionell, englisch). Notenformat „Name:Länge“, Länge in Viertelschlag-Vierteln (4 = Viertelnote). */
+const XMUSIC_KEY = "erbe_xmusic";
+const XM_VOL = 0.085;
+const XM_SONGS = [
+  { id: "jingle", t: { de: "Jingle Bells", it: "Jingle Bells" }, bpm: 126,
+    n: "G4:4 E5:4 D5:4 C5:4 G4:12 G4:2 G4:2 G4:4 E5:4 D5:4 C5:4 A4:16 A4:4 F5:4 E5:4 D5:4 B4:16 G5:4 " +
+      "G5:4 F5:4 D5:4 E5:16 G4:4 E5:4 D5:4 C5:4 G4:16 G4:4 E5:4 D5:4 C5:4 A4:12 A4:4 A4:4 F5:4 E5:4 " +
+      "D5:4 G5:4 G5:4 G5:6 G5:2 A5:4 G5:4 F5:4 D5:4 C5:8 G5:8 E5:4 E5:4 E5:8 E5:4 E5:4 E5:8 E5:4 G5:4 " +
+      "C5:6 D5:2 E5:16 F5:4 F5:4 F5:6 F5:2 F5:4 E5:4 E5:4 E5:2 E5:2 E5:4 D5:4 D5:4 E5:4 D5:8 G5:8 E5:4 " +
+      "E5:4 E5:8 E5:4 E5:4 E5:8 E5:4 G5:4 C5:6 D5:2 E5:16 F5:4 F5:4 F5:6 F5:2 F5:4 E5:4 E5:4 E5:2 E5:2 " +
+      "G5:4 G5:4 F5:4 D5:4 C5:16 " },
+  { id: "stille", t: { de: "Stille Nacht", it: "Astro del ciel" }, bpm: 58,
+    n: "F4:6 G4:2 F4:4 D4:12 F4:6 G4:2 F4:4 D4:12 C5:8 C5:4 A4:12 Bb4:8 Bb4:4 F4:12 G4:8 G4:4 Bb4:6 A4:2 " +
+      "G4:4 F4:6 G4:2 F4:4 D4:12 G4:8 G4:4 Bb4:6 A4:2 G4:4 F4:6 G4:2 F4:4 D4:12 C5:8 C5:4 Eb5:6 C5:2 " +
+      "A4:4 Bb4:12 D5:12 Bb4:4 F4:4 D4:4 F4:6 Eb4:2 C4:4 Bb3:24 " },
+  { id: "wewish", t: { de: "We Wish You a Merry Christmas", it: "We Wish You a Merry Christmas" }, bpm: 92,
+    n: "G4:4 C5:4 C5:2 D5:2 C5:2 B4:2 A4:4 A4:4 A4:4 D5:4 D5:2 E5:2 D5:2 C5:2 B4:4 G4:4 G4:4 E5:4 E5:2 " +
+      "F5:2 E5:2 D5:2 C5:4 A4:4 G4:2 G4:2 A4:4 D5:4 B4:4 C5:8 G4:4 C5:4 C5:2 D5:2 C5:2 B4:2 A4:4 A4:4 " +
+      "A4:4 D5:4 D5:2 E5:2 D5:2 C5:2 B4:4 G4:4 G4:4 E5:4 E5:2 F5:2 E5:2 D5:2 C5:4 A4:4 G4:2 G4:2 A4:4 " +
+      "D5:4 B4:4 C5:12 " },
+  { id: "deck", t: { de: "Deck the Halls", it: "Deck the Halls" }, bpm: 116,
+    n: "A4:6 G4:2 F#4:4 E4:4 D4:4 E4:4 F#4:4 D4:4 E4:2 F#4:2 G4:2 E4:2 F#4:6 E4:2 D4:4 C#4:4 D4:8 A4:6 " +
+      "G4:2 F#4:4 E4:4 D4:4 E4:4 F#4:4 D4:4 E4:2 F#4:2 G4:2 E4:2 F#4:6 E4:2 D4:4 C#4:4 D4:8 E4:6 F#4:2 " +
+      "G4:4 E4:4 F#4:2 E4:2 F#4:2 G4:2 A4:4 E4:4 F#4:2 E4:2 F#4:2 G4:2 A4:4 D5:4 C#5:4 B4:4 A4:8 A4:6 " +
+      "G4:2 F#4:4 E4:4 D4:4 E4:4 F#4:4 D4:4 E4:2 F#4:2 G4:2 E4:2 F#4:6 E4:2 D4:4 C#4:4 D4:8 " },
+];
+const XM = { timer: null, bus: null, order: [], pos: 0, song: null, cur: null, idx: 0, t: 0, spb: 0.5, duck: false, duckTimer: null, ir: null };
+const XM_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+function xmusicParse(s) {
+  return s.trim().split(/\s+/).map(tk => {
+    const a = tk.split(":"), b = (+a[1]) / 4;
+    if (a[0] === "R") return { m: null, b };
+    const m = /^([A-G])(#|b)?(\d)$/.exec(a[0]);
+    return { m: 12 * (+m[3] + 1) + XM_PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0), b };
+  });
+}
+
+// Eine Spieluhr-/Glockenspiel-Note: Grundton plus leise Obertöne, schneller Anschlag, langes Ausklingen
+function xmusicNote(ctx, dest, midi, t, beats, spb) {
+  const f = 440 * Math.pow(2, (midi - 69) / 12);
+  const ring = Math.min(3.2, Math.max(1.1, beats * spb * 1.1 + 0.5));
+  const vel = 0.5 * (0.92 + Math.random() * 0.16) * (midi > 79 ? 0.8 : 1);
+  const out = ctx.createGain();
+  out.connect(dest);
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(vel, t + 0.005);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+  [[1, 1, 1], [2, 0.32, 0.6], [3, 0.11, 0.4], [4.2, 0.05, 0.25]].forEach(([mult, amp, life]) => {
+    if (f * mult > 9000) return;
+    const o = ctx.createOscillator(), g = ctx.createGain(), end = t + ring * life;
+    o.type = "sine";
+    o.frequency.value = f * mult;
+    g.gain.setValueAtTime(amp, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    o.connect(g);
+    g.connect(out);
+    o.start(t);
+    o.stop(end + 0.05);
+  });
+}
+
+function xmusicMakeBus(ctx) {
+  if (!XM.ir || XM.ir.sampleRate !== ctx.sampleRate) {
+    const len = Math.floor(ctx.sampleRate * 1.9), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+    }
+    XM.ir = buf;
+  }
+  const out = ctx.createGain(), conv = ctx.createConvolver(), wet = ctx.createGain();
+  out.gain.value = 0.0001;
+  conv.buffer = XM.ir;
+  wet.gain.value = 0.3;
+  out.connect(ctx.destination);
+  out.connect(conv);
+  conv.connect(wet);
+  wet.connect(ctx.destination);
+  return { out, conv, wet };
+}
+
+function xmusicChoice() {
+  try { const v = localStorage.getItem(XMUSIC_KEY); return v === "1" ? true : v === "0" ? false : null; } catch (e) { return null; }
+}
+// Standard: auf der Startseite und auf dem Host-Gerät an, auf den Handys der Mitspieler aus (sonst läuft die Musik in einem Raum mehrfach)
+function xmusicWanted() {
+  const c = xmusicChoice();
+  return c !== null ? c : (!gameState || isHost);
+}
+function xmusicShould() { return xmasOn() && soundEnabled && xmusicWanted() && !document.hidden; }
+
+function xmusicNextSong() {
+  if (XM.pos >= XM.order.length) {
+    const last = XM.order.length ? XM.order[XM.order.length - 1] : -1;
+    XM.order = XM_SONGS.map((_, i) => i);
+    for (let i = XM.order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [XM.order[i], XM.order[j]] = [XM.order[j], XM.order[i]];
+    }
+    if (XM.order.length > 1 && XM.order[0] === last) XM.order.push(XM.order.shift());
+    XM.pos = 0;
+  }
+  const s = XM_SONGS[XM.order[XM.pos++]];
+  if (!s.p) s.p = xmusicParse(s.n);
+  XM.song = s;
+  XM.cur = s;
+  XM.idx = 0;
+  XM.spb = 60 / s.bpm;
+  xmusicRenderBtn();
+}
+
+function xmusicTick() {
+  const ctx = audioCtx;
+  if (!xmusicShould()) { xmusicStop(); return; }
+  if (!ctx || !XM.bus) return;
+  if (ctx.state !== "running") { try { ctx.resume(); } catch (e) {} return; }
+  if (XM.t < ctx.currentTime) XM.t = ctx.currentTime + 0.05;
+  const horizon = ctx.currentTime + 1.2;
+  while (XM.t < horizon) {
+    if (!XM.song) xmusicNextSong();
+    const n = XM.song.p[XM.idx++];
+    if (n.m !== null) xmusicNote(ctx, XM.bus.out, n.m, XM.t, n.b, XM.spb);
+    XM.t += n.b * XM.spb;
+    if (XM.idx >= XM.song.p.length) { XM.song = null; XM.t += 2.4; }
+  }
+}
+
+function xmusicStart() {
+  const ctx = ensureAudioContext();
+  if (!ctx || XM.timer) return;
+  XM.bus = xmusicMakeBus(ctx);
+  XM.t = ctx.currentTime + 0.4;
+  XM.song = null;
+  XM.bus.out.gain.setTargetAtTime(XM_VOL * (XM.duck ? 0.28 : 1), ctx.currentTime, 0.6);
+  XM.timer = setInterval(xmusicTick, 250);
+  xmusicTick();
+  xmusicRenderBtn();
+}
+
+function xmusicStop() {
+  if (XM.timer) { clearInterval(XM.timer); XM.timer = null; }
+  const b = XM.bus;
+  XM.bus = null;
+  XM.song = null;
+  if (b) {
+    try { b.out.gain.setTargetAtTime(0, audioCtx.currentTime, 0.12); } catch (e) {}
+    setTimeout(() => { try { b.out.disconnect(); b.conv.disconnect(); b.wet.disconnect(); } catch (e) {} }, 1500);
+  }
+  xmusicRenderBtn();
+}
+
+// Startet/stoppt je nach Lage (Weihnachtsdesign, Ton, Wunsch, Tab sichtbar). Starten geht erst nach dem ersten Tippen.
+function xmusicSync() {
+  if (xmusicShould()) { if (!XM.timer && audioPrimed) xmusicStart(); }
+  else if (XM.timer) xmusicStop();
+  xmusicRenderBtn();
+}
+
+// Beim Vorlesen die Musik leiser drehen
+function xmusicDuck(on) {
+  XM.duck = !!on;
+  clearTimeout(XM.duckTimer);
+  if (on) XM.duckTimer = setTimeout(() => xmusicDuck(false), 20000);
+  if (XM.bus && audioCtx) {
+    try { XM.bus.out.gain.setTargetAtTime(XM_VOL * (on ? 0.28 : 1), audioCtx.currentTime, 0.15); } catch (e) {}
+  }
+}
+
+function xmusicToggle() {
+  const next = !xmusicWanted();
+  try { localStorage.setItem(XMUSIC_KEY, next ? "1" : "0"); } catch (e) {}
+  if (next && !soundEnabled) { soundEnabled = true; renderSoundBtn(); }   // ohne Ton hört man nichts
+  unlockAudio();
+  xmusicSync();
+}
+
+function xmusicRenderBtn() {
+  const b = document.getElementById("xmusicBtn"), n = document.getElementById("xmusicNow");
+  if (!b) return;
+  const show = xmasOn(), want = xmusicWanted();
+  b.hidden = !show;
+  b.textContent = "🎵 " + (want ? tx("Weihnachtsmusik ausschalten") : tx("Weihnachtsmusik einschalten"));
+  b.setAttribute("aria-pressed", want ? "true" : "false");
+  if (n) {
+    const playing = show && !!XM.timer && !!XM.cur;
+    n.hidden = !playing;
+    n.textContent = playing ? "♪ " + (XM.cur.t[LANG] || XM.cur.t.de) : "";
+  }
+}
+
+// App installieren: Android/Desktop-Chrome über das Install-Ereignis, iPhone/iPad per Hinweis (Teilen → Zum Home-Bildschirm)
+let pwaPrompt = null;
+function pwaStandalone() {
+  try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; } catch (e) { return false; }
+}
+function pwaIsIOS() {
+  const ua = navigator.userAgent || "";
+  return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+function pwaRenderBtn() {
+  const b = document.getElementById("pwaBtn"), h = document.getElementById("pwaHint");
+  if (!b) return;
+  const can = !pwaStandalone() && (!!pwaPrompt || pwaIsIOS());
+  b.hidden = !can;
+  if (!can && h) h.hidden = true;
+  b.textContent = "📲 " + tx("Als App installieren");
+  if (h) h.textContent = tx("Tippe in Safari auf Teilen und dann auf Zum Home-Bildschirm.");
+}
+async function pwaInstall() {
+  if (pwaPrompt) {
+    const p = pwaPrompt;
+    try { p.prompt(); await p.userChoice; } catch (e) {}
+    pwaPrompt = null;
+    pwaRenderBtn();
+    return;
+  }
+  const h = document.getElementById("pwaHint");
+  if (h) h.hidden = !h.hidden;
+}
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); pwaPrompt = e; pwaRenderBtn(); });
+window.addEventListener("appinstalled", () => { pwaPrompt = null; pwaRenderBtn(); });
 
 // Feste Texte im HTML: Originaltext merken, damit man zurückschalten kann
 function applyStaticLang() {
@@ -1547,6 +1798,7 @@ function unlockAudio() {
       if (silentHtmlAudio.paused) silentHtmlAudio.play().catch(() => {});
     } catch (e) {}
   }
+  try { xmusicSync(); } catch (e) {}
 }
 ["pointerdown", "touchend", "keydown", "click"].forEach(ev =>
   document.addEventListener(ev, unlockAudio, { capture: true, passive: true })
@@ -1555,6 +1807,7 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && audioCtx && audioCtx.state !== "running") {
     try { audioCtx.resume(); } catch (e) {}
   }
+  try { xmusicSync(); } catch (e) {}
 });
 
 function playTone(freq, type = "sine", duration = 0.16, vol = 0.12, delay = 0) {
@@ -1653,6 +1906,7 @@ function toggleSound() {
   } else if (silentHtmlAudio) {
     silentHtmlAudio.pause();
   }
+  xmusicSync();
   ttsUpdate();
 }
 
@@ -1727,6 +1981,8 @@ function ttsSpeak(text, rate) {
     u.rate = rate || 1.15;
     u.pitch = 1; // nie künstlich verstellen – das klingt nach Roboter
     u.volume = 1;
+    u.onstart = () => xmusicDuck(true);
+    u.onend = u.onerror = () => xmusicDuck(false);
     const busy = speechSynthesis.speaking || speechSynthesis.pending;
     speechSynthesis.cancel();
     try { speechSynthesis.resume(); } catch (e) {}
@@ -1738,6 +1994,7 @@ function ttsSpeak(text, rate) {
 function ttsStop() {
   if (!TTS_SUPPORTED) return;
   try { speechSynthesis.cancel(); } catch (e) {}
+  xmusicDuck(false);
 }
 
 // iPhone/iPad: Die Sprachausgabe muss einmal durch ein Tippen freigeschaltet werden.
@@ -2437,6 +2694,7 @@ function handleIncomingPacket(topic, packet) {
   if (packet.kind === "STATE" && !isHost) {
     if (!gameState || packet.state.updatedAt >= gameState.updatedAt) {
       gameState = packet.state;
+      xmusicSync();
       if (gameState.lang && gameState.lang !== LANG) { setLang(gameState.lang, false); return; }
       renderAll();
     }
@@ -2479,6 +2737,7 @@ function createRoom() {
   switchView("viewLobby");
   broadcastState();
   startHostLoop();
+  xmusicSync();
 }
 
 function joinRoom() {
@@ -5995,6 +6254,10 @@ function renderInvite() {
   renderSoundBtn();
   ttsRenderButton();
   initNetwork();
+  // Service Worker: App-Installation und schneller Start (nur über http/https)
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+  }
 })();
 
 </script>

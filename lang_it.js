@@ -336,4 +336,9 @@ window.I18N_IT = {
   "Du wählst als Nächstes.": "Scegli tu la prossima casella.",
   "Weihnachtsdesign ausschalten": "Disattiva il design natalizio",
   "Weihnachtsdesign einschalten": "Attiva il design natalizio",
+  "Weihnachtsmusik ausschalten": "Disattiva la musica natalizia",
+  "Weihnachtsmusik einschalten": "Attiva la musica natalizia",
+  "Als App installieren": "Installa come app",
+  "Dümmste fliegt": "Più scarso vola",
+  "Tippe in Safari auf Teilen und dann auf Zum Home-Bildschirm.": "In Safari tocca Condividi e poi Aggiungi alla schermata Home.",
 };
