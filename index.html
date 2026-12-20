@@ -83,7 +83,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     padding: 14px 0 0;
   }
   .logo {
@@ -119,13 +120,30 @@
   }
   .icon-btn svg { width: 19px; height: 19px; flex-shrink: 0; }
   .icon-btn:hover { background: rgba(255, 255, 255, 0.07); }
+  .lang-switch { display: inline-flex; height: 40px; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
+  .lang-switch button { min-width: 38px; padding: 0 9px; border: 0; background: transparent; color: var(--dim); font-size: 14px; font-weight: 600; letter-spacing: 0.04em; cursor: pointer; }
+  .lang-switch button + button { border-left: 1px solid var(--rule); }
+  .lang-switch button.active { background: var(--gold); color: #0b2170; }
+  .lang-switch button:not(.active):hover { background: rgba(255, 255, 255, 0.07); }
+  .lang-switch.locked button { cursor: default; }
+  .lang-switch.locked button:not(.active) { opacity: 0.45; }
+  .lang-switch.locked button:not(.active):hover { background: transparent; }
   .icon-btn.off { color: var(--dim); }
   @media (max-width: 760px) { .net-label { display: none; } }
   @media (max-width: 520px) {
     .logo { font-size: 23px; padding: 8px 19px 7px 12px; }
     .icon-btn .lbl { display: none; }
     .icon-btn { padding: 0 10px; }
+    .lang-switch button { min-width: 33px; padding: 0 6px; font-size: 13px; }
     .net { padding: 0 4px; }
+  }
+  @media (max-width: 400px) {
+    .topbar { gap: 8px; }
+    .logo { font-size: 20px; padding: 7px 16px 6px 10px; clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%); }
+    .top-actions { gap: 4px; }
+    .icon-btn { padding: 0 8px; min-width: 36px; justify-content: center; }
+    .lang-switch button { min-width: 29px; padding: 0 4px; font-size: 12.5px; }
+    .net { padding: 0 2px; }
   }
 
   /* ---------- Grundbausteine ---------- */
@@ -674,6 +692,10 @@
   <header class="topbar">
     <div class="logo">Der Dümmste fliegt</div>
     <div class="top-actions">
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Sprache">
+        <button type="button" id="langDe" onclick="userSetLang('de')" lang="de" aria-label="Deutsch">DE</button>
+        <button type="button" id="langIt" onclick="userSetLang('it')" lang="it" aria-label="Italiano">IT</button>
+      </div>
       <span class="net" id="netStatusPill" title="Verbindung wird hergestellt">
         <span class="dot" id="netDot"></span>
         <span class="net-label" id="netLabel">Verbinde …</span>
@@ -953,7 +975,131 @@
 </div>
 
 <script src="fragen.js"></script>
+<script src="fragen_it.js"></script>
+<script src="lang_it.js"></script>
 <script>
+/* ============================================================================
+   0. SPRACHE (Deutsch / Italiano)
+   Im Code stehen alle Texte auf Deutsch. tx("Text") bzw. tx`Text ${x}` liefert
+   bei Italienisch die Übersetzung aus lang_it.js; fehlt sie, bleibt es Deutsch.
+   Der Gastgeber wählt die Sprache, alle Mitspieler im Raum übernehmen sie.
+============================================================================ */
+let LANG = "de";
+const LANGS = ["de", "it"];
+
+function tx(s, ...vals) {
+  let key = s;
+  if (Array.isArray(s)) key = s.reduce((a, part, i) => a + (i ? "{" + (i - 1) + "}" : "") + part, "");
+  let out = key;
+  if (LANG === "it") {
+    const d = (typeof window !== "undefined" && window.I18N_IT) || null;
+    if (d && Object.prototype.hasOwnProperty.call(d, key)) out = d[key];
+  }
+  return vals.length ? out.replace(/\{(\d+)\}/g, (m, i) => (vals[+i] === undefined ? m : vals[+i])) : out;
+}
+
+const TTS_VOICE_KEY = () => (LANG === "it" ? "erbe_tts_voice2_it" : "erbe_tts_voice2");
+
+// Startsprache: Einladungslink (&l=it) vor gespeicherter Wahl vor Browsersprache
+function detectLang() {
+  try {
+    const l = (new URLSearchParams(window.location.search).get("l") || "").toLowerCase();
+    if (LANGS.includes(l)) return l;
+  } catch (e) {}
+  try {
+    const s = localStorage.getItem("erbe_lang");
+    if (LANGS.includes(s)) return s;
+  } catch (e) {}
+  const nav = String((typeof navigator !== "undefined" && (navigator.language || (navigator.languages || [])[0])) || "de").toLowerCase();
+  return nav.startsWith("it") ? "it" : "de";
+}
+
+// Im Raum bestimmt der Gastgeber die Sprache, und zwar nur in der Lobby.
+function langLocked() {
+  return !!currentRoomCode && (!isHost || !gameState || gameState.phase !== "LOBBY");
+}
+
+function renderLangSwitch() {
+  const box = document.getElementById("langSwitch");
+  if (!box) return;
+  const locked = langLocked();
+  box.classList.toggle("locked", locked);
+  box.title = locked ? tx("Die Sprache bestimmt der Gastgeber.") : "";
+  [["de", "langDe"], ["it", "langIt"]].forEach(([l, id]) => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.classList.toggle("active", LANG === l);
+    b.setAttribute("aria-pressed", LANG === l ? "true" : "false");
+    b.disabled = locked;
+  });
+}
+
+function userSetLang(l) {
+  if (langLocked() || l === LANG) return;
+  if (isHost && gameState) gameState.lang = l;
+  setLang(l, true);
+  if (isHost && gameState) broadcastState();
+}
+
+function setLang(l, save) {
+  if (!LANGS.includes(l)) l = "de";
+  const changed = l !== LANG;
+  LANG = l;
+  if (save) { try { localStorage.setItem("erbe_lang", l); } catch (e) {} }
+  document.documentElement.lang = l;
+  document.title = tx("Der Dümmste fliegt");
+  try { ttsVoiceName = localStorage.getItem(TTS_VOICE_KEY()) || ""; } catch (e) { ttsVoiceName = ""; }
+  if (changed) { applyDataLang(); relabelFlags(); }
+  applyStaticLang();
+  renderInvite();
+  renderLangSwitch();
+  renderSoundBtn();
+  ttsRenderButton();
+  ttsRenderPanel();
+  renderHomeModes();
+  if (netOnline !== null) updateNetIndicator(netOnline);
+  if (gameState) renderAll();
+}
+
+// Feste Texte im HTML: Originaltext merken, damit man zurückschalten kann
+function applyStaticLang() {
+  const dict = (LANG === "it" && typeof window !== "undefined" && window.I18N_IT) || null;
+  const squash = x => String(x).replace(/\s+/g, " ").trim();
+  const has = k => !!dict && Object.prototype.hasOwnProperty.call(dict, k);
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    const par = n.parentNode && n.parentNode.nodeName;
+    if (par === "SCRIPT" || par === "STYLE") return;
+    if (n.__de === undefined) {
+      if (!has(squash(n.nodeValue))) return;
+      n.__de = n.nodeValue;
+    }
+    const orig = n.__de;
+    const key = squash(orig);
+    if (has(key)) {
+      const lead = orig.match(/^\s*/)[0], trail = orig.match(/\s*$/)[0];
+      n.nodeValue = lead + dict[key] + trail;
+    } else {
+      n.nodeValue = orig;
+    }
+  });
+  document.body.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el => {
+    el.__deAttr = el.__deAttr || {};
+    ["placeholder", "title", "aria-label"].forEach(a => {
+      if (!el.hasAttribute(a)) return;
+      if (el.__deAttr[a] === undefined) {
+        if (!has(squash(el.getAttribute(a)))) return;
+        el.__deAttr[a] = el.getAttribute(a);
+      }
+      const orig = el.__deAttr[a];
+      const key = squash(orig);
+      el.setAttribute(a, has(key) ? dict[key] : orig);
+    });
+  });
+}
+
 /* ============================================================================
    1. AUDIO ENGINE (WEB AUDIO API)
 ============================================================================ */
@@ -1114,9 +1260,9 @@ const ICON_VOICE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 function renderSoundBtn() {
   const btn = document.getElementById("soundToggleBtn");
   if (!btn) return;
-  setHtml(btn, `${soundEnabled ? ICON_SOUND_ON : ICON_SOUND_OFF}<span class="lbl">${soundEnabled ? "Ton an" : "Ton aus"}</span>`);
+  setHtml(btn, `${soundEnabled ? ICON_SOUND_ON : ICON_SOUND_OFF}<span class="lbl">${soundEnabled ? tx("Ton an") : tx("Ton aus")}</span>`);
   btn.classList.toggle("off", !soundEnabled);
-  btn.setAttribute("aria-label", soundEnabled ? "Ton ausschalten" : "Ton einschalten");
+  btn.setAttribute("aria-label", soundEnabled ? tx("Ton ausschalten") : tx("Ton einschalten"));
 }
 
 function toggleSound() {
@@ -1145,25 +1291,27 @@ try {
   const saved = localStorage.getItem("erbe_tts");
   if (saved === "1") ttsEnabled = true;
   if (saved === "0") ttsEnabled = false;
-  ttsVoiceName = localStorage.getItem("erbe_tts_voice2") || "";
+  ttsVoiceName = localStorage.getItem(TTS_VOICE_KEY()) || "";
 } catch (e) {}
 
 // Spaß- und Effektstimmen (bei Apple u. a. Eddy, Reed, Grandpa …) klingen nach Roboter:
 // werden nie automatisch gewählt und nur angeboten, wenn es sonst nichts gibt.
 const TTS_ROBOT = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph)\b/i;
 // Hochwertige Stimmen (Edge „Natural“, Apple „Premium/Erweitert“, Online-Stimmen …)
-const TTS_NATURAL = /natural|neural|premium|enhanced|erweitert|verbessert|siri|online/i;
-const TTS_MALE = /conrad|killian|florian|stefan|markus|martin|yannick|jonas|bernd|viktor|klaus|ralf|\bmale\b|männlich/i;
+const TTS_NATURAL = /natural|neural|premium|enhanced|erweitert|verbessert|siri|online|avanzat|migliorat|potenziat/i;
+const TTS_MALE = /conrad|killian|florian|stefan|markus|martin|yannick|jonas|bernd|viktor|klaus|ralf|\bmale\b|männlich|maschile|cosimo|diego|giuseppe|\bluca\b|lorenzo|paolo|riccardo/i;
 
 function ttsOn() {
   if (!TTS_SUPPORTED || !soundEnabled) return false;
   return ttsEnabled === null ? isHost : ttsEnabled;
 }
 
-function ttsGermanVoices() {
+function ttsGermanVoices() {   // Stimmen der gewählten Sprache (Deutsch oder Italienisch)
   if (!TTS_SUPPORTED) return [];
-  try { return speechSynthesis.getVoices().filter(v => /^de([-_]|$)/i.test(v.lang || "")); } catch (e) { return []; }
+  const re = new RegExp("^" + LANG + "([-_]|$)", "i");
+  try { return speechSynthesis.getVoices().filter(v => re.test(v.lang || "")); } catch (e) { return []; }
 }
+function ttsHomeLang() { return LANG === "it" ? /it[-_]IT/i : /de[-_]DE/i; }
 
 function ttsIsRobot(v) { return !!v && TTS_ROBOT.test(v.name); }
 function ttsIsMale(v) { return !!v && !ttsIsRobot(v) && TTS_MALE.test(v.name); }
@@ -1178,7 +1326,7 @@ function ttsVoiceScore(v) {
   else if (/google/i.test(v.name)) s += 70;
   else if (v.localService === false) s += 50;
   if (ttsIsMale(v)) s += 20;
-  if (/de[-_]DE/i.test(v.lang)) s += 2;
+  if (ttsHomeLang().test(v.lang)) s += 2;
   return s;
 }
 
@@ -1196,7 +1344,7 @@ function ttsSpeak(text, rate) {
   try {
     const u = new SpeechSynthesisUtterance(text);
     const v = ttsPickVoice();
-    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = "de-DE"; }
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = LANG === "it" ? "it-IT" : "de-DE"; }
     u.rate = rate || 1.15;
     u.pitch = 1; // nie künstlich verstellen – das klingt nach Roboter
     u.volume = 1;
@@ -1219,7 +1367,7 @@ function ttsPrime() {
   try {
     const u = new SpeechSynthesisUtterance(" ");
     u.volume = 0;
-    u.lang = "de-DE";
+    u.lang = LANG === "it" ? "it-IT" : "de-DE";
     speechSynthesis.speak(u);
     ttsPrimed = true;
   } catch (e) {}
@@ -1249,7 +1397,7 @@ function ttsCurrent() {
   }
   if (p === "FINALE_GUESS" && g.finale) {
     const words = g.finale.choices.map(c => ttsWord(c.word)).join(", ");
-    return { key: `guess|${g.code}|${words}`, text: `${words}. Welches Wort verbindet sie?` };
+    return { key: `guess|${g.code}|${words}`, text: tx`${words}. Welches Wort verbindet sie?` };
   }
   if (p === "AV_PLAY" && g.av && g.av.run && g.av.run.status === "RUN") {
     const r = g.av.run;
@@ -1277,9 +1425,9 @@ function ttsRenderButton() {
   const btn = document.getElementById("ttsBtn");
   if (!btn) return;
   const on = TTS_SUPPORTED && ttsOn();
-  setHtml(btn, `${ICON_VOICE}<span class="lbl">${on ? "Vorlesen an" : "Vorlesen aus"}</span>`);
+  setHtml(btn, `${ICON_VOICE}<span class="lbl">${on ? tx("Vorlesen an") : tx("Vorlesen aus")}</span>`);
   btn.classList.toggle("off", !on);
-  btn.setAttribute("aria-label", `Fragen vorlesen (${on ? "an" : "aus"})`);
+  btn.setAttribute("aria-label", tx`Fragen vorlesen (${on ? tx("an") : tx("aus")})`);
 }
 
 function toggleTtsPanel() {
@@ -1298,7 +1446,7 @@ function ttsRenderPanel() {
   if (!TTS_SUPPORTED) {
     toggle.disabled = true;
     select.disabled = true;
-    hint.textContent = "Dieser Browser kann leider nicht vorlesen.";
+    hint.textContent = tx("Dieser Browser kann leider nicht vorlesen.");
     return;
   }
   toggle.checked = ttsOn();
@@ -1306,18 +1454,18 @@ function ttsRenderPanel() {
   const good = all.filter(v => !ttsIsRobot(v));
   const voices = (good.length ? good : all).slice().sort((a, b) => ttsVoiceScore(b) - ttsVoiceScore(a));
   const auto = ttsPickVoice();
-  const options = [`<option value="">Automatisch${auto ? ` (${escapeHtml(auto.name)})` : ""}</option>`]
-    .concat(voices.map(v => `<option value="${escapeHtml(v.name)}">${ttsIsMale(v) ? "♂ " : ""}${escapeHtml(v.name)}${/de[-_]DE/i.test(v.lang) ? "" : ` (${escapeHtml(v.lang)})`}</option>`));
+  const options = [`<option value="">${tx("Automatisch")}${auto ? ` (${escapeHtml(auto.name)})` : ""}</option>`]
+    .concat(voices.map(v => `<option value="${escapeHtml(v.name)}">${ttsIsMale(v) ? "♂ " : ""}${escapeHtml(v.name)}${ttsHomeLang().test(v.lang) ? "" : ` (${escapeHtml(v.lang)})`}</option>`));
   setHtml(select, options.join(""));
   select.value = voices.some(v => v.name === ttsVoiceName) ? ttsVoiceName : "";
   if (!voices.length) {
-    hint.textContent = "Keine deutsche Stimme gefunden – es wird die Standardstimme benutzt.";
+    hint.textContent = tx("Keine deutsche Stimme gefunden – es wird die Standardstimme benutzt.");
   } else if (!voices.some(ttsIsNatural)) {
-    hint.textContent = "Dieses Gerät hat nur einfache Stimmen. Viel natürlicher klingt eine kostenlose „Premium“- oder „Erweitert“-Stimme, z. B. Yannick: "
-      + "Mac: Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme → Stimmen verwalten → Deutsch. "
-      + "iPhone: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch. Danach die Seite neu laden.";
+    hint.textContent = tx("Dieses Gerät hat nur einfache Stimmen. Viel natürlicher klingt eine kostenlose „Premium“- oder „Erweitert“-Stimme, z. B. Yannick: ")
+      + tx("Mac: Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme → Stimmen verwalten → Deutsch. ")
+      + tx("iPhone: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch. Danach die Seite neu laden.");
   } else {
-    hint.textContent = "Es wird nur die Frage vorgelesen. Mit ♂ markierte Stimmen sind männlich.";
+    hint.textContent = tx("Es wird nur die Frage vorgelesen. Mit ♂ markierte Stimmen sind männlich.");
   }
 }
 
@@ -1333,14 +1481,14 @@ function ttsSetEnabled(on) {
 
 function ttsSetVoice(name) {
   ttsVoiceName = name || "";
-  try { localStorage.setItem("erbe_tts_voice2", ttsVoiceName); } catch (e) {}
+  try { localStorage.setItem(TTS_VOICE_KEY(), ttsVoiceName); } catch (e) {}
   ttsTest();
 }
 
 function ttsTest() {
   if (!TTS_SUPPORTED) return;
   ttsPrimed = true;
-  ttsSpeak("Willkommen bei Der Dümmste fliegt! Wie heißt die Hauptstadt von Italien?");
+  ttsSpeak(tx("Willkommen bei Der Dümmste fliegt! Wie heißt die Hauptstadt von Italien?"));
 }
 
 if (TTS_SUPPORTED) {
@@ -1454,6 +1602,7 @@ function qResetGame() {
 // findet sich damit nichts, kommt null zurück und der Aufrufer versucht es ohne.
 function drawUnseen(kind, list, textOf, accept) {
   if (!list.length) return null;
+  if (LANG !== "de") kind += "_" + LANG;   // Italienisch hat sein eigenes Gedächtnis
   const store = seenLoad();
   const seen = new Set(store[kind] || []);
   const used = qGameUsed[kind] || (qGameUsed[kind] = new Set());
@@ -1619,11 +1768,48 @@ const FLAG_AVATARS = (() => {
     return {
       code,
       name,
+      nameDe: name,
+      nameEn: enName,
       flag: flagEmoji(code),
       search: normalizeSearch([name, enName, COUNTRY_ALIASES[code] || ""].join(" "))
     };
   });
 })();
+const FLAG_ORDER_DE = FLAG_AVATARS.slice();
+const FLAG_PICKERS = [];
+
+// Italienische Ländernamen kommen aus dem Browser (Intl.DisplayNames); hier nur Korrekturen
+const COUNTRY_IT_FIX = {
+  "GB-ENG": "Inghilterra", "GB-SCT": "Scozia", "GB-WLS": "Galles", GB: "Regno Unito", US: "Stati Uniti",
+  CZ: "Repubblica Ceca", HK: "Hong Kong", MO: "Macao", PS: "Palestina", VA: "Città del Vaticano",
+  TL: "Timor Est", CI: "Costa d’Avorio", CV: "Capo Verde", MK: "Macedonia del Nord", SZ: "Eswatini",
+  MM: "Birmania", BY: "Bielorussia", TR: "Turchia", AE: "Emirati Arabi Uniti", CD: "RD del Congo", CG: "Congo"
+};
+const COUNTRY_ALIASES_IT = {
+  US: "USA America", GB: "UK Gran Bretagna Inghilterra", CZ: "Cechia Repubblica Ceca", VA: "Vaticano",
+  NL: "Olanda Paesi Bassi", CI: "Costa d'Avorio", TR: "Turkiye", AE: "Emirati Dubai", MM: "Myanmar Birmania",
+  BY: "Belarus Bielorussia", MK: "Macedonia", TL: "Timor Est", SZ: "Swaziland", CV: "Capo Verde",
+  DE: "Germania", CH: "Svizzera", AT: "Austria", ES: "Spagna", FR: "Francia", GR: "Grecia", HR: "Croazia",
+  "GB-ENG": "Gran Bretagna UK", "GB-SCT": "Gran Bretagna UK", "GB-WLS": "Gran Bretagna UK"
+};
+
+function relabelFlags() {
+  let dn = null;
+  if (LANG === "it") { try { dn = new Intl.DisplayNames(["it"], { type: "region" }); } catch (e) {} }
+  FLAG_AVATARS.forEach(f => {
+    if (LANG === "it") {
+      let nm = COUNTRY_IT_FIX[f.code] || "";
+      if (!nm && dn && !f.code.includes("-")) { try { nm = dn.of(f.code) || ""; } catch (e) {} }
+      if (!nm || nm === f.code) nm = f.nameDe;
+      f.name = nm;
+      f.search = normalizeSearch([nm, f.nameDe, f.nameEn, COUNTRY_ALIASES_IT[f.code] || "", COUNTRY_ALIASES[f.code] || ""].join(" "));
+    } else {
+      f.name = f.nameDe;
+      f.search = normalizeSearch([f.nameDe, f.nameEn, COUNTRY_ALIASES[f.code] || ""].join(" "));
+    }
+  });
+  FLAG_PICKERS.forEach(p => p.relabel());
+}
 const FLAG_SET = new Set(FLAG_AVATARS.map(f => f.flag));
 const DEFAULT_FLAG_CODE = "DE";
 const BOT_FLAG_CODES = ["IT", "ES", "FR", "BR", "PT", "AR", "GR", "MX", "JP", "US", "NL", "CH", "AT", "TR", "SE", "PL", "CA", "HR"];
@@ -1753,6 +1939,7 @@ let selectedMode = "EREDITA";
 function createInitialState(code, hostPlayer, spectatorOnly) {
   return {
     code,
+    lang: LANG,
     hostId: MY_ID,
     phase: "LOBBY",
     mode: selectedMode,
@@ -1804,18 +1991,21 @@ function initNetwork() {
   tryConnect();
 }
 
+let netOnline = null;
 function updateNetIndicator(online) {
+  netOnline = online;
   const dot = document.getElementById("netDot");
   const label = document.getElementById("netLabel");
   if (online) {
     dot.className = "dot online";
-    label.textContent = "Verbunden";
-    label.parentElement.title = "Verbunden";
+    label.textContent = tx("Verbunden");
+    label.parentElement.title = tx("Verbunden");
   } else {
     dot.className = "dot offline";
-    label.textContent = "Verbindung weg";
-    label.parentElement.title = "Verbindung weg, wird neu aufgebaut";
+    label.textContent = tx("Verbindung weg");
+    label.parentElement.title = tx("Verbindung weg, wird neu aufgebaut");
   }
+  label.parentElement.__deAttr = {};
 }
 
 function subscribeRoomChannel(code) {
@@ -1858,6 +2048,7 @@ function handleIncomingPacket(topic, packet) {
   if (packet.kind === "STATE" && !isHost) {
     if (!gameState || packet.state.updatedAt >= gameState.updatedAt) {
       gameState = packet.state;
+      if (gameState.lang && gameState.lang !== LANG) { setLang(gameState.lang, false); return; }
       renderAll();
     }
   } else if (packet.kind === "ACTION" && isHost) {
@@ -1878,7 +2069,7 @@ function generateRoomCode() {
 }
 
 function createRoom() {
-  const name = (document.getElementById("hostNameInput").value.trim() || "Showmaster").slice(0, 16);
+  const name = (document.getElementById("hostNameInput").value.trim() || tx("Showmaster")).slice(0, 16);
   const spectatorOnly = document.getElementById("hostSpectatorCheck").checked;
   const code = generateRoomCode();
   currentRoomCode = code;
@@ -1902,10 +2093,10 @@ function createRoom() {
 }
 
 function joinRoom() {
-  const name = (document.getElementById("joinNameInput").value.trim() || "Kandidat").slice(0, 16);
+  const name = (document.getElementById("joinNameInput").value.trim() || tx("Kandidat")).slice(0, 16);
   const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
   if (code.length < 4) {
-    alert("Bitte gib den Raumcode ein.");
+    alert(tx("Bitte gib den Raumcode ein."));
     return;
   }
   currentRoomCode = code;
@@ -1973,7 +2164,7 @@ function startGame() {
   if (!isHost || !gameState) return;
   const minPlayers = modeMinPlayers(gameState.mode);
   if (gameState.players.length < minPlayers) {
-    alert(`Ihr braucht mindestens ${minPlayers} Spieler. Du kannst Bots hinzufügen.`);
+    alert(tx`Ihr braucht mindestens ${minPlayers} Spieler. Du kannst Bots hinzufügen.`);
     return;
   }
   qResetGame();
@@ -2022,7 +2213,7 @@ function processHostAction(action) {
     if (!pl || !pl.id) return;
     // Nur echte Flaggen als Avatar zulassen (Avatar wird als HTML angezeigt)
     if (!FLAG_SET.has(pl.avatar)) pl.avatar = flagByCode(DEFAULT_FLAG_CODE).flag;
-    pl.name = String(pl.name || "Kandidat").slice(0, 16);
+    pl.name = String(pl.name || tx("Kandidat")).slice(0, 16);
     if (gameState.players.length < 10 && !gameState.players.some(p => p.id === pl.id)) {
       gameState.players.push(pl);
       broadcastState();
@@ -2287,12 +2478,20 @@ function handleFinalePairPick(stepIdx, side) {
 function evaluateFinalWord(rawWord) {
   const f = gameState.finale;
   const cleaned = (rawWord || "").trim().toUpperCase();
-  f.submittedWord = cleaned || "(nichts)";
-  // Großschreibung, Umlaute (AE/OE/UE), ß und Artikel spielen keine Rolle
-  const norm = w => String(w || "").toUpperCase()
-    .replace(/Ä/g, "AE").replace(/Ö/g, "OE").replace(/Ü/g, "UE").replace(/ß/g, "SS")
-    .replace(/^\s*(DER|DIE|DAS|DEN|DEM|EIN|EINE)\s+/, "")
-    .replace(/[^A-Z]/g, "");
+  f.submittedWord = cleaned || tx("(nichts)");
+  // Großschreibung, Umlaute/Akzente, ß und Artikel spielen keine Rolle
+  const norm = w => {
+    let x = String(w || "").toUpperCase();
+    if (LANG === "it") {
+      x = x.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/^\s*(IL|LO|LA|I|GLI|LE|UN|UNO|UNA)\s+/, "")
+        .replace(/^\s*(L|UN)['’`´]\s*/, "");
+    } else {
+      x = x.replace(/Ä/g, "AE").replace(/Ö/g, "OE").replace(/Ü/g, "UE").replace(/ß/g, "SS")
+        .replace(/^\s*(DER|DIE|DAS|DEN|DEM|EIN|EINE)\s+/, "");
+    }
+    return x.replace(/[^A-Z]/g, "");
+  };
   const guess = norm(cleaned);
   f.won = guess.length > 0 && [f.set.solution, ...(f.set.aliases || [])].some(a => norm(a) === guess);
   gameState.phase = "FINALE_RESULT";
@@ -2561,12 +2760,12 @@ const AV_FINAL_Q = [
 const GAME_MODES = {
   EREDITA: {
     name: "L'Eredità",
-    desc: "Fragerunden, Duelle gegen die Uhr, Halbfinale und die Ghigliottina.",
+    get desc() { return tx("Fragerunden, Duelle gegen die Uhr, Halbfinale und die Ghigliottina."); },
     min: 4
   },
   AVANTI: {
     name: "Avanti un altro!",
-    desc: "21 falsche Antworten in 90 Sekunden. Jeder spielt allein, bei Gleichstand gibt’s ein Death Match.",
+    get desc() { return tx("21 falsche Antworten in 90 Sekunden. Jeder spielt allein, bei Gleichstand gibt’s ein Death Match."); },
     min: 2
   }
 };
@@ -2576,19 +2775,23 @@ function modeMinPlayers(mode) {
 }
 
 const MODE_RULES = {
-  EREDITA: [
-    "Reihum beantwortet jeder Fragen mit 4 Antworten – jede richtige bringt +2.000 €.",
-    "Wer 2 Fehler hat, fordert jemanden zum Duell: Schachuhr mit 30 Sekunden, der Verlierer fliegt und vererbt sein Geld.",
-    "Die letzten 2 spielen das Halbfinale am Kategorien-Brett – bei Fehlern darf der Gegner abstauben.",
-    "Im Finale (Ghigliottina) wählt der Sieger 5 Hinweiswörter – jeder Fehler halbiert den Jackpot – und muss das Lösungswort finden."
-  ],
-  AVANTI: [
-    "Die Reihenfolge wird ausgelost. Dann spielt jeder einzeln, die anderen schauen zu.",
-    "Jeder hat 90 Sekunden, um 21 Fragen hintereinander falsch zu beantworten – man tippt also immer die falsche von zwei Antworten.",
-    "Jeder bekommt seine eigenen 21 Fragen. Wer aus Versehen die richtige Antwort tippt, fällt zurück auf 0 und fängt wieder bei Frage 1 an – mit genau denselben Fragen.",
-    "Wer 21 schafft, gewinnt. Schaffen es mehrere, kommt das Death Match: Alle bekommen gleichzeitig dieselbe Frage – wer die richtige Antwort tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper, der Letzte gewinnt.",
-    "Schafft es niemand, gewinnt, wer am weitesten gekommen ist – bei Gleichstand ebenfalls per Death Match."
-  ]
+  get EREDITA() {
+    return [
+      tx("Reihum beantwortet jeder Fragen mit 4 Antworten – jede richtige bringt +2.000 €."),
+      tx("Wer 2 Fehler hat, fordert jemanden zum Duell: Schachuhr mit 30 Sekunden, der Verlierer fliegt und vererbt sein Geld."),
+      tx("Die letzten 2 spielen das Halbfinale am Kategorien-Brett – bei Fehlern darf der Gegner abstauben."),
+      tx("Im Finale (Ghigliottina) wählt der Sieger 5 Hinweiswörter – jeder Fehler halbiert den Jackpot – und muss das Lösungswort finden.")
+    ];
+  },
+  get AVANTI() {
+    return [
+      tx("Die Reihenfolge wird ausgelost. Dann spielt jeder einzeln, die anderen schauen zu."),
+      tx("Jeder hat 90 Sekunden, um 21 Fragen hintereinander falsch zu beantworten – man tippt also immer die falsche von zwei Antworten."),
+      tx("Jeder bekommt seine eigenen 21 Fragen. Wer aus Versehen die richtige Antwort tippt, fällt zurück auf 0 und fängt wieder bei Frage 1 an – mit genau denselben Fragen."),
+      tx("Wer 21 schafft, gewinnt. Schaffen es mehrere, kommt das Death Match: Alle bekommen gleichzeitig dieselbe Frage – wer die richtige Antwort tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper, der Letzte gewinnt."),
+      tx("Schafft es niemand, gewinnt, wer am weitesten gekommen ist – bei Gleichstand ebenfalls per Death Match.")
+    ];
+  }
 };
 
 function modeCardsHtml(current, clickable, handler) {
@@ -2621,9 +2824,9 @@ function renderLobbyMode() {
   const mode = GAME_MODES[gameState.mode] ? gameState.mode : "EREDITA";
   const rules = MODE_RULES[mode].map(r => `<li>${escapeHtml(r)}</li>`).join("");
   setHtml(document.getElementById("lobbyModeBox"), `
-    <div class="label" style="margin-bottom:7px;">Spiel${isHost ? "" : " (wählt der Gastgeber)"}</div>
+    <div class="label" style="margin-bottom:7px;">${tx("Spiel")}${isHost ? "" : tx(" (wählt der Gastgeber)")}</div>
     <div class="mode-grid">${modeCardsHtml(mode, isHost, "setRoomMode")}</div>
-    <details class="rules-box"><summary>So funktioniert ${escapeHtml(GAME_MODES[mode].name)}</summary><ul>${rules}</ul></details>`);
+    <details class="rules-box"><summary>${tx`So funktioniert ${escapeHtml(GAME_MODES[mode].name)}`}</summary><ul>${rules}</ul></details>`);
 }
 
 /* ============================================================================
@@ -2634,6 +2837,16 @@ const AV_POOL = [
   // aus fragen.js: [Kategorie, Frage, richtig, falsch]
   ...((typeof window !== "undefined" && window.FRAGEN_AVANTI) || []).map(r => [r[1], r[2], r[3]])
 ];
+const DATA_DE = { e: QUESTIONS_DB.slice(), a: AV_POOL.slice(), g: GHIGLIOTTINA_SETS.slice() };
+function applyDataLang() {
+  const IT = (typeof window !== "undefined" && window.FRAGEN_IT) || null;
+  const fill = (arr, src) => { arr.length = 0; for (const x of src) arr.push(x); };
+  const it = LANG === "it" && IT;
+  // Fehlt für Italienisch eine Liste, bleibt die deutsche stehen (das Spiel läuft immer)
+  fill(QUESTIONS_DB, it && IT.e && IT.e.length >= 30 ? IT.e.map(r => ({ cat: r[0], q: r[1], opts: r.slice(2), ans: 0 })) : DATA_DE.e);
+  fill(AV_POOL, it && IT.a && IT.a.length >= 30 ? IT.a.map(r => [r[1], r[2], r[3]]) : DATA_DE.a);
+  fill(GHIGLIOTTINA_SETS, it && IT.g && IT.g.length >= 4 ? IT.g : DATA_DE.g);
+}
 const AV_TARGET = 21;      // so viele falsche Antworten am Stück
 const AV_TIME = 90;       // Sekunden pro Spieler
 const AV_IDLE = 20;        // ohne Antwort endet der Zug (z. B. Handy weg / Verbindung weg)
@@ -2706,7 +2919,7 @@ function avStartTurn() {
     last: null,
     outcome: ""
   };
-  avFlash(`${avName(id)} ist dran`, `Spieler ${av.turnIdx + 1} von ${av.order.length}. 21 falsche Antworten in ${AV_TIME} Sekunden.`, "info");
+  avFlash(tx`${avName(id)} ist dran`, tx`Spieler ${av.turnIdx + 1} von ${av.order.length}. 21 falsche Antworten in ${AV_TIME} Sekunden.`, "info");
   broadcastState();
 }
 
@@ -2748,10 +2961,10 @@ function avEndTurn(done, reason) {
   run.outcome = done ? "WIN" : reason;
   if (done) {
     emitSfx("fanfare");
-    avFlash("21 geschafft!", `${avName(run.playerId)} schafft alle 21 in ${fmtSecs(run.elapsed)}!`, "good");
+    avFlash(tx("21 geschafft!"), tx`${avName(run.playerId)} schafft alle 21 in ${fmtSecs(run.elapsed)}!`, "good");
   } else {
     emitSfx("halve");
-    avFlash(reason === "IDLE" ? "Keine Antwort mehr" : "Zeit um!", `${avName(run.playerId)} kommt auf ${run.best} von 21.`, "alarm");
+    avFlash(reason === "IDLE" ? tx("Keine Antwort mehr") : tx("Zeit um!"), tx`${avName(run.playerId)} kommt auf ${run.best} von 21.`, "alarm");
   }
   av.wait = { left: 3.5, then: "NEXT_TURN" };
   broadcastState();
@@ -2784,8 +2997,8 @@ function avStartDeathMatch(ids, why) {
   av.run = null;
   av.dm = { ids: ids.slice(), alive: ids.slice(), outRound: {}, why, round: 0, q: null, token: 0, answers: {}, timerLeft: 0, timerMax: 0, reveal: false, roundOut: [], allFailed: false, botPlan: {} };
   emitSfx("alarm");
-  avFlash("Death Match!",
-    `${ids.map(avName).join(", ")}: ${why === "21" ? "alle haben 21 geschafft" : "Gleichstand"}. Wer danebenliegt, fliegt.`, "alarm");
+  avFlash(tx("Death Match!"),
+    tx`${ids.map(avName).join(", ")}: ${why === "21" ? tx("alle haben 21 geschafft") : tx("Gleichstand")}. Wer danebenliegt, fliegt.`, "alarm");
   av.wait = { left: 4, then: "DM_ROUND" };
   broadcastState();
 }
@@ -2826,13 +3039,13 @@ function avDmReveal() {
   if (failed.length === dm.alive.length) {
     dm.allFailed = true;
     emitSfx("wrong");
-    avFlash("Alle daneben", "Keiner fliegt. Nächste Frage!", "info");
+    avFlash(tx("Alle daneben"), tx("Keiner fliegt. Nächste Frage!"), "info");
   } else if (failed.length) {
     dm.roundOut = failed;
     failed.forEach(id => { dm.outRound[id] = dm.round; });
     dm.alive = dm.alive.filter(id => !failed.includes(id));
     emitSfx("halve");
-    avFlash("Avanti un altro!", `${failed.map(avName).join(", ")} ${failed.length > 1 ? "fliegen" : "fliegt"} raus!`, "");
+    avFlash("Avanti un altro!", (failed.length > 1 ? tx`${failed.map(avName).join(", ")} fliegen raus!` : tx`${failed.map(avName).join(", ")} fliegt raus!`), "");
   } else {
     emitSfx("correct");
   }
@@ -2853,7 +3066,7 @@ function avFinish(winnerId, how) {
   const rest = av.order.filter(id => id !== winnerId && !inDm.includes(id)).sort(avCompare);
   av.ranking = [winnerId, ...inDm, ...rest];
   emitSfx("fanfare");
-  avFlash(`${avName(winnerId)} gewinnt!`, "Wir haben einen Sieger.", "good");
+  avFlash(tx`${avName(winnerId)} gewinnt!`, tx("Wir haben einen Sieger."), "good");
   broadcastState();
 }
 
@@ -3007,19 +3220,19 @@ function avStatText(id) {
   const dm = av.dm;
   if (gameState.phase === "AV_END") {
     const pos = av.ranking ? av.ranking.indexOf(id) + 1 : 0;
-    return pos === 1 ? "Sieger" : `Platz ${pos}`;
+    return pos === 1 ? tx("Sieger") : tx`Platz ${pos}`;
   }
   if (gameState.phase === "AV_DM" && dm && dm.ids.includes(id)) {
-    if (!dm.alive.includes(id)) return `raus in Runde ${dm.outRound[id]}`;
-    if (dm.q && !dm.reveal && dm.answers[id] !== undefined) return "hat getippt";
-    return "im Death Match";
+    if (!dm.alive.includes(id)) return tx`raus in Runde ${dm.outRound[id]}`;
+    if (dm.q && !dm.reveal && dm.answers[id] !== undefined) return tx("hat getippt");
+    return tx("im Death Match");
   }
   if (r.status === "PLAY") {
     const run = av.run;
-    return run && run.status === "RUN" ? `spielt, ${run.count} von 21` : "ist dran";
+    return run && run.status === "RUN" ? tx`spielt, ${run.count} von 21` : tx("ist dran");
   }
-  if (r.status === "WAIT") return `als ${av.order.indexOf(id) + 1}. dran`;
-  return r.done ? `21 in ${fmtSecs(r.time)}` : `${r.best} von 21`;
+  if (r.status === "WAIT") return tx`als ${av.order.indexOf(id) + 1}. dran`;
+  return r.done ? tx`21 in ${fmtSecs(r.time)}` : tx`${r.best} von 21`;
 }
 
 function avScoreboardHtml() {
@@ -3052,14 +3265,14 @@ function renderAvanti() {
   // Kopfzeile
   if (phase === "AV_PLAY" && run) {
     const p = avPlayer(run.playerId);
-    document.getElementById("avTitle").textContent = `${p ? `${p.avatar} ${p.name}` : "-"}${run.playerId === MY_ID ? " (Du)" : ""}`;
-    document.getElementById("avPill").textContent = `Spieler ${av.turnIdx + 1} von ${av.order.length}`;
+    document.getElementById("avTitle").textContent = `${p ? `${p.avatar} ${p.name}` : "-"}${run.playerId === MY_ID ? tx(" (Du)") : ""}`;
+    document.getElementById("avPill").textContent = tx`Spieler ${av.turnIdx + 1} von ${av.order.length}`;
   } else if (phase === "AV_DM") {
-    document.getElementById("avTitle").textContent = "Death Match";
-    document.getElementById("avPill").textContent = dm && dm.round ? `Runde ${dm.round}` : "Gleich geht's los";
+    document.getElementById("avTitle").textContent = tx("Death Match");
+    document.getElementById("avPill").textContent = dm && dm.round ? tx`Runde ${dm.round}` : tx("Gleich geht's los");
   } else {
-    document.getElementById("avTitle").textContent = "Ergebnis";
-    document.getElementById("avPill").textContent = `${av.order.length} Spieler`;
+    document.getElementById("avTitle").textContent = tx("Ergebnis");
+    document.getElementById("avPill").textContent = tx`${av.order.length} Spieler`;
   }
 
   // Spielerleiste
@@ -3074,7 +3287,7 @@ function renderAvanti() {
     else if (r.done) cls = "done";
     return `<div class="av-chip ${cls}">
       <span class="av-chip-flag">${p.avatar}</span>
-      <span class="av-chip-name">${escapeHtml(p.name)}${id === MY_ID ? " (Du)" : ""}</span>
+      <span class="av-chip-name">${escapeHtml(p.name)}${id === MY_ID ? tx(" (Du)") : ""}</span>
       <span class="av-chip-stat">${escapeHtml(avStatText(id))}</span>
     </div>`;
   }).join(""));
@@ -3093,32 +3306,31 @@ function renderAvanti() {
 
     if (run.status === "INTRO") {
       clock.textContent = `${Math.max(1, Math.ceil(run.introLeft))}`;
-      label.textContent = isMe ? "Mach dich bereit …" : `Gleich spielt ${avName(run.playerId)} …`;
-      html = `<div class="av-card-title">${isMe ? "Du bist dran!" : `${name} ist dran`}</div>
+      label.textContent = isMe ? tx("Mach dich bereit …") : tx`Gleich spielt ${avName(run.playerId)} …`;
+      html = `<div class="av-card-title">${isMe ? tx("Du bist dran!") : tx`${name} ist dran`}</div>
         <div class="av-card-desc wide">
-          Immer die <strong>falsche</strong> Antwort tippen. Wer aus Versehen die richtige erwischt, fällt auf 0 zurück und fängt mit denselben Fragen von vorn an.
-          21 am Stück in ${AV_TIME} Sekunden – dann ist es geschafft.
+          ${tx`Immer die <strong>falsche</strong> Antwort tippen. Wer aus Versehen die richtige erwischt, fällt auf 0 zurück und fängt mit denselben Fragen von vorn an. 21 am Stück in ${AV_TIME} Sekunden – dann ist es geschafft.`}
         </div>`;
     } else if (run.status === "RUN") {
       clock.textContent = `${Math.ceil(AV_TIME - run.elapsed)}`;
-      label.textContent = "Sekunden";
+      label.textContent = tx("Sekunden");
       const enabled = isMe && !avLocked("AV_ANSWER", run.token);
-      html = `<div class="av-instruction">Frage ${run.count + 1} von 21 <span>Tippe die falsche Antwort</span></div>
+      html = `<div class="av-instruction">${tx`Frage ${run.count + 1} von 21`} <span>${tx("Tippe die falsche Antwort")}</span></div>
         <div class="question-text">${escapeHtml(run.q.q)}</div>
         <div class="answers-grid">${avAnswerButtons(run.q, enabled, "AV_ANSWER", run.token, false)}</div>`;
-      if (run.last && run.last.ok) status = `<div class="av-feedback-good">Schön falsch! Weiter so.</div>`;
-      else if (run.last && !run.last.ok) status = `<div class="av-feedback-bad">„${escapeHtml(run.last.answer)}“ war richtig. Zurück auf 0, dieselben Fragen von vorn.${run.last.lost ? ` (Vorher: ${run.last.lost})` : ""}</div>`;
-      status += `<div class="av-meta">Bestwert ${run.best} von 21, ${run.restarts === 1 ? "1 Neustart" : `${run.restarts} Neustarts`}</div>`;
+      if (run.last && run.last.ok) status = `<div class="av-feedback-good">${tx("Schön falsch! Weiter so.")}</div>`;
+      else if (run.last && !run.last.ok) status = `<div class="av-feedback-bad">${tx`„${escapeHtml(run.last.answer)}“ war richtig. Zurück auf 0, dieselben Fragen von vorn.`}${run.last.lost ? tx` (Vorher: ${run.last.lost})` : ""}</div>`;
+      status += `<div class="av-meta">${tx`Bestwert ${run.best} von 21, ${run.restarts === 1 ? tx("1 Neustart") : tx`${run.restarts} Neustarts`}`}</div>`;
     } else {
       const won = run.outcome === "WIN";
       clockWrap.style.display = "none";
       html = `<div class="av-card ${won ? "good" : "bad"}">
-        <div class="av-card-title">${won ? `${name} schafft alle 21!` : `${name} kommt auf ${run.best} von 21`}</div>
-        <div class="av-card-desc">${won ? `Zeit: <strong>${fmtSecs(run.elapsed)}</strong>, ${run.restarts === 1 ? "1 Neustart" : `${run.restarts} Neustarts`}` : (run.outcome === "IDLE" ? "Keine Antwort mehr, der Zug ist vorbei." : `Die ${AV_TIME} Sekunden sind um.`)}</div>
+        <div class="av-card-title">${won ? tx`${name} schafft alle 21!` : tx`${name} kommt auf ${run.best} von 21`}</div>
+        <div class="av-card-desc">${won ? tx`Zeit: <strong>${fmtSecs(run.elapsed)}</strong>, ${run.restarts === 1 ? tx("1 Neustart") : tx`${run.restarts} Neustarts`}` : (run.outcome === "IDLE" ? tx("Keine Antwort mehr, der Zug ist vorbei.") : tx`Die ${AV_TIME} Sekunden sind um.`)}</div>
       </div>`;
       status = av.turnIdx + 1 < av.order.length
-        ? `<div class="av-meta">Gleich ist ${escapeHtml(avName(av.order[av.turnIdx + 1]))} dran …</div>`
-        : `<div class="av-meta">Alle haben gespielt. Gleich kommt die Auswertung …</div>`;
+        ? `<div class="av-meta">${tx`Gleich ist ${escapeHtml(avName(av.order[av.turnIdx + 1]))} dran …`}</div>`
+        : `<div class="av-meta">${tx("Alle haben gespielt. Gleich kommt die Auswertung …")}</div>`;
     }
   } else if (phase === "AV_DM" && dm) {
     ladder.style.display = "none";
@@ -3126,29 +3338,28 @@ function renderAvanti() {
     if (!dm.q) {
       clockWrap.style.display = "none";
       html = `<div class="av-card bad">
-        <div class="av-card-title">Death Match</div>
+        <div class="av-card-title">${tx("Death Match")}</div>
         <div class="av-card-desc"><strong>${dm.ids.map(id => escapeHtml(avName(id))).join(", ")}</strong><br>
-          Alle bekommen gleichzeitig dieselbe Frage und tippen die <strong>falsche</strong> Antwort.
-          Wer die richtige tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper, der Letzte gewinnt.</div>
+          ${tx("Alle bekommen gleichzeitig dieselbe Frage und tippen die <strong>falsche</strong> Antwort. Wer die richtige tippt oder zu langsam ist, fliegt. Die Zeit wird jede Runde knapper, der Letzte gewinnt.")}</div>
       </div>`;
     } else {
       clockWrap.style.display = "";
       clock.textContent = dm.reveal ? "0" : `${Math.ceil(dm.timerLeft)}`;
-      label.textContent = "Sekunden";
+      label.textContent = tx("Sekunden");
       const answered = dm.answers[MY_ID] !== undefined || avLocked("AV_DM_ANSWER", dm.token);
       const enabled = inIt && !dm.reveal && !answered;
-      html = `<div class="av-instruction"><span>Tippe die falsche Antwort</span></div>
+      html = `<div class="av-instruction"><span>${tx("Tippe die falsche Antwort")}</span></div>
         <div class="question-text">${escapeHtml(dm.q.q)}</div>
         <div class="answers-grid">${avAnswerButtons(dm.q, enabled, "AV_DM_ANSWER", dm.token, dm.reveal)}</div>`;
       if (dm.reveal) {
-        if (dm.allFailed) status = `<div class="av-feedback-good">Alle lagen daneben. Keiner fliegt, nächste Frage.</div>`;
-        else if (dm.roundOut.length) status = `<div class="av-feedback-bad">Raus: ${dm.roundOut.map(id => escapeHtml(avName(id))).join(", ")}</div>`;
-        else status = `<div class="av-feedback-good">Alle haben’s geschafft, weiter geht’s.</div>`;
-        if (dm.alive.length === 1) status += `<div class="mt-2"><strong>${escapeHtml(avName(dm.alive[0]))} bleibt als Letzte(r) übrig.</strong></div>`;
+        if (dm.allFailed) status = `<div class="av-feedback-good">${tx("Alle lagen daneben. Keiner fliegt, nächste Frage.")}</div>`;
+        else if (dm.roundOut.length) status = `<div class="av-feedback-bad">${tx`Raus: ${dm.roundOut.map(id => escapeHtml(avName(id))).join(", ")}`}</div>`;
+        else status = `<div class="av-feedback-good">${tx("Alle haben’s geschafft, weiter geht’s.")}</div>`;
+        if (dm.alive.length === 1) status += `<div class="mt-2"><strong>${tx`${escapeHtml(avName(dm.alive[0]))} bleibt als Letzte(r) übrig.`}</strong></div>`;
       } else if (inIt && answered) {
-        status = `<div class="av-meta">Antwort gespeichert. Warte auf die anderen …</div>`;
+        status = `<div class="av-meta">${tx("Antwort gespeichert. Warte auf die anderen …")}</div>`;
       } else if (!inIt) {
-        status = `<div class="av-meta">Du schaust zu.</div>`;
+        status = `<div class="av-meta">${tx("Du schaust zu.")}</div>`;
       }
     }
   } else if (phase === "AV_END") {
@@ -3157,24 +3368,24 @@ function renderAvanti() {
     const w = avPlayer(av.winnerId);
     const r = av.results[av.winnerId];
     let how = "";
-    if (av.how === "SOLO21") how = `Als Einzige(r) alle 21 geschafft, in ${fmtSecs(r.time)}.`;
-    else if (av.how === "BEST") how = `Niemand hat 21 geschafft. ${escapeHtml(w ? w.name : "")} kam mit ${r.best} von 21 am weitesten.`;
-    else if (av.how === "DM") how = `Death Match gewonnen, nach ${av.dm.round === 1 ? "einer Runde" : `${av.dm.round} Runden`}.`;
-    else how = "Nach 30 Death-Match-Runden entscheidet die schnellste Zeit.";
+    if (av.how === "SOLO21") how = tx`Als Einzige(r) alle 21 geschafft, in ${fmtSecs(r.time)}.`;
+    else if (av.how === "BEST") how = tx`Niemand hat 21 geschafft. ${escapeHtml(w ? w.name : "")} kam mit ${r.best} von 21 am weitesten.`;
+    else if (av.how === "DM") how = av.dm.round === 1 ? tx("Death Match gewonnen, nach einer Runde.") : tx`Death Match gewonnen, nach ${av.dm.round} Runden.`;
+    else how = tx("Nach 30 Death-Match-Runden entscheidet die schnellste Zeit.");
     const rows = (av.ranking || []).map((id, i) => {
       const p = avPlayer(id);
       const rr = av.results[id];
-      let note = rr.done ? `21 in ${fmtSecs(rr.time)}` : `${rr.best} von 21`;
-      if (av.dm && av.dm.outRound[id]) note += `, im Death Match raus in Runde ${av.dm.outRound[id]}`;
+      let note = rr.done ? tx`21 in ${fmtSecs(rr.time)}` : tx`${rr.best} von 21`;
+      if (av.dm && av.dm.outRound[id]) note += tx`, im Death Match raus in Runde ${av.dm.outRound[id]}`;
       return `<tr class="${i === 0 ? "win" : ""}"><td>${i + 1}</td>
-        <td>${p ? p.avatar : ""} ${escapeHtml(p ? p.name : "?")}${id === MY_ID ? " (Du)" : ""}</td><td>${note}</td></tr>`;
+        <td>${p ? p.avatar : ""} ${escapeHtml(p ? p.name : "?")}${id === MY_ID ? tx(" (Du)") : ""}</td><td>${note}</td></tr>`;
     }).join("");
-    html = `<div class="av-win">${w ? `${w.avatar} ${escapeHtml(w.name)}` : "?"} gewinnt!</div>
+    html = `<div class="av-win">${w ? `${w.avatar} ${escapeHtml(w.name)}` : "?"}${tx(" gewinnt!")}</div>
       <div class="mt-2 text-muted">${how}</div>
       <table class="av-rank">${rows}</table>` +
       (isHost
-        ? `<button class="btn btn-gold mt-3" onclick="resetToLobby()">Neue Runde</button>`
-        : `<div class="mt-3 text-muted">Der Gastgeber kann eine neue Runde starten.</div>`);
+        ? `<button class="btn btn-gold mt-3" onclick="resetToLobby()">${tx("Neue Runde")}</button>`
+        : `<div class="mt-3 text-muted">${tx("Der Gastgeber kann eine neue Runde starten.")}</div>`);
   }
 
   setHtml(document.getElementById("avContent"), html);
@@ -3290,7 +3501,7 @@ function switchView(viewId) {
 
 function renderShareLink(code) {
   const base = window.location.href.split("?")[0].split("#")[0];
-  const fullUrl = `${base}?room=${code}`;
+  const fullUrl = `${base}?room=${code}&l=${LANG}`;
   const box = document.getElementById("shareUrlBox");
   const qr = document.getElementById("qrContainer");
   if (box.value === fullUrl && qr.__html) return; // QR nur bei neuem Link neu erzeugen
@@ -3300,6 +3511,7 @@ function renderShareLink(code) {
 
 function renderAll() {
   if (!gameState) return;
+  renderLangSwitch();
   playPendingSfx();
   avProcessFlash();
   ttsUpdate();
@@ -3324,20 +3536,20 @@ function renderLobby() {
   const minPlayers = modeMinPlayers(gameState.mode);
   const modeName = (GAME_MODES[gameState.mode] || GAME_MODES.EREDITA).name;
   document.getElementById("lobbyHint").textContent = isHost
-    ? `${modeName} braucht mindestens ${minPlayers} Spieler. Freie Plätze kannst du mit Bots füllen.`
-    : `${modeName} braucht mindestens ${minPlayers} Spieler.`;
+    ? tx`${modeName} braucht mindestens ${minPlayers} Spieler. Freie Plätze kannst du mit Bots füllen.`
+    : tx`${modeName} braucht mindestens ${minPlayers} Spieler.`;
   setHtml(list, count ? gameState.players.map(p => `
     <div class="player-card">
       <div class="player-who">
         <span class="player-flag">${p.avatar}</span>
         <div style="min-width:0;">
-          <div class="player-name">${escapeHtml(p.name)}${p.id === MY_ID ? ` <span class="you">(Du)</span>` : ""}</div>
-          ${p.isBot ? `<div class="player-sub">Bot</div>` : (p.id === gameState.hostId ? `<div class="player-sub">Gastgeber</div>` : "")}
+          <div class="player-name">${escapeHtml(p.name)}${p.id === MY_ID ? ` <span class="you">${tx("(Du)")}</span>` : ""}</div>
+          ${p.isBot ? `<div class="player-sub">${tx("Bot")}</div>` : (p.id === gameState.hostId ? `<div class="player-sub">${tx("Gastgeber")}</div>` : "")}
         </div>
       </div>
-      ${isHost && p.id !== MY_ID ? `<button class="icon-x" onclick="removePlayer('${p.id}')" aria-label="${escapeHtml(p.name)} entfernen">×</button>` : ""}
+      ${isHost && p.id !== MY_ID ? `<button class="icon-x" onclick="removePlayer('${p.id}')" aria-label="${escapeHtml(p.name)} ${tx("entfernen")}">×</button>` : ""}
     </div>
-  `).join("") : `<p class="text-muted">Noch niemand da. Zeig den Raumcode oder den QR-Code.</p>`);
+  `).join("") : `<p class="text-muted">${tx("Noch niemand da. Zeig den Raumcode oder den QR-Code.")}</p>`);
 
   document.getElementById("hostLobbyControls").classList.toggle("hidden", !isHost);
   document.getElementById("guestLobbyWait").classList.toggle("hidden", isHost);
@@ -3345,8 +3557,8 @@ function renderLobby() {
   const missing = minPlayers - count;
   startBtn.disabled = missing > 0;
   startBtn.textContent = missing > 0
-    ? `Noch ${missing} Spieler ${missing === 1 ? "fehlt" : "fehlen"}`
-    : `Spiel starten (${count} Spieler)`;
+    ? (missing === 1 ? tx("Noch 1 Spieler fehlt") : tx`Noch ${missing} Spieler fehlen`)
+    : tx`Spiel starten (${count} Spieler)`;
 }
 
 function renderScoreboardStrip() {
@@ -3361,9 +3573,9 @@ function renderScoreboardStrip() {
                    (gameState.phase.startsWith("FINALE") && gameState.finale && gameState.finale.finalistId === p.id);
     return `
       <div class="mini-player ${isTurn ? "turn" : ""} ${!p.alive ? "out" : ""}">
-        <div class="mini-name"><span>${p.avatar} ${escapeHtml(p.name)}</span>${!p.alive ? `<span class="mini-out">raus</span>` : ""}</div>
+        <div class="mini-name"><span>${p.avatar} ${escapeHtml(p.name)}</span>${!p.alive ? `<span class="mini-out">${tx("raus")}</span>` : ""}</div>
         <div class="mini-score">${p.score.toLocaleString("de-DE")} €</div>
-        <div class="strikes" title="Fehler: ${p.strikes}">
+        <div class="strikes" title="${tx`Fehler: ${p.strikes}`}">
           <span class="strike-dot ${p.strikes >= 1 ? "hit" : ""}"></span>
           <span class="strike-dot ${p.strikes >= 2 ? "hit" : ""}"></span>
         </div>
@@ -3399,7 +3611,7 @@ function renderRound1() {
 
   const isMyTurn = gameState.turnPlayerId === MY_ID && q.revealed === null;
   document.getElementById("r1SpectatorHint").classList.toggle("hidden", isMyTurn);
-  document.getElementById("r1TurnNotice").textContent = activeP ? activeP.name : "Ein Kandidat";
+  document.getElementById("r1TurnNotice").textContent = activeP ? activeP.name : tx("Ein Kandidat");
 
   const letters = ["A", "B", "C", "D"];
   setHtml(document.getElementById("r1AnswersGrid"), q.opts.map((opt, idx) => {
@@ -3435,7 +3647,7 @@ function renderDuelPick() {
         <div><div class="player-name">${escapeHtml(t.name)}</div><div class="player-money">${t.score.toLocaleString("de-DE")} €</div></div>
       </div>
       <button class="btn btn-red btn-sm" ${!canPick ? "disabled" : ""} onclick="sendAction({type:'DUEL_PICK', playerId:MY_ID, targetId:'${t.id}'})">
-        Herausfordern
+        ${tx("Herausfordern")}
       </button>
     </div>
   `).join(""));
@@ -3476,7 +3688,7 @@ function renderSemifinal() {
   const p2 = gameState.players.find(x => x.id === s.p2Id);
   const ansP = gameState.players.find(x => x.id === s.answeringId);
 
-  document.getElementById("semiDuelTitle").textContent = `${p1.avatar} ${p1.name} gegen ${p2.avatar} ${p2.name}`;
+  document.getElementById("semiDuelTitle").textContent = tx`${p1.avatar} ${p1.name} gegen ${p2.avatar} ${p2.name}`;
   document.getElementById("semiTurnName").textContent = ansP ? `${ansP.avatar} ${ansP.name}` : "-";
 
   const boardWrap = document.getElementById("semiBoardWrap");
@@ -3499,7 +3711,7 @@ function renderSemifinal() {
     boardWrap.classList.add("hidden");
     qWrap.classList.remove("hidden");
     const cat = s.cats[s.activeCatIdx];
-    setHtml(document.getElementById("semiQBanner"), `<span>${escapeHtml(cat.title)}${s.stealAttempted ? ": jetzt darf der Gegner" : ""}</span><span>${cat.value.toLocaleString("de-DE")} €</span>`);
+    setHtml(document.getElementById("semiQBanner"), `<span>${escapeHtml(cat.title)}${s.stealAttempted ? tx(": jetzt darf der Gegner") : ""}</span><span>${cat.value.toLocaleString("de-DE")} €</span>`);
     document.getElementById("semiQuestionText").textContent = cat.q;
     const canAns = s.answeringId === MY_ID && s.revealed === null;
     const letters = ["A", "B", "C", "D"];
@@ -3545,7 +3757,7 @@ function renderFinale() {
       return `
         <div class="word-pair-row ${idx === f.step ? "current" : ""}">
           <button class="word-choice" ${!active ? "disabled" : ""} onclick="onPairClick(${idx}, 0)">${escapeHtml(pair.left)}</button>
-          <span class="word-or">oder</span>
+          <span class="word-or">${tx("oder")}</span>
           <button class="word-choice" ${!active ? "disabled" : ""} onclick="onPairClick(${idx}, 1)">${escapeHtml(pair.right)}</button>
         </div>
       `;
@@ -3564,15 +3776,15 @@ function renderFinale() {
   if (gameState.phase === "FINALE_RESULT") {
     const head = document.getElementById("finaleResultHeadline");
     if (f.won) {
-      head.textContent = `${finP.name} gewinnt ${f.jackpot.toLocaleString("de-DE")} €!`;
+      head.textContent = tx`${finP.name} gewinnt ${f.jackpot.toLocaleString("de-DE")} €!`;
     } else {
-      head.textContent = `Knapp daneben! Abgegeben war „${f.submittedWord}“.`;
+      head.textContent = tx`Knapp daneben! Abgegeben war „${f.submittedWord}“.`;
     }
     document.getElementById("finaleSolutionReveal").textContent = f.set.solution;
 
     const specs = Object.values(f.spectatorGuesses || {});
     setHtml(document.getElementById("spectatorGuessesReveal"), specs.length
-      ? `<p class="text-muted">Tipps der Zuschauer</p><div class="guesses">` + specs.map(s => `<div class="pill">${escapeHtml(s.name)}: <strong>${escapeHtml(s.word)}</strong></div>`).join("") + `</div>`
+      ? `<p class="text-muted">${tx("Tipps der Zuschauer")}</p><div class="guesses">` + specs.map(s => `<div class="pill">${escapeHtml(s.name)}: <strong>${escapeHtml(s.word)}</strong></div>`).join("") + `</div>`
       : "");
     document.getElementById("restartShowBtn").classList.toggle("hidden", !isHost);
   }
@@ -3590,7 +3802,7 @@ function submitFinalWord() {
 function submitSpectatorGuess() {
   const val = document.getElementById("spectatorWordInput").value;
   const me = gameState.players.find(p => p.id === MY_ID);
-  sendAction({ type: "SPECTATOR_GUESS", playerId: MY_ID, name: me ? me.name : "Zuschauer", word: val });
+  sendAction({ type: "SPECTATOR_GUESS", playerId: MY_ID, name: me ? me.name : tx("Zuschauer"), word: val });
   document.getElementById("spectatorSavedNote").classList.remove("hidden");
 }
 
@@ -3629,7 +3841,7 @@ async function copyShareLink() {
   // Auf dem Handy: natives Teilen-Menü (WhatsApp, SMS, ...), sonst kopieren.
   if (navigator.share && navigator.maxTouchPoints > 0) {
     try {
-      await navigator.share({ title: "Der Dümmste fliegt", text: `Spiel mit! Raumcode: ${currentRoomCode}`, url });
+      await navigator.share({ title: tx("Der Dümmste fliegt"), text: tx`Spiel mit! Raumcode: ${currentRoomCode}`, url });
       return;
     } catch (e) {
       if (e && e.name === "AbortError") return;
@@ -3644,8 +3856,8 @@ async function copyShareLink() {
     try { copied = document.execCommand("copy"); } catch (e2) {}
   }
   alert(copied
-    ? "Einladungslink kopiert! Schick ihn deinen Mitspielern per WhatsApp, SMS o. Ä."
-    : "Bitte den Link im Feld markieren und manuell kopieren.");
+    ? tx("Einladungslink kopiert! Schick ihn deinen Mitspielern per WhatsApp, SMS o. Ä.")
+    : tx("Bitte den Link im Feld markieren und manuell kopieren."));
 }
 
 // Ersetzt HTML nur, wenn es sich geändert hat. Verhindert, dass Buttons bei
@@ -3706,24 +3918,34 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
   const label = document.getElementById(labelId);
   const empty = document.createElement("div");
   empty.className = "flag-empty hidden";
-  empty.textContent = "Kein Land gefunden.";
+  empty.textContent = tx("Kein Land gefunden.");
+  let current = null;
 
   const items = FLAG_AVATARS.map(f => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "avatar-btn";
-    b.title = f.name;
-    b.setAttribute("aria-label", f.name);
-    b.innerHTML = `<span class="flag">${f.flag}</span><span class="cname">${escapeHtml(f.name)}</span>`;
     b.onclick = () => select(f);
     grid.appendChild(b);
     return { f, b };
   });
+  const byFlag = new Map(items.map(it => [it.f, it]));
   grid.appendChild(empty);
 
+  function paintItem(it) {
+    it.b.title = it.f.name;
+    it.b.setAttribute("aria-label", it.f.name);
+    it.b.innerHTML = `<span class="flag">${it.f.flag}</span><span class="cname">${escapeHtml(it.f.name)}</span>`;
+  }
+  function paintLabel() {
+    if (current) label.innerHTML = `<span class="flag-big">${current.flag}</span>${escapeHtml(current.name)}`;
+  }
+  items.forEach(paintItem);
+
   function select(f) {
+    current = f;
     items.forEach(it => it.b.classList.toggle("selected", it.f === f));
-    label.innerHTML = `<span class="flag-big">${f.flag}</span>${escapeHtml(f.name)}`;
+    paintLabel();
     try { localStorage.setItem("erbe_flag", f.code); } catch (e) {}
     onSelect(f.flag);
   }
@@ -3746,6 +3968,26 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
     grid.scrollTop = 0;
   }
 
+  function scrollToSelected() {
+    const sel = current && byFlag.get(current);
+    if (sel) grid.scrollTop = Math.max(0, sel.b.offsetTop - grid.clientHeight / 2 + sel.b.offsetHeight / 2);
+  }
+
+  // Sprache gewechselt: Namen neu schreiben und nach der neuen Sprache sortieren
+  FLAG_PICKERS.push({
+    relabel() {
+      empty.textContent = tx("Kein Land gefunden.");
+      items.forEach(paintItem);
+      const order = LANG === "it"
+        ? items.slice().sort((x, y) => x.f.name.localeCompare(y.f.name, "it"))
+        : FLAG_ORDER_DE.map(f => byFlag.get(f));
+      items.splice(0, items.length, ...order);
+      paintLabel();
+      filter();
+      scrollToSelected();
+    }
+  });
+
   search.addEventListener("input", filter);
   search.addEventListener("keydown", e => {
     if (e.key === "Enter") {
@@ -3755,27 +3997,31 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
     }
   });
 
-  const initial = flagByCode(initialCode);
-  select(initial);
-  requestAnimationFrame(() => {
-    const sel = items.find(it => it.f === initial);
-    if (sel) grid.scrollTop = Math.max(0, sel.b.offsetTop - grid.clientHeight / 2 + sel.b.offsetHeight / 2);
-  });
+  select(flagByCode(initialCode));
+  requestAnimationFrame(scrollToSelected);
+}
+
+let inviteRoom = "";
+function renderInvite() {
+  if (!inviteRoom) return;
+  const inviteTitle = document.getElementById("joinPanelTitle");
+  inviteTitle.textContent = tx`Einladung in Raum ${inviteRoom}`;
+  inviteTitle.classList.remove("hidden");
+  document.getElementById("joinPanelHint").textContent =
+    tx("Der Raumcode ist schon eingetragen. Gib deinen Namen ein, wähl eine Flagge und tippe auf „Beitreten“.");
 }
 
 (function init() {
   polyfillFlagEmojis();
-  let savedFlag = DEFAULT_FLAG_CODE;
-  try { savedFlag = localStorage.getItem("erbe_flag") || DEFAULT_FLAG_CODE; } catch (e) {}
+  const startLang = detectLang();
+  let savedFlag = startLang === "it" ? "IT" : DEFAULT_FLAG_CODE;
+  try { savedFlag = localStorage.getItem("erbe_flag") || savedFlag; } catch (e) {}
   buildFlagPicker("hostAvatarGrid", "hostFlagSearch", "hostFlagSelected", savedFlag, flag => { selectedHostAvatar = flag; });
   buildFlagPicker("joinAvatarGrid", "joinFlagSearch", "joinFlagSelected", savedFlag, flag => { selectedJoinAvatar = flag; });
   try {
     const savedMode = localStorage.getItem("erbe_mode");
     if (GAME_MODES[savedMode]) selectedMode = savedMode;
   } catch (e) {}
-  renderHomeModes();
-  renderSoundBtn();
-  ttsRenderButton();
 
   const params = new URLSearchParams(window.location.search);
   const roomParam = (params.get("room") || "").trim().toUpperCase();
@@ -3784,16 +4030,17 @@ function buildFlagPicker(gridId, searchId, labelId, initialCode, onSelect) {
     // damit niemand versehentlich einen eigenen neuen Raum eröffnet.
     document.getElementById("joinCodeInput").value = roomParam;
     showHomeTab("join");
-    const inviteTitle = document.getElementById("joinPanelTitle");
-    inviteTitle.textContent = `Einladung in Raum ${roomParam}`;
-    inviteTitle.classList.remove("hidden");
-    document.getElementById("joinPanelHint").textContent =
-      "Der Raumcode ist schon eingetragen. Gib deinen Namen ein, wähl eine Flagge und tippe auf „Beitreten“.";
+    inviteRoom = roomParam;
     setTimeout(() => document.getElementById("joinNameInput").focus(), 300);
   }
 
+  setLang(startLang, false);   // Texte, Fragen und Länder in der gewählten Sprache
+  renderHomeModes();
+  renderSoundBtn();
+  ttsRenderButton();
   initNetwork();
 })();
+
 </script>
 </body>
 </html>
